@@ -45,6 +45,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Removed public inquiry GET endpoints for security - 
   // Personal information should not be publicly accessible
 
+  // Get all programs
+  app.get("/api/programs", async (req, res) => {
+    try {
+      const programs = await storage.getAllPrograms();
+      res.json(programs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch programs" });
+    }
+  });
+
+  // Get programs by category
+  app.get("/api/programs/category/:category", async (req, res) => {
+    try {
+      const { category } = req.params;
+      const programs = await storage.getProgramsByCategory(category);
+      res.json(programs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch programs by category" });
+    }
+  });
+
+  // Get program by id
+  app.get("/api/programs/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const program = await storage.getProgramById(id);
+      if (!program) {
+        return res.status(404).json({ message: "Program not found" });
+      }
+      res.json(program);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch program" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

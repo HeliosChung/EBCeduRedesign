@@ -42,9 +42,11 @@ export default function Header() {
             >
               강사진
             </button>
-            <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-courses">
-              강의
-            </button>
+            <Link to="/programs">
+              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-courses">
+                강의
+              </button>
+            </Link>
             <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-notice">
               공지사항
             </button>
@@ -90,9 +92,11 @@ export default function Header() {
               >
                 강사진
               </button>
-              <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-courses">
-                강의
-              </button>
+              <Link to="/programs">
+                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-courses">
+                  강의
+                </button>
+              </Link>
               <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-notice">
                 공지사항
               </button>

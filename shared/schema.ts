@@ -32,6 +32,21 @@ export const inquiries = pgTable("inquiries", {
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
 });
 
+export const programs = pgTable("programs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  category: text("category", { enum: ["IT", "Business", "Design"] }).notNull(),
+  description: text("description").notNull(),
+  duration: text("duration").notNull(),
+  level: text("level", { enum: ["Beginner", "Intermediate", "Advanced"] }).notNull(),
+  price: text("price").notNull(),
+  features: text("features").array().notNull(),
+  curriculum: text("curriculum").array().notNull(),
+  imageUrl: text("image_url").notNull(),
+  instructorId: varchar("instructor_id").references(() => instructors.id),
+  isPopular: text("is_popular", { enum: ["true", "false"] }).notNull().default("false"),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -47,9 +62,15 @@ export const insertInquirySchema = createInsertSchema(inquiries).omit({
   status: true, // Status must be set server-side only for security
 });
 
+export const insertProgramSchema = createInsertSchema(programs).omit({
+  id: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
 export type Instructor = typeof instructors.$inferSelect;
 export type InsertInquiry = z.infer<typeof insertInquirySchema>;
 export type Inquiry = typeof inquiries.$inferSelect;
+export type InsertProgram = z.infer<typeof insertProgramSchema>;
+export type Program = typeof programs.$inferSelect;

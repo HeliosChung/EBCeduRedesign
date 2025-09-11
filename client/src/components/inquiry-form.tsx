@@ -13,7 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Send, CheckCircle } from "lucide-react";
-import type { InsertInquiry, Instructor } from "@shared/schema";
+import type { InsertInquiry, Instructor, Program } from "@shared/schema";
 
 const inquiryFormSchema = insertInquirySchema.extend({
   email: z.string().email("올바른 이메일 주소를 입력해주세요"),
@@ -26,17 +26,40 @@ type InquiryFormData = z.infer<typeof inquiryFormSchema>;
 
 interface InquiryFormProps {
   instructor?: Instructor;
+  program?: Program;
   inquiryType?: "general" | "consultation" | "reservation";
   onSuccess?: () => void;
 }
 
 export default function InquiryForm({ 
-  instructor, 
+  instructor,
+  program, 
   inquiryType = "general", 
   onSuccess 
 }: InquiryFormProps) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { toast } = useToast();
+
+  // Generate default subject and message based on context
+  const getDefaultSubject = () => {
+    if (program) {
+      return `${program.title} 수강신청 문의`;
+    }
+    if (instructor) {
+      return `${instructor.name} 강사님께 문의`;
+    }
+    return "";
+  };
+
+  const getDefaultMessage = () => {
+    if (program) {
+      return `안녕하세요. ${program.title} 과정에 대해 수강신청을 희망합니다.\n\n다음 정보를 알려주시면 감사하겠습니다:\n- 수강 일정\n- 등록 절차\n- 준비사항\n\n감사합니다.`;
+    }
+    if (instructor) {
+      return `안녕하세요. ${instructor.name} 강사님의 강의에 관심이 있어 문의드립니다.\n\n자세한 상담을 부탁드립니다.\n\n감사합니다.`;
+    }
+    return "";
+  };
 
   const form = useForm<InquiryFormData>({
     resolver: zodResolver(inquiryFormSchema),
@@ -44,9 +67,9 @@ export default function InquiryForm({
       name: "",
       email: "",
       phone: "",
-      subject: "",
-      message: "",
-      instructorId: instructor?.id || null,
+      subject: getDefaultSubject(),
+      message: getDefaultMessage(),
+      instructorId: instructor?.id || program?.instructorId || null,
       inquiryType: inquiryType,
     },
   });
@@ -115,13 +138,15 @@ export default function InquiryForm({
       <CardHeader>
         <CardTitle className="flex items-center">
           <Send className="w-5 h-5 mr-2" />
-          {instructor 
-            ? `${instructor.name} 강사님께 문의하기`
-            : inquiryType === "consultation" 
-              ? "무료 상담 신청"
-              : inquiryType === "reservation"
-              ? "강의 예약 문의"
-              : "일반 문의"
+          {program
+            ? `${program.title} 수강신청`
+            : instructor 
+              ? `${instructor.name} 강사님께 문의하기`
+              : inquiryType === "consultation" 
+                ? "무료 상담 신청"
+                : inquiryType === "reservation"
+                ? "강의 예약 문의"
+                : "일반 문의"
           }
         </CardTitle>
       </CardHeader>
