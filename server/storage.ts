@@ -58,7 +58,13 @@ export class MemStorage implements IStorage {
         category: "IT",
         imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 네이버 시니어 개발자", "React, Node.js 전문", "개발 경력 10년"],
-        skills: ["React", "Node.js"]
+        skills: ["React", "Node.js"],
+        education: ["서울대학교 컴퓨터공학과 학사", "KAIST 소프트웨어대학원 석사"],
+        teachingHistory: ["네이버 커넥트재단 강사 3년", "삼성 멀티캠퍼스 강사 2년", "패스트캠퍼스 React 강사 1년"],
+        publications: ["실전 React 개발 가이드 (2022)", "Node.js 백엔드 개발 실무 (2023)"],
+        papers: ["현대 웹 프레임워크의 성능 최적화 연구 (2023, 한국정보과학회)"],
+        biography: "10년간 대기업과 스타트업에서 풀스택 개발자로 활동하며 다양한 프로젝트를 성공적으로 이끌어온 전문가입니다. 특히 React와 Node.js 생태계에 깊은 이해를 바탕으로 확장 가능하고 성능 최적화된 웹 애플리케이션 개발에 전문성을 갖추고 있습니다.",
+        specializations: ["React 생태계", "Node.js 백엔드", "성능 최적화", "아키텍처 설계"]
       },
       {
         name: "이수진",
@@ -66,7 +72,13 @@ export class MemStorage implements IStorage {
         category: "IT",
         imageUrl: "https://pixabay.com/get/g95f3ae1a5fe2b99742f8651e4e0254c5344d3e3878901d67fa529c17f97148e82b74899b002bbfc71d79b30432000f5f93d939d9380e095e3533ae9d59359e3a_1280.jpg",
         experience: ["전 카카오 AI 연구원", "Python, TensorFlow 전문", "AI 논문 20편 발표"],
-        skills: ["Python", "AI/ML"]
+        skills: ["Python", "AI/ML"],
+        education: ["스탠포드 대학교 컴퓨터과학과 박사", "연세대학교 수학과 학사"],
+        teachingHistory: ["카카오 아카데미 AI 과정 수석강사 4년", "고려대학교 AI 대학원 외래교수 2년"],
+        publications: ["딥러닝을 활용한 자연어처리 (2021)", "머신러닝 실무 가이드북 (2022)"],
+        papers: ["Transformer 기반 한국어 감정 분석 모델 (2022, Nature Machine Intelligence)", "효율적인 CNN 아키텍처 설계 방법론 (2023, ICML)"],
+        biography: "스탠포드에서 박사 학위를 취득한 후 실리콘밸리와 한국에서 다양한 AI 프로젝트를 이끌어온 전문가입니다. 특히 자연어처리와 컴퓨터 비전 분야에서 뛰어난 성과를 거두며 이론과 실무를 겸비한 강의를 제공합니다.",
+        specializations: ["자연어처리", "컴퓨터 비전", "딥러닝 아키텍처", "MLOps"]
       },
       {
         name: "박민수",
@@ -74,7 +86,13 @@ export class MemStorage implements IStorage {
         category: "IT",
         imageUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 쿠팡 모바일팀 리드", "React Native, Flutter 전문", "앱스토어 1위 앱 개발"],
-        skills: ["Flutter", "React Native"]
+        skills: ["Flutter", "React Native"],
+        education: ["연세대학교 컴퓨터과학과 학사", "UC Berkeley 박사과정 수료"],
+        teachingHistory: ["쿠팡 개발자 아카데미 강사 3년", "인프런 모바일 개발 고급과정 멘토 2년"],
+        publications: ["Flutter로 시작하는 모바일 앱 개발 (2023)", "React Native 실전 가이드 (2022)"],
+        papers: ["모바일 앱 성능 최적화 기법 (2023, 모바일컴퓨팅 학회)"],
+        biography: "모바일 앱 개발 분야에서 8년간 활동하며 이커머스, 금융, 게임 등 다양한 도메인의 앱을 개발해온 전문가입니다. 특히 성능과 UX를 모두 고려한 모바일 앱 아키텍처 설계에 강점을 가지고 있습니다.",
+        specializations: ["네이티브 앱 개발", "크로스 플랫폼", "UI/UX 최적화", "앱 스토어 최적화"]
       },
       // Business & Marketing
       {
@@ -83,7 +101,13 @@ export class MemStorage implements IStorage {
         category: "Business",
         imageUrl: "https://images.unsplash.com/photo-1580489944761-15a19d654956?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 구글 코리아 마케팅 디렉터", "디지털 마케팅 10년 경력", "ROI 300% 달성 경험"],
-        skills: ["SEO", "SEM"]
+        skills: ["SEO", "SEM"],
+        education: ["서울대학교 경영학과 학사", "컬럼비아 비즈니스 스쿨 MBA"],
+        teachingHistory: ["구글 아카데미 디지털 마케팅 강사 5년", "제일기획 마케팅 아카데미 주요 강사 3년"],
+        publications: ["디지털 마케팅 실전 가이드 (2022)", "SEO 최적화 완벽 가이드 (2023)"],
+        papers: ["빅데이터를 활용한 개인화 마케팅 전략 (2022, 한국마케팅학회)"],
+        biography: "구글 코리아에서 7년간 다양한 브랜드의 디지털 마케팅을 이끌며 탁월한 성과를 거둔 전문가입니다. 데이터 분석을 기반으로 한 전략적 마케팅과 ROI 최적화에 전문성을 갖추고 있습니다.",
+        specializations: ["디지털 마케팅 전략", "SEO/SEM 최적화", "데이터 분석", "브랜드 마케팅"]
       },
       {
         name: "정도현",
@@ -91,7 +115,13 @@ export class MemStorage implements IStorage {
         category: "Business",
         imageUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 맥킨지 컨설턴트", "MBA 하버드 비즈니스 스쿨", "스타트업 10곳 성공 멘토링"],
-        skills: ["전략", "경영"]
+        skills: ["전략", "경영"],
+        education: ["서울대학교 경제학과 학사", "하버드 비즈니스 스쿨 MBA"],
+        teachingHistory: ["맥킨지 아카데미 전략 컨설팅 강사 6년", "고려대 경영대학 겸임교수 3년"],
+        publications: ["전략 컨설팅의 실무 (2021)", "스타트업 성장 전략 (2023)"],
+        papers: ["한국 스타트업 생태계 분석 (2022, 경영학연구)", "디지털 전환 전략의 성공 요인 (2023, Harvard Business Review Korea)"],
+        biography: "맥킨지에서 8년간 전략 컨설턴트로 활동하며 대기업과 스타트업의 성장을 이끈 전문가입니다. 특히 비즈니스 모델 혁신과 조직 변화 관리에 깊은 경험을 보유하고 있습니다.",
+        specializations: ["전략 컨설팅", "비즈니스 모델", "조직 변화", "스타트업 경영"]
       },
       {
         name: "한소영",
@@ -99,7 +129,13 @@ export class MemStorage implements IStorage {
         category: "Business",
         imageUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 삼성전자 브랜드팀", "글로벌 브랜딩 경험", "칸 광고제 수상 경력"],
-        skills: ["브랜딩", "SNS"]
+        skills: ["브랜딩", "SNS"],
+        education: ["이화여자대학교 광고홍보학과 학사", "런던대학교 마케팅 석사"],
+        teachingHistory: ["삼성 마케팅 아카데미 브랜딩 강사 4년", "홍익대 광고홍보대학원 외래교수 2년"],
+        publications: ["브랜드 스토리텔링의 힘 (2022)", "SNS 마케팅 완전정복 (2023)"],
+        papers: ["K-브랜드의 글로벌 성공 전략 (2022, 광고학연구)"],
+        biography: "삼성전자에서 6년간 글로벌 브랜드 마케팅을 담당하며 칸 광고제 수상 등 탁월한 성과를 거둔 브랜딩 전문가입니다. 특히 감성적 브랜드 커뮤니케이션과 SNS 마케팅에 전문성을 보유하고 있습니다.",
+        specializations: ["브랜드 전략", "스토리텔링", "SNS 마케팅", "글로벌 브랜딩"]
       },
       // Design & Creative
       {
@@ -108,7 +144,13 @@ export class MemStorage implements IStorage {
         category: "Design",
         imageUrl: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 에어비앤비 디자이너", "Figma, Adobe 전문", "앱 디자인 어워드 수상"],
-        skills: ["UX/UI", "Figma"]
+        skills: ["UX/UI", "Figma"],
+        education: ["홍익대학교 시각디자인과 학사", "파슨스 디자인 스쿨 석사"],
+        teachingHistory: ["에어비앤비 디자인 아카데미 강사 3년", "구글 UX 디자인 과정 멘토 2년"],
+        publications: ["사용자 중심의 UX 디자인 (2022)", "모바일 UI 디자인 패턴 (2023)"],
+        papers: ["한국형 UX 디자인 원칙 연구 (2022, 디자인학연구)"],
+        biography: "실리콘밸리에서 5년간 글로벌 서비스의 UX/UI를 설계한 경험을 바탕으로 사용자 중심의 디자인 철학을 실무에 적용하는 전문가입니다. 특히 모바일 앱과 웹 서비스의 사용성 향상에 탁월한 능력을 보여줍니다.",
+        specializations: ["사용자 경험 디자인", "인터페이스 설계", "프로토타이핑", "디자인 시스템"]
       },
       {
         name: "이준호",
@@ -116,7 +158,13 @@ export class MemStorage implements IStorage {
         category: "Design",
         imageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 LG전자 디자인센터", "브랜드 아이덴티티 전문", "레드닷 디자인 어워드 수상"],
-        skills: ["브랜딩", "Adobe"]
+        skills: ["브랜딩", "Adobe"],
+        education: ["홍익대학교 시각디자인과 학사", "로열 칼리지 오브 아트 석사"],
+        teachingHistory: ["LG 디자인 아카데미 강사 4년", "홍익대 디자인대학원 외래교수 3년"],
+        publications: ["브랜드 아이덴티티 디자인 (2021)", "타이포그래피와 레이아웃 (2023)"],
+        papers: ["한국 기업 브랜드 아이덴티티 발전 방향 (2022, 한국디자인학회)"],
+        biography: "LG전자에서 7년간 글로벌 브랜드의 시각적 아이덴티티를 구축한 경험을 가진 그래픽 디자인 전문가입니다. 레드닷 어워드 등 국제적인 디자인 상을 수상하며 창의적이고 전략적인 디자인 솔루션을 제공합니다.",
+        specializations: ["브랜드 아이덴티티", "타이포그래피", "편집 디자인", "패키지 디자인"]
       },
       {
         name: "박지수",
@@ -124,7 +172,13 @@ export class MemStorage implements IStorage {
         category: "Design",
         imageUrl: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 넥슨 게임 디자이너", "After Effects 전문", "영화/게임 VFX 경력"],
-        skills: ["Motion", "VFX"]
+        skills: ["Motion", "VFX"],
+        education: ["한양대학교 영상디자인과 학사", "UCLA 애니메이션 석사"],
+        teachingHistory: ["넥슨 크리에이티브 아카데미 강사 4년", "청강문화산업대학교 외래교수 2년"],
+        publications: ["모션 그래픽스 실무 (2022)", "게임 VFX 제작 가이드 (2023)"],
+        papers: ["실시간 렌더링 기술의 게임 적용 (2022, 한국게임학회)"],
+        biography: "게임과 영화 산업에서 8년간 VFX와 모션 그래픽을 담당하며 창의적인 영상 콘텐츠를 제작해온 아티스트입니다. 특히 게임 내 이펙트와 UI 애니메이션 분야에서 혁신적인 작품들을 선보이고 있습니다.",
+        specializations: ["모션 그래픽", "VFX 제작", "게임 이펙트", "3D 애니메이션"]
       }
     ];
 
@@ -371,7 +425,16 @@ export class MemStorage implements IStorage {
 
   async createInstructor(insertInstructor: InsertInstructor): Promise<Instructor> {
     const id = randomUUID();
-    const instructor: Instructor = { ...insertInstructor, id };
+    const instructor: Instructor = { 
+      ...insertInstructor, 
+      id,
+      education: insertInstructor.education || [],
+      teachingHistory: insertInstructor.teachingHistory || [],
+      publications: insertInstructor.publications || [],
+      papers: insertInstructor.papers || [],
+      biography: insertInstructor.biography || null,
+      specializations: insertInstructor.specializations || []
+    };
     this.instructors.set(id, instructor);
     return instructor;
   }

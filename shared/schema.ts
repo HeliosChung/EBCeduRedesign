@@ -17,6 +17,12 @@ export const instructors = pgTable("instructors", {
   imageUrl: text("image_url").notNull(),
   experience: text("experience").array().notNull(),
   skills: text("skills").array().notNull(),
+  education: text("education").array().notNull().default(sql`'{}'`),
+  teachingHistory: text("teaching_history").array().notNull().default(sql`'{}'`),
+  publications: text("publications").array().notNull().default(sql`'{}'`),
+  papers: text("papers").array().notNull().default(sql`'{}'`),
+  biography: text("biography"),
+  specializations: text("specializations").array().notNull().default(sql`'{}'`),
 });
 
 export const inquiries = pgTable("inquiries", {
