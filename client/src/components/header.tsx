@@ -61,6 +61,11 @@ export default function Header() {
           
           {/* CTA Button */}
           <div className="hidden md:flex items-center space-x-4">
+            <Link to="/admin">
+              <Button variant="outline" className="px-4 py-2 rounded-md font-medium" data-testid="button-admin">
+                관리자
+              </Button>
+            </Link>
             <Link to="/programs">
               <Button className="bg-primary text-primary-foreground px-6 py-2 rounded-md font-medium hover:bg-primary/90 transition-colors" data-testid="button-enroll">
                 수강신청

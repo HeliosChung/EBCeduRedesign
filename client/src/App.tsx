@@ -9,6 +9,7 @@ import InstructorsCategory from "@/pages/instructors-category";
 import Programs from "@/pages/programs";
 import Notices from "@/pages/notices";
 import Inquiry from "@/pages/inquiry";
+import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/programs" component={Programs} />
       <Route path="/notices" component={Notices} />
       <Route path="/inquiry" component={Inquiry} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
