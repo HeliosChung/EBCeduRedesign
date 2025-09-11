@@ -95,9 +95,10 @@ export default function InstructorSection() {
     );
   }
 
-  const itInstructors = instructors?.filter((instructor: Instructor) => instructor.category === 'IT') || [];
-  const businessInstructors = instructors?.filter((instructor: Instructor) => instructor.category === 'Business') || [];
-  const designInstructors = instructors?.filter((instructor: Instructor) => instructor.category === 'Design') || [];
+  const instructorList = instructors as Instructor[] || [];
+  const itInstructors = instructorList.filter((instructor: Instructor) => instructor.category === 'IT');
+  const businessInstructors = instructorList.filter((instructor: Instructor) => instructor.category === 'Business');
+  const designInstructors = instructorList.filter((instructor: Instructor) => instructor.category === 'Design');
 
   return (
     <section id="instructors" className="py-20 bg-muted/50">
