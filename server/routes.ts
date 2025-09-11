@@ -80,6 +80,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all testimonials
+  app.get("/api/testimonials", async (req, res) => {
+    try {
+      const testimonials = await storage.getAllTestimonials();
+      res.json(testimonials);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch testimonials" });
+    }
+  });
+
+  // Get featured testimonials
+  app.get("/api/testimonials/featured", async (req, res) => {
+    try {
+      const testimonials = await storage.getFeaturedTestimonials();
+      res.json(testimonials);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch featured testimonials" });
+    }
+  });
+
+  // Get testimonials by program id
+  app.get("/api/testimonials/program/:programId", async (req, res) => {
+    try {
+      const { programId } = req.params;
+      const testimonials = await storage.getTestimonialsByProgramId(programId);
+      res.json(testimonials);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch testimonials by program" });
+    }
+  });
+
+  // Get testimonials by instructor id
+  app.get("/api/testimonials/instructor/:instructorId", async (req, res) => {
+    try {
+      const { instructorId } = req.params;
+      const testimonials = await storage.getTestimonialsByInstructorId(instructorId);
+      res.json(testimonials);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch testimonials by instructor" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

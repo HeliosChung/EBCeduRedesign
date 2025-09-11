@@ -47,6 +47,20 @@ export const programs = pgTable("programs", {
   isPopular: text("is_popular", { enum: ["true", "false"] }).notNull().default("false"),
 });
 
+export const testimonials = pgTable("testimonials", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  position: text("position").notNull(),
+  company: text("company"),
+  content: text("content").notNull(),
+  rating: text("rating", { enum: ["1", "2", "3", "4", "5"] }).notNull(),
+  imageUrl: text("image_url"),
+  programId: varchar("program_id").references(() => programs.id),
+  instructorId: varchar("instructor_id").references(() => instructors.id),
+  isFeatured: text("is_featured", { enum: ["true", "false"] }).notNull().default("false"),
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -66,6 +80,11 @@ export const insertProgramSchema = createInsertSchema(programs).omit({
   id: true,
 });
 
+export const insertTestimonialSchema = createInsertSchema(testimonials).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
@@ -74,3 +93,5 @@ export type InsertInquiry = z.infer<typeof insertInquirySchema>;
 export type Inquiry = typeof inquiries.$inferSelect;
 export type InsertProgram = z.infer<typeof insertProgramSchema>;
 export type Program = typeof programs.$inferSelect;
+export type InsertTestimonial = z.infer<typeof insertTestimonialSchema>;
+export type Testimonial = typeof testimonials.$inferSelect;

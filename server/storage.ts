@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -15,6 +15,11 @@ export interface IStorage {
   getProgramsByCategory(category: string): Promise<Program[]>;
   getProgramById(id: string): Promise<Program | undefined>;
   createProgram(program: InsertProgram): Promise<Program>;
+  getAllTestimonials(): Promise<Testimonial[]>;
+  getFeaturedTestimonials(): Promise<Testimonial[]>;
+  getTestimonialsByProgramId(programId: string): Promise<Testimonial[]>;
+  getTestimonialsByInstructorId(instructorId: string): Promise<Testimonial[]>;
+  createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial>;
 }
 
 export class MemStorage implements IStorage {
@@ -22,14 +27,17 @@ export class MemStorage implements IStorage {
   private instructors: Map<string, Instructor>;
   private inquiries: Map<string, Inquiry>;
   private programs: Map<string, Program>;
+  private testimonials: Map<string, Testimonial>;
 
   constructor() {
     this.users = new Map();
     this.instructors = new Map();
     this.inquiries = new Map();
     this.programs = new Map();
+    this.testimonials = new Map();
     this.seedInstructors();
     this.seedPrograms();
+    this.seedTestimonials();
   }
 
   private seedInstructors() {
@@ -206,6 +214,81 @@ export class MemStorage implements IStorage {
     });
   }
 
+  private seedTestimonials() {
+    const testimonialData: InsertTestimonial[] = [
+      {
+        name: "이지은",
+        position: "프론트엔드 개발자",
+        company: "카카오",
+        content: "풀스택 웹개발 마스터 과정을 수강한 후 카카오에 취업할 수 있었습니다. 실무 중심의 커리큘럼과 1:1 멘토링이 정말 도움이 되었어요.",
+        rating: "5",
+        imageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b789?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "true"
+      },
+      {
+        name: "박준혁",
+        position: "데이터 사이언티스트",
+        company: "네이버",
+        content: "AI/ML 실무 과정에서 배운 내용들이 실제 업무에 바로 적용되었습니다. 특히 실제 데이터를 활용한 프로젝트가 인상깊었어요.",
+        rating: "5",
+        imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "true"
+      },
+      {
+        name: "김민정",
+        position: "마케팅 매니저",
+        company: "쿠팡",
+        content: "디지털 마케팅 전문가 과정을 통해 실무에 필요한 모든 스킬을 익혔습니다. ROI가 눈에 띄게 개선되었어요!",
+        rating: "5",
+        imageUrl: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "true"
+      },
+      {
+        name: "최상훈",
+        position: "UX 디자이너",
+        company: "라인",
+        content: "UX/UI 디자인 실무 과정에서 사용자 중심의 디자인 사고를 배웠습니다. 포트폴리오 퀄리티가 한층 업그레이드되었어요.",
+        rating: "5",
+        imageUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "true"
+      },
+      {
+        name: "정혜원",
+        position: "스타트업 대표",
+        company: "테크스타트업",
+        content: "스타트업 경영 전략 과정에서 배운 내용으로 성공적인 투자 유치를 받을 수 있었습니다. 현직 CEO들의 생생한 경험담이 큰 도움이 되었어요.",
+        rating: "5",
+        imageUrl: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "false"
+      },
+      {
+        name: "한도영",
+        position: "모션 디자이너",
+        company: "프리랜서",
+        content: "모션 그래픽스 마스터 과정을 통해 전문적인 스킬을 쌓았습니다. 이제 자신있게 프리랜서로 활동하고 있어요.",
+        rating: "4",
+        imageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&face=center",
+        programId: null,
+        instructorId: null,
+        isFeatured: "false"
+      }
+    ];
+
+    testimonialData.forEach(testimonial => {
+      this.createTestimonial(testimonial);
+    });
+  }
+
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
@@ -289,6 +372,47 @@ export class MemStorage implements IStorage {
     };
     this.programs.set(id, program);
     return program;
+  }
+
+  async getAllTestimonials(): Promise<Testimonial[]> {
+    return Array.from(this.testimonials.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getFeaturedTestimonials(): Promise<Testimonial[]> {
+    return Array.from(this.testimonials.values())
+      .filter(testimonial => testimonial.isFeatured === "true")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getTestimonialsByProgramId(programId: string): Promise<Testimonial[]> {
+    return Array.from(this.testimonials.values())
+      .filter(testimonial => testimonial.programId === programId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getTestimonialsByInstructorId(instructorId: string): Promise<Testimonial[]> {
+    return Array.from(this.testimonials.values())
+      .filter(testimonial => testimonial.instructorId === instructorId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async createTestimonial(insertTestimonial: InsertTestimonial): Promise<Testimonial> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const testimonial: Testimonial = {
+      ...insertTestimonial,
+      id,
+      createdAt,
+      company: insertTestimonial.company || null,
+      imageUrl: insertTestimonial.imageUrl || null,
+      programId: insertTestimonial.programId || null,
+      instructorId: insertTestimonial.instructorId || null,
+      isFeatured: insertTestimonial.isFeatured || "false"
+    };
+    this.testimonials.set(id, testimonial);
+    return testimonial;
   }
 }
 

@@ -1,6 +1,7 @@
 import Header from "@/components/header";
 import Hero from "@/components/hero";
 import InstructorSection from "@/components/instructor-section";
+import { FeaturedTestimonials } from "@/components/testimonials-section";
 import Footer from "@/components/footer";
 import { useDocumentHead } from "@/hooks/use-document-head";
 
@@ -15,6 +16,7 @@ export default function Home() {
       <Header />
       <Hero />
       <InstructorSection />
+      <FeaturedTestimonials />
       <Footer />
     </div>
   );
