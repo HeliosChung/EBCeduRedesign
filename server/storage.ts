@@ -7,7 +7,10 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getAllInstructors(): Promise<Instructor[]>;
   getInstructorsByCategory(category: string): Promise<Instructor[]>;
+  getInstructorById(id: string): Promise<Instructor | undefined>;
   createInstructor(instructor: InsertInstructor): Promise<Instructor>;
+  updateInstructor(id: string, instructor: Partial<InsertInstructor>): Promise<Instructor | null>;
+  deleteInstructor(id: string): Promise<boolean>;
   createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
   getAllInquiries(): Promise<Inquiry[]>;
   getInquiryById(id: string): Promise<Inquiry | undefined>;
@@ -421,6 +424,30 @@ export class MemStorage implements IStorage {
     return Array.from(this.instructors.values()).filter(
       instructor => instructor.category === category
     );
+  }
+
+  async getInstructorById(id: string): Promise<Instructor | undefined> {
+    return this.instructors.get(id);
+  }
+
+  async updateInstructor(id: string, instructor: Partial<InsertInstructor>): Promise<Instructor | null> {
+    const existing = this.instructors.get(id);
+    if (!existing) {
+      return null;
+    }
+
+    const updated: Instructor = {
+      ...existing,
+      ...instructor,
+      id: existing.id // ID는 변경하지 않음
+    };
+
+    this.instructors.set(id, updated);
+    return updated;
+  }
+
+  async deleteInstructor(id: string): Promise<boolean> {
+    return this.instructors.delete(id);
   }
 
   async createInstructor(insertInstructor: InsertInstructor): Promise<Instructor> {

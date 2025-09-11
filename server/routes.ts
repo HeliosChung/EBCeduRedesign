@@ -1,8 +1,41 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { storage } from "./storage";
-import { insertInquirySchema } from "@shared/schema";
+import { insertInquirySchema, insertInstructorSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+
+// 파일 업로드 설정
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const uploadStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: uploadStorage,
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('이미지 파일만 업로드 가능합니다.'));
+    }
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB 제한
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all instructors
@@ -164,6 +197,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(notice);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch notice" });
+    }
+  });
+
+  // 관리자 전용 API
+  // 파일 업로드 API
+  app.post("/api/admin/upload", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "파일이 업로드되지 않았습니다." });
+      }
+      
+      const fileUrl = `/uploads/${req.file.filename}`;
+      res.json({ url: fileUrl });
+    } catch (error) {
+      res.status(500).json({ message: "파일 업로드에 실패했습니다." });
+    }
+  });
+
+  // 강사 추가 API
+  app.post("/api/admin/instructors", async (req, res) => {
+    try {
+      const validation = insertInstructorSchema.safeParse(req.body);
+      if (!validation.success) {
+        const error = fromZodError(validation.error);
+        return res.status(400).json({ message: error.message });
+      }
+
+      const instructor = await storage.createInstructor(validation.data);
+      res.status(201).json(instructor);
+    } catch (error) {
+      res.status(500).json({ message: "강사 추가에 실패했습니다." });
+    }
+  });
+
+  // 강사 수정 API
+  app.put("/api/admin/instructors/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validation = insertInstructorSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        const error = fromZodError(validation.error);
+        return res.status(400).json({ message: error.message });
+      }
+
+      const instructor = await storage.updateInstructor(id, validation.data);
+      if (!instructor) {
+        return res.status(404).json({ message: "강사를 찾을 수 없습니다." });
+      }
+
+      res.json(instructor);
+    } catch (error) {
+      res.status(500).json({ message: "강사 수정에 실패했습니다." });
+    }
+  });
+
+  // 강사 삭제 API
+  app.delete("/api/admin/instructors/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteInstructor(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "강사를 찾을 수 없습니다." });
+      }
+
+      res.json({ message: "강사가 삭제되었습니다." });
+    } catch (error) {
+      res.status(500).json({ message: "강사 삭제에 실패했습니다." });
     }
   });
 
