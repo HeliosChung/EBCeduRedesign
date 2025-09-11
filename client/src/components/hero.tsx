@@ -17,23 +17,24 @@ export default function Hero() {
               여러분의 성공을 이끌어갑니다
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Link to="/programs">
-                <Button 
-                  className="bg-accent text-accent-foreground px-8 py-4 rounded-lg font-semibold hover:bg-accent/90 transition-all transform hover:scale-105"
+              <Button asChild>
+                <Link 
+                  to="/programs" 
                   data-testid="button-explore-courses"
+                  className="bg-accent text-accent-foreground px-8 py-4 rounded-lg font-semibold hover:bg-accent/90 transition-all transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium"
                 >
                   강의 둘러보기
-                </Button>
-              </Link>
-              <Link to="/inquiry">
-                <Button 
-                  variant="outline"
-                  className="bg-white/10 backdrop-blur-sm text-white border border-white/20 px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-all"
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link 
+                  to="/inquiry" 
                   data-testid="button-free-consultation"
+                  className="bg-white/10 backdrop-blur-sm text-white border border-white/20 px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium"
                 >
                   무료 상담신청
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
           

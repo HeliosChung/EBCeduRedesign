@@ -129,13 +129,12 @@ export default function TestimonialsSection({
         {/* Show More Button */}
         {showOnlyFeatured && testimonials.length >= 3 && (
           <div className="text-center mt-12">
-            <Link to="/inquiry">
-              <button 
-                className="text-primary hover:underline font-medium"
-                data-testid="button-more-testimonials"
-              >
-                후기 작성하기 →
-              </button>
+            <Link 
+              to="/inquiry" 
+              className="text-primary hover:text-primary/80 hover:underline font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors"
+              data-testid="button-more-testimonials"
+            >
+              후기 작성하기 →
             </Link>
           </div>
         )}
