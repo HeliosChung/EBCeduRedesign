@@ -122,6 +122,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all published notices
+  app.get("/api/notices", async (req, res) => {
+    try {
+      const notices = await storage.getPublishedNotices();
+      res.json(notices);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notices" });
+    }
+  });
+
+  // Get important notices
+  app.get("/api/notices/important", async (req, res) => {
+    try {
+      const notices = await storage.getImportantNotices();
+      res.json(notices);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch important notices" });
+    }
+  });
+
+  // Get notices by category
+  app.get("/api/notices/category/:category", async (req, res) => {
+    try {
+      const { category } = req.params;
+      const notices = await storage.getNoticesByCategory(category);
+      res.json(notices);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notices by category" });
+    }
+  });
+
+  // Get notice by id
+  app.get("/api/notices/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const notice = await storage.getNoticeById(id);
+      if (!notice) {
+        return res.status(404).json({ message: "Notice not found" });
+      }
+      res.json(notice);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notice" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

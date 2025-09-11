@@ -47,9 +47,11 @@ export default function Header() {
                 강의
               </button>
             </Link>
-            <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-notice">
-              공지사항
-            </button>
+            <Link to="/notices">
+              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-notice">
+                공지사항
+              </button>
+            </Link>
             <Link to="/inquiry">
               <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-contact">
                 문의
@@ -59,9 +61,11 @@ export default function Header() {
           
           {/* CTA Button */}
           <div className="hidden md:flex items-center space-x-4">
-            <Button className="bg-primary text-primary-foreground px-6 py-2 rounded-md font-medium hover:bg-primary/90 transition-colors" data-testid="button-enroll">
-              수강신청
-            </Button>
+            <Link to="/programs">
+              <Button className="bg-primary text-primary-foreground px-6 py-2 rounded-md font-medium hover:bg-primary/90 transition-colors" data-testid="button-enroll">
+                수강신청
+              </Button>
+            </Link>
           </div>
           
           {/* Mobile Menu Button */}
@@ -97,9 +101,11 @@ export default function Header() {
                   강의
                 </button>
               </Link>
-              <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-notice">
-                공지사항
-              </button>
+              <Link to="/notices">
+                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-notice">
+                  공지사항
+                </button>
+              </Link>
               <Link to="/inquiry">
                 <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-contact">
                   문의

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -20,6 +20,12 @@ export interface IStorage {
   getTestimonialsByProgramId(programId: string): Promise<Testimonial[]>;
   getTestimonialsByInstructorId(instructorId: string): Promise<Testimonial[]>;
   createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial>;
+  getAllNotices(): Promise<Notice[]>;
+  getPublishedNotices(): Promise<Notice[]>;
+  getImportantNotices(): Promise<Notice[]>;
+  getNoticesByCategory(category: string): Promise<Notice[]>;
+  getNoticeById(id: string): Promise<Notice | undefined>;
+  createNotice(notice: InsertNotice): Promise<Notice>;
 }
 
 export class MemStorage implements IStorage {
@@ -28,6 +34,7 @@ export class MemStorage implements IStorage {
   private inquiries: Map<string, Inquiry>;
   private programs: Map<string, Program>;
   private testimonials: Map<string, Testimonial>;
+  private notices: Map<string, Notice>;
 
   constructor() {
     this.users = new Map();
@@ -35,9 +42,11 @@ export class MemStorage implements IStorage {
     this.inquiries = new Map();
     this.programs = new Map();
     this.testimonials = new Map();
+    this.notices = new Map();
     this.seedInstructors();
     this.seedPrograms();
     this.seedTestimonials();
+    this.seedNotices();
   }
 
   private seedInstructors() {
@@ -289,6 +298,50 @@ export class MemStorage implements IStorage {
     });
   }
 
+  private seedNotices() {
+    const noticeData: InsertNotice[] = [
+      {
+        title: "2024년 2학기 신규 과정 오픈 안내",
+        content: "안녕하세요. 이비씨에듀입니다.\n\n2024년 2학기 새로운 교육 과정이 오픈되었습니다.\n\n■ 신규 과정\n- 풀스택 웹개발 심화과정\n- AI 데이터 분석 전문가 과정\n- 모바일 앱 개발 마스터\n\n■ 등록 기간: 2024년 9월 1일 ~ 9월 30일\n■ 수업 시작: 2024년 10월 1일\n\n자세한 내용은 각 과정 페이지에서 확인하실 수 있습니다.\n\n많은 관심과 참여 부탁드립니다.\n\n감사합니다.",
+        category: "course",
+        isImportant: "true",
+        isPublished: "true"
+      },
+      {
+        title: "추석 연휴 휴무 안내",
+        content: "안녕하세요. 이비씨에듀입니다.\n\n추석 연휴 기간 중 휴무 안내드립니다.\n\n■ 휴무 기간: 2024년 9월 16일(토) ~ 9월 18일(월)\n■ 정상 운영: 2024년 9월 19일(화)부터\n\n연휴 기간 중 긴급 문의사항은 온라인 문의 게시판을 이용해 주시기 바랍니다.\n\n즐거운 추석 연휴 보내세요.\n\n감사합니다.",
+        category: "general",
+        isImportant: "false",
+        isPublished: "true"
+      },
+      {
+        title: "온라인 특강 개최 안내 - '취업을 위한 포트폴리오 작성법'",
+        content: "안녕하세요. 이비씨에듀입니다.\n\n무료 온라인 특강을 개최합니다.\n\n■ 주제: 취업을 위한 포트폴리오 작성법\n■ 일시: 2024년 9월 25일(수) 오후 7시\n■ 진행: 김태현 강사 (전 네이버 시니어 개발자)\n■ 참가비: 무료\n■ 신청 방법: 온라인 신청 (선착순 100명)\n\n■ 특강 내용\n- 포트폴리오의 중요성\n- 효과적인 프로젝트 소개 방법\n- 기술 스택 어필 포인트\n- 면접관이 보는 포트폴리오 체크리스트\n\n많은 참여 부탁드립니다.\n\n감사합니다.",
+        category: "event",
+        isImportant: "false",
+        isPublished: "true"
+      },
+      {
+        title: "시스템 점검 안내",
+        content: "안녕하세요. 이비씨에듀입니다.\n\n서비스 개선을 위한 시스템 점검이 있을 예정입니다.\n\n■ 점검 일시: 2024년 9월 22일(일) 오전 2시 ~ 6시 (4시간)\n■ 점검 내용: 서버 업그레이드 및 보안 패치\n■ 영향 범위: 홈페이지 및 온라인 강의 시스템 일시 중단\n\n점검 시간 중에는 모든 서비스 이용이 불가능합니다.\n불편을 드려 죄송합니다.\n\n감사합니다.",
+        category: "system",
+        isImportant: "true",
+        isPublished: "true"
+      },
+      {
+        title: "수강료 할인 이벤트 - 얼리버드 특가",
+        content: "안녕하세요. 이비씨에듀입니다.\n\n10월 개강 과정 얼리버드 할인 이벤트를 진행합니다.\n\n■ 할인 혜택\n- 9월 중 등록시: 20% 할인\n- 친구 추천시: 추가 10% 할인\n- 재수강생: 30% 할인\n\n■ 적용 과정: 모든 정규 과정\n■ 신청 기간: 2024년 9월 1일 ~ 9월 30일\n■ 결제 방법: 카드, 계좌이체, 분할납부 가능\n\n이 기회를 놓치지 마세요!\n\n자세한 내용은 각 과정 페이지에서 확인 가능합니다.\n\n감사합니다.",
+        category: "course",
+        isImportant: "false",
+        isPublished: "true"
+      }
+    ];
+
+    noticeData.forEach(notice => {
+      this.createNotice(notice);
+    });
+  }
+
   async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
@@ -413,6 +466,50 @@ export class MemStorage implements IStorage {
     };
     this.testimonials.set(id, testimonial);
     return testimonial;
+  }
+
+  async getAllNotices(): Promise<Notice[]> {
+    return Array.from(this.notices.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getPublishedNotices(): Promise<Notice[]> {
+    return Array.from(this.notices.values())
+      .filter(notice => notice.isPublished === "true")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getImportantNotices(): Promise<Notice[]> {
+    return Array.from(this.notices.values())
+      .filter(notice => notice.isImportant === "true" && notice.isPublished === "true")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getNoticesByCategory(category: string): Promise<Notice[]> {
+    return Array.from(this.notices.values())
+      .filter(notice => notice.category === category && notice.isPublished === "true")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getNoticeById(id: string): Promise<Notice | undefined> {
+    const notice = this.notices.get(id);
+    return notice && notice.isPublished === "true" ? notice : undefined;
+  }
+
+  async createNotice(insertNotice: InsertNotice): Promise<Notice> {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const notice: Notice = {
+      ...insertNotice,
+      id,
+      createdAt: now,
+      updatedAt: now,
+      isImportant: insertNotice.isImportant || "false",
+      isPublished: insertNotice.isPublished || "true"
+    };
+    this.notices.set(id, notice);
+    return notice;
   }
 }
 
