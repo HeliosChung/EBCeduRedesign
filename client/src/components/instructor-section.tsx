@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Code, TrendingUp, Palette } from "lucide-react";
+import { Code, TrendingUp, Palette, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,11 +155,19 @@ export default function InstructorSection() {
 
         {/* IT & 프로그래밍 분야 */}
         <div className="mb-16" data-testid="section-it">
-          <div className="flex items-center mb-8">
-            <div className="bg-primary text-primary-foreground w-12 h-12 rounded-lg flex items-center justify-center mr-4">
-              <Code className="text-xl" />
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center">
+              <div className="bg-primary text-primary-foreground w-12 h-12 rounded-lg flex items-center justify-center mr-4">
+                <Code className="text-xl" />
+              </div>
+              <h3 className="text-2xl font-bold text-foreground">IT & 프로그래밍</h3>
             </div>
-            <h3 className="text-2xl font-bold text-foreground">IT & 프로그래밍</h3>
+            <Link to="/instructors/it">
+              <Button variant="outline" data-testid="button-view-all-it">
+                전체 보기
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -175,11 +183,19 @@ export default function InstructorSection() {
 
         {/* 비즈니스 & 마케팅 분야 */}
         <div className="mb-16" data-testid="section-business">
-          <div className="flex items-center mb-8">
-            <div className="bg-accent text-accent-foreground w-12 h-12 rounded-lg flex items-center justify-center mr-4">
-              <TrendingUp className="text-xl" />
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center">
+              <div className="bg-accent text-accent-foreground w-12 h-12 rounded-lg flex items-center justify-center mr-4">
+                <TrendingUp className="text-xl" />
+              </div>
+              <h3 className="text-2xl font-bold text-foreground">비즈니스 & 마케팅</h3>
             </div>
-            <h3 className="text-2xl font-bold text-foreground">비즈니스 & 마케팅</h3>
+            <Link to="/instructors/business">
+              <Button variant="outline" data-testid="button-view-all-business">
+                전체 보기
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -195,11 +211,19 @@ export default function InstructorSection() {
 
         {/* 디자인 & 크리에이티브 분야 */}
         <div data-testid="section-design">
-          <div className="flex items-center mb-8">
-            <div className="bg-purple-600 text-white w-12 h-12 rounded-lg flex items-center justify-center mr-4">
-              <Palette className="text-xl" />
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center">
+              <div className="bg-purple-600 text-white w-12 h-12 rounded-lg flex items-center justify-center mr-4">
+                <Palette className="text-xl" />
+              </div>
+              <h3 className="text-2xl font-bold text-foreground">디자인 & 크리에이티브</h3>
             </div>
-            <h3 className="text-2xl font-bold text-foreground">디자인 & 크리에이티브</h3>
+            <Link to="/instructors/design">
+              <Button variant="outline" data-testid="button-view-all-design">
+                전체 보기
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRoute } from "wouter";
-import { ArrowLeft, Phone, Mail, Calendar, Award, Users, Star } from "lucide-react";
+import { ArrowLeft, Phone, Mail, Calendar, Award, Users, Star, BookOpen, FileText, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -137,12 +137,73 @@ export default function InstructorDetail() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-8">
+            {/* 강사 소개 */}
+            {instructor.biography && (
+              <Card data-testid="card-biography">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Users className="w-5 h-5 mr-2" />
+                    강사 소개
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground leading-relaxed" data-testid="text-biography">
+                    {instructor.biography}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* 학력 */}
+            {instructor.education && instructor.education.length > 0 && (
+              <Card data-testid="card-education">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Award className="w-5 h-5 mr-2" />
+                    학력
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {instructor.education.map((edu, index) => (
+                      <li key={index} className="flex items-start" data-testid={`education-${index}`}>
+                        <div className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                        <span className="text-muted-foreground">{edu}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* 강의 이력 */}
+            {instructor.teachingHistory && instructor.teachingHistory.length > 0 && (
+              <Card data-testid="card-teaching-history">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <Users className="w-5 h-5 mr-2" />
+                    강의 이력
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {instructor.teachingHistory.map((teaching, index) => (
+                      <li key={index} className="flex items-start" data-testid={`teaching-${index}`}>
+                        <div className="w-2 h-2 bg-accent rounded-full mt-2 mr-3 flex-shrink-0"></div>
+                        <span className="text-muted-foreground">{teaching}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
             {/* 경력 & 경험 */}
             <Card data-testid="card-experience">
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <Award className="w-5 h-5 mr-2" />
-                  경력 & 경험
+                  주요 경력
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -180,6 +241,76 @@ export default function InstructorDetail() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* 특화 분야 */}
+            {instructor.specializations && instructor.specializations.length > 0 && (
+              <Card data-testid="card-specializations">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <GraduationCap className="w-5 h-5 mr-2" />
+                    특화 분야
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-3">
+                    {instructor.specializations.map((specialization, index) => (
+                      <Badge 
+                        key={index} 
+                        variant="outline"
+                        className="px-3 py-2 bg-muted"
+                        data-testid={`specialization-${index}`}
+                      >
+                        {specialization}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* 저서 */}
+            {instructor.publications && instructor.publications.length > 0 && (
+              <Card data-testid="card-publications">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <BookOpen className="w-5 h-5 mr-2" />
+                    저서
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {instructor.publications.map((publication, index) => (
+                      <li key={index} className="flex items-start" data-testid={`publication-${index}`}>
+                        <BookOpen className="w-4 h-4 mt-1 mr-3 flex-shrink-0 text-muted-foreground" />
+                        <span className="text-muted-foreground">{publication}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* 논문 */}
+            {instructor.papers && instructor.papers.length > 0 && (
+              <Card data-testid="card-papers">
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <FileText className="w-5 h-5 mr-2" />
+                    논문
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {instructor.papers.map((paper, index) => (
+                      <li key={index} className="flex items-start" data-testid={`paper-${index}`}>
+                        <FileText className="w-4 h-4 mt-1 mr-3 flex-shrink-0 text-muted-foreground" />
+                        <span className="text-muted-foreground">{paper}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
 
             {/* 강의 철학 */}
             <Card data-testid="card-teaching-philosophy">
