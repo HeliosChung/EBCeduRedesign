@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -47,9 +48,11 @@ export default function Header() {
             <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-notice">
               공지사항
             </button>
-            <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-contact">
-              문의
-            </button>
+            <Link to="/inquiry">
+              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-contact">
+                문의
+              </button>
+            </Link>
           </nav>
           
           {/* CTA Button */}
@@ -93,9 +96,11 @@ export default function Header() {
               <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-notice">
                 공지사항
               </button>
-              <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-contact">
-                문의
-              </button>
+              <Link to="/inquiry">
+                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-contact">
+                  문의
+                </button>
+              </Link>
               <Button className="w-full mt-2 bg-primary text-primary-foreground hover:bg-primary/90" data-testid="mobile-button-enroll">
                 수강신청
               </Button>

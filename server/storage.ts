@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -8,15 +8,20 @@ export interface IStorage {
   getAllInstructors(): Promise<Instructor[]>;
   getInstructorsByCategory(category: string): Promise<Instructor[]>;
   createInstructor(instructor: InsertInstructor): Promise<Instructor>;
+  createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
+  getAllInquiries(): Promise<Inquiry[]>;
+  getInquiryById(id: string): Promise<Inquiry | undefined>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private instructors: Map<string, Instructor>;
+  private inquiries: Map<string, Inquiry>;
 
   constructor() {
     this.users = new Map();
     this.instructors = new Map();
+    this.inquiries = new Map();
     this.seedInstructors();
   }
 
@@ -136,6 +141,31 @@ export class MemStorage implements IStorage {
     const instructor: Instructor = { ...insertInstructor, id };
     this.instructors.set(id, instructor);
     return instructor;
+  }
+
+  async createInquiry(insertInquiry: InsertInquiry): Promise<Inquiry> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const inquiry: Inquiry = { 
+      ...insertInquiry, 
+      id, 
+      createdAt,
+      status: "pending", // Always set to pending server-side for security
+      phone: insertInquiry.phone || null,
+      instructorId: insertInquiry.instructorId || null
+    };
+    this.inquiries.set(id, inquiry);
+    return inquiry;
+  }
+
+  async getAllInquiries(): Promise<Inquiry[]> {
+    return Array.from(this.inquiries.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getInquiryById(id: string): Promise<Inquiry | undefined> {
+    return this.inquiries.get(id);
   }
 }
 
