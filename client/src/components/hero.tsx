@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Users, Star, GraduationCap } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Hero() {
   return (
@@ -16,19 +17,23 @@ export default function Hero() {
               여러분의 성공을 이끌어갑니다
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Button 
-                className="bg-accent text-accent-foreground px-8 py-4 rounded-lg font-semibold hover:bg-accent/90 transition-all transform hover:scale-105"
-                data-testid="button-explore-courses"
-              >
-                강의 둘러보기
-              </Button>
-              <Button 
-                variant="outline"
-                className="bg-white/10 backdrop-blur-sm text-white border border-white/20 px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-all"
-                data-testid="button-free-consultation"
-              >
-                무료 상담신청
-              </Button>
+              <Link to="/programs">
+                <Button 
+                  className="bg-accent text-accent-foreground px-8 py-4 rounded-lg font-semibold hover:bg-accent/90 transition-all transform hover:scale-105"
+                  data-testid="button-explore-courses"
+                >
+                  강의 둘러보기
+                </Button>
+              </Link>
+              <Link to="/inquiry">
+                <Button 
+                  variant="outline"
+                  className="bg-white/10 backdrop-blur-sm text-white border border-white/20 px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-all"
+                  data-testid="button-free-consultation"
+                >
+                  무료 상담신청
+                </Button>
+              </Link>
             </div>
           </div>
           

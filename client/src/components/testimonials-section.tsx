@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star, Quote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
 import type { Testimonial } from "@shared/schema";
 
 function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
@@ -128,16 +129,14 @@ export default function TestimonialsSection({
         {/* Show More Button */}
         {showOnlyFeatured && testimonials.length >= 3 && (
           <div className="text-center mt-12">
-            <button 
-              className="text-primary hover:underline font-medium"
-              data-testid="button-more-testimonials"
-              onClick={() => {
-                // This could be implemented to show all testimonials or link to a testimonials page
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
-              더 많은 후기 보기 →
-            </button>
+            <Link to="/inquiry">
+              <button 
+                className="text-primary hover:underline font-medium"
+                data-testid="button-more-testimonials"
+              >
+                후기 작성하기 →
+              </button>
+            </Link>
           </div>
         )}
       </div>
