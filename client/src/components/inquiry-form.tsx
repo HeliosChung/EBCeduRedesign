@@ -21,10 +21,23 @@ const formatPhoneNumber = (value: string) => {
   // 숫자만 추출
   const numbers = value.replace(/[^\d]/g, '');
   
-  // 010, 011 등으로 시작하는 경우
   if (numbers.length <= 3) return numbers;
+  
+  // 010으로 시작하는 11자리 번호: 010-1234-5678 (3-4-4)
+  if (numbers.startsWith('010') && numbers.length <= 11) {
+    if (numbers.length <= 7) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
+    return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7, 11)}`;
+  }
+  
+  // 레거시 번호 (011, 016, 017, 018, 019)는 10자리: 011-123-4567 (3-3-4)
+  if (numbers.match(/^(011|016|017|018|019)/) && numbers.length <= 10) {
+    if (numbers.length <= 6) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
+    return `${numbers.slice(0, 3)}-${numbers.slice(3, 6)}-${numbers.slice(6, 10)}`;
+  }
+  
+  // 기본 케이스 (예상치 못한 형식의 경우)
   if (numbers.length <= 7) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
-  return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7, 11)}`;
+  return `${numbers.slice(0, 3)}-${numbers.slice(3, 6)}-${numbers.slice(6, 10)}`;
 };
 
 const inquiryFormSchema = insertInquirySchema.extend({
@@ -244,7 +257,10 @@ export default function InquiryForm({
                     </FormControl>
                     <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                       {form.formState.errors.name && (
-                        <AlertCircle className="w-4 h-4" />
+                        <>
+                          <AlertCircle className="w-4 h-4" />
+                          <span>{form.formState.errors.name.message}</span>
+                        </>
                       )}
                     </FormMessage>
                   </FormItem>
@@ -284,7 +300,10 @@ export default function InquiryForm({
                     </FormControl>
                     <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                       {form.formState.errors.email && (
-                        <AlertCircle className="w-4 h-4" />
+                        <>
+                          <AlertCircle className="w-4 h-4" />
+                          <span>{form.formState.errors.email.message}</span>
+                        </>
                       )}
                     </FormMessage>
                   </FormItem>
@@ -328,11 +347,14 @@ export default function InquiryForm({
                       </div>
                     </FormControl>
                     <FormDescription className="text-sm text-muted-foreground">
-                      휴대폰 번호를 입력하시면 빠른 연락이 가능합니다.
+                      010, 011, 016, 017, 018, 019로 시작하는 휴대폰 번호를 입력하세요.
                     </FormDescription>
                     <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                       {form.formState.errors.phone && (
-                        <AlertCircle className="w-4 h-4" />
+                        <>
+                          <AlertCircle className="w-4 h-4" />
+                          <span>{form.formState.errors.phone.message}</span>
+                        </>
                       )}
                     </FormMessage>
                   </FormItem>
@@ -386,7 +408,10 @@ export default function InquiryForm({
                   </FormDescription>
                   <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                     {form.formState.errors.subject && (
-                      <AlertCircle className="w-4 h-4" />
+                      <>
+                        <AlertCircle className="w-4 h-4" />
+                        <span>{form.formState.errors.subject.message}</span>
+                      </>
                     )}
                   </FormMessage>
                 </FormItem>
@@ -418,7 +443,10 @@ export default function InquiryForm({
                   </FormDescription>
                   <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                     {form.formState.errors.message && (
-                      <AlertCircle className="w-4 h-4" />
+                      <>
+                        <AlertCircle className="w-4 h-4" />
+                        <span>{form.formState.errors.message.message}</span>
+                      </>
                     )}
                   </FormMessage>
                 </FormItem>
