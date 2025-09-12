@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -9,17 +9,46 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Send, CheckCircle } from "lucide-react";
+import { Send, CheckCircle, AlertCircle, Check } from "lucide-react";
 import type { InsertInquiry, Instructor, Program } from "@shared/schema";
 
+// 전화번호 형식 검증 함수
+const phoneRegex = /^(010|011|016|017|018|019)-?\d{3,4}-?\d{4}$/;
+const formatPhoneNumber = (value: string) => {
+  // 숫자만 추출
+  const numbers = value.replace(/[^\d]/g, '');
+  
+  // 010, 011 등으로 시작하는 경우
+  if (numbers.length <= 3) return numbers;
+  if (numbers.length <= 7) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
+  return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7, 11)}`;
+};
+
 const inquiryFormSchema = insertInquirySchema.extend({
-  email: z.string().email("올바른 이메일 주소를 입력해주세요"),
-  name: z.string().min(2, "이름은 최소 2글자 이상 입력해주세요"),
-  subject: z.string().min(5, "제목은 최소 5글자 이상 입력해주세요"),
-  message: z.string().min(10, "내용은 최소 10글자 이상 입력해주세요"),
+  email: z.string()
+    .min(1, "이메일 주소는 필수 입력 항목입니다")
+    .email("유효한 이메일 주소를 입력해주세요 (예: name@domain.com)"),
+  name: z.string()
+    .min(1, "이름은 필수 입력 항목입니다")
+    .min(2, "이름은 최소 2글자 이상 입력해주세요")
+    .max(50, "이름은 50글자를 초과할 수 없습니다")
+    .regex(/^[가-힣a-zA-Z\s]+$/, "이름은 한글, 영문, 공백만 입력 가능합니다"),
+  phone: z.string()
+    .optional()
+    .refine((val) => !val || phoneRegex.test(val.replace(/[^\d]/g, '')), {
+      message: "올바른 휴대폰 번호를 입력해주세요 (예: 010-1234-5678)"
+    }),
+  subject: z.string()
+    .min(1, "제목은 필수 입력 항목입니다")
+    .min(5, "제목은 최소 5글자 이상 입력해주세요")
+    .max(100, "제목은 100글자를 초과할 수 없습니다"),
+  message: z.string()
+    .min(1, "문의 내용은 필수 입력 항목입니다")
+    .min(10, "문의 내용은 최소 10글자 이상 입력해주세요")
+    .max(2000, "문의 내용은 2000글자를 초과할 수 없습니다"),
 });
 
 type InquiryFormData = z.infer<typeof inquiryFormSchema>;
@@ -38,6 +67,8 @@ export default function InquiryForm({
   onSuccess 
 }: InquiryFormProps) {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [emailValidationState, setEmailValidationState] = useState<'idle' | 'valid' | 'invalid'>('idle');
+  const [phoneValidationState, setPhoneValidationState] = useState<'idle' | 'valid' | 'invalid'>('idle');
   const { toast } = useToast();
 
   // Generate default subject and message based on context
@@ -63,6 +94,7 @@ export default function InquiryForm({
 
   const form = useForm<InquiryFormData>({
     resolver: zodResolver(inquiryFormSchema),
+    mode: "onChange", // 실시간 검증 활성화
     defaultValues: {
       name: "",
       email: "",
@@ -73,6 +105,43 @@ export default function InquiryForm({
       inquiryType: inquiryType,
     },
   });
+
+  // 실시간 이메일 검증
+  const watchEmail = form.watch('email');
+  useEffect(() => {
+    if (!watchEmail) {
+      setEmailValidationState('idle');
+      return;
+    }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (emailRegex.test(watchEmail)) {
+      setEmailValidationState('valid');
+    } else {
+      setEmailValidationState('invalid');
+    }
+  }, [watchEmail]);
+
+  // 실시간 전화번호 검증 및 포맷팅
+  const watchPhone = form.watch('phone');
+  useEffect(() => {
+    if (!watchPhone) {
+      setPhoneValidationState('idle');
+      return;
+    }
+    
+    if (phoneRegex.test(watchPhone.replace(/[^\d]/g, ''))) {
+      setPhoneValidationState('valid');
+    } else {
+      setPhoneValidationState('invalid');
+    }
+  }, [watchPhone]);
+
+  // 전화번호 자동 포맷팅
+  const handlePhoneChange = (value: string) => {
+    const formatted = formatPhoneNumber(value);
+    form.setValue('phone', formatted);
+  };
 
   const createInquiryMutation = useMutation({
     mutationFn: async (data: InsertInquiry) => {
@@ -160,15 +229,24 @@ export default function InquiryForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>이름 *</FormLabel>
+                    <FormLabel className="flex items-center gap-1">
+                      이름 
+                      <span className="text-red-500 font-medium" aria-label="필수 입력">*</span>
+                    </FormLabel>
                     <FormControl>
                       <Input 
                         placeholder="홍길동" 
+                        autoComplete="name"
                         {...field} 
                         data-testid="input-name"
+                        className={form.formState.errors.name ? 'border-red-500 focus:border-red-500' : ''}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-600 text-sm flex items-center gap-1">
+                      {form.formState.errors.name && (
+                        <AlertCircle className="w-4 h-4" />
+                      )}
+                    </FormMessage>
                   </FormItem>
                 )}
               />
@@ -178,16 +256,37 @@ export default function InquiryForm({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>이메일 *</FormLabel>
+                    <FormLabel className="flex items-center gap-1">
+                      이메일 
+                      <span className="text-red-500 font-medium" aria-label="필수 입력">*</span>
+                    </FormLabel>
                     <FormControl>
-                      <Input 
-                        type="email"
-                        placeholder="hongildong@email.com" 
-                        {...field} 
-                        data-testid="input-email"
-                      />
+                      <div className="relative">
+                        <Input 
+                          type="email"
+                          placeholder="hongildong@email.com" 
+                          autoComplete="email"
+                          {...field} 
+                          data-testid="input-email"
+                          className={`pr-10 ${
+                            emailValidationState === 'valid' ? 'border-green-500 focus:border-green-500' :
+                            emailValidationState === 'invalid' ? 'border-red-500 focus:border-red-500' :
+                            form.formState.errors.email ? 'border-red-500 focus:border-red-500' : ''
+                          }`}
+                        />
+                        {emailValidationState === 'valid' && (
+                          <Check className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-green-500" />
+                        )}
+                        {emailValidationState === 'invalid' && (
+                          <AlertCircle className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-red-500" />
+                        )}
+                      </div>
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-600 text-sm flex items-center gap-1">
+                      {form.formState.errors.email && (
+                        <AlertCircle className="w-4 h-4" />
+                      )}
+                    </FormMessage>
                   </FormItem>
                 )}
               />
@@ -199,16 +298,43 @@ export default function InquiryForm({
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>연락처</FormLabel>
+                    <FormLabel className="flex items-center gap-1">
+                      연락처
+                      <span className="text-muted-foreground text-sm">(선택)</span>
+                    </FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="010-1234-5678" 
-                        {...field} 
-                        value={field.value || ""}
-                        data-testid="input-phone"
-                      />
+                      <div className="relative">
+                        <Input 
+                          placeholder="010-1234-5678" 
+                          autoComplete="tel"
+                          {...field}
+                          value={field.value || ""}
+                          onChange={(e) => {
+                            handlePhoneChange(e.target.value);
+                          }}
+                          data-testid="input-phone"
+                          className={`pr-10 ${
+                            phoneValidationState === 'valid' ? 'border-green-500 focus:border-green-500' :
+                            phoneValidationState === 'invalid' ? 'border-red-500 focus:border-red-500' :
+                            form.formState.errors.phone ? 'border-red-500 focus:border-red-500' : ''
+                          }`}
+                        />
+                        {phoneValidationState === 'valid' && field.value && (
+                          <Check className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-green-500" />
+                        )}
+                        {phoneValidationState === 'invalid' && field.value && (
+                          <AlertCircle className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-red-500" />
+                        )}
+                      </div>
                     </FormControl>
-                    <FormMessage />
+                    <FormDescription className="text-sm text-muted-foreground">
+                      휴대폰 번호를 입력하시면 빠른 연락이 가능합니다.
+                    </FormDescription>
+                    <FormMessage className="text-red-600 text-sm flex items-center gap-1">
+                      {form.formState.errors.phone && (
+                        <AlertCircle className="w-4 h-4" />
+                      )}
+                    </FormMessage>
                   </FormItem>
                 )}
               />
@@ -242,15 +368,27 @@ export default function InquiryForm({
               name="subject"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>제목 *</FormLabel>
+                  <FormLabel className="flex items-center gap-1">
+                    제목 
+                    <span className="text-red-500 font-medium" aria-label="필수 입력">*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input 
-                      placeholder="문의 제목을 입력해주세요" 
+                      placeholder="문의 제목을 구체적으로 입력해주세요" 
+                      autoComplete="off"
                       {...field} 
                       data-testid="input-subject"
+                      className={form.formState.errors.subject ? 'border-red-500 focus:border-red-500' : ''}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormDescription className="text-sm text-muted-foreground">
+                    {field.value ? `${field.value.length}/100` : '0/100'} 글자
+                  </FormDescription>
+                  <FormMessage className="text-red-600 text-sm flex items-center gap-1">
+                    {form.formState.errors.subject && (
+                      <AlertCircle className="w-4 h-4" />
+                    )}
+                  </FormMessage>
                 </FormItem>
               )}
             />
@@ -260,16 +398,29 @@ export default function InquiryForm({
               name="message"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>내용 *</FormLabel>
+                  <FormLabel className="flex items-center gap-1">
+                    문의 내용 
+                    <span className="text-red-500 font-medium" aria-label="필수 입력">*</span>
+                  </FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="궁금한 내용을 자세히 입력해주세요"
-                      className="min-h-[120px]"
+                      placeholder="궁금한 내용을 자세히 입력해주세요&#10;&#10;예시:&#10;- 문의하고 싶은 구체적인 내용&#10;- 희망하는 일정이나 조건&#10;- 추가로 알고 싶은 정보"
+                      className={`min-h-[120px] resize-none ${
+                        form.formState.errors.message ? 'border-red-500 focus:border-red-500' : ''
+                      }`}
                       {...field} 
                       data-testid="textarea-message"
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormDescription className="text-sm text-muted-foreground flex justify-between">
+                    <span>구체적으로 작성해주시면 더 정확한 답변을 드릴 수 있습니다.</span>
+                    <span>{field.value ? `${field.value.length}/2000` : '0/2000'} 글자</span>
+                  </FormDescription>
+                  <FormMessage className="text-red-600 text-sm flex items-center gap-1">
+                    {form.formState.errors.message && (
+                      <AlertCircle className="w-4 h-4" />
+                    )}
+                  </FormMessage>
                 </FormItem>
               )}
             />
