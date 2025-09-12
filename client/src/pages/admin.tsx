@@ -368,7 +368,6 @@ export default function AdminPage() {
                                     <Button 
                                       type="button" 
                                       variant="outline" 
-                                      disabled={uploadingImage}
                                       asChild
                                     >
                                       <span>
@@ -564,7 +563,6 @@ export default function AdminPage() {
                       </Button>
                       <Button 
                         type="submit" 
-                        disabled={createMutation.isPending || updateMutation.isPending}
                         data-testid="button-save-instructor"
                       >
                         {createMutation.isPending || updateMutation.isPending 
@@ -621,7 +619,6 @@ export default function AdminPage() {
                     size="sm" 
                     variant="outline"
                     onClick={() => handleDelete(instructor.id)}
-                    disabled={deleteMutation.isPending}
                     data-testid={`button-delete-${instructor.id}`}
                   >
                     <Trash2 className="w-4 h-4" />

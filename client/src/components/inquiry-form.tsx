@@ -465,7 +465,6 @@ export default function InquiryForm({
               
               <Button
                 type="submit"
-                disabled={createInquiryMutation.isPending}
                 className="min-w-[100px]"
                 data-testid="button-submit"
               >
