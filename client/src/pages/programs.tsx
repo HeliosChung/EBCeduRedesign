@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Clock, Users, Star, BookOpen, CheckCircle, ArrowRight } from "lucide-react";
 import { Link } from "wouter";
+import PageUtilityLinks from "@/components/page-utility-links";
 import type { Program } from "@shared/schema";
 
 const categoryIcons = {
@@ -148,12 +149,9 @@ export default function Programs() {
       {/* Header */}
       <div className="bg-muted/30 py-12">
         <div className="max-w-7xl mx-auto px-4">
-          <Link to="/">
-            <Button variant="ghost" className="mb-6" data-testid="button-back-home">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              홈으로 돌아가기
-            </Button>
-          </Link>
+          <div className="mb-6">
+            <PageUtilityLinks />
+          </div>
           
           <div className="text-center">
             <h1 className="text-4xl lg:text-5xl font-bold text-foreground mb-4">

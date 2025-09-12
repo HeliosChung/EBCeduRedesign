@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import PageUtilityLinks from "@/components/page-utility-links";
 import type { Instructor } from "@shared/schema";
 
 export default function InstructorDetail() {
@@ -90,12 +91,9 @@ export default function InstructorDetail() {
       {/* Header */}
       <div className="bg-muted/30 py-8">
         <div className="max-w-4xl mx-auto px-4">
-          <Button variant="ghost" className="mb-4" asChild data-testid="button-back">
-            <Link to="/">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              강사진으로 돌아가기
-            </Link>
-          </Button>
+          <div className="mb-6">
+            <PageUtilityLinks />
+          </div>
           
           <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
             <img 

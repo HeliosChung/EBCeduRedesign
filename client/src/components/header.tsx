@@ -1,10 +1,25 @@
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { navigationConfig } from "./nav.config";
+import { cn } from "@/lib/utils";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [location] = useLocation();
+  const [scrolled, setScrolled] = useState(false);
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
@@ -14,114 +29,215 @@ export default function Header() {
     setIsMenuOpen(false);
   };
 
+  const isActiveRoute = (path?: string) => {
+    if (!path) return false;
+    if (path === '/' && location === '/') return true;
+    if (path !== '/' && location.startsWith(path)) return true;
+    return false;
+  };
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const NavigationMenuLinkItem = ({ item }: { item: any }) => {
+    if (!item.to) return null;
+    
+    return (
+      <NavigationMenuLink asChild>
+        <Link
+          to={item.to}
+          className={cn(
+            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+            item.description ? "" : "font-medium"
+          )}
+          data-testid={`nav-link-${item.title}`}
+        >
+          <div className="text-sm font-medium leading-none">{item.title}</div>
+          {item.description && (
+            <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
+              {item.description}
+            </p>
+          )}
+        </Link>
+      </NavigationMenuLink>
+    );
+  };
+
   return (
-    <header className="bg-white shadow-sm border-b border-border sticky top-0 z-50">
+    <header className={cn(
+      "bg-white/95 backdrop-blur-sm border-b border-border sticky top-0 z-50 transition-all duration-200",
+      scrolled && "shadow-md"
+    )}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Company Logo */}
-          <div className="flex items-center space-x-3">
+          <Link to="/" className="flex items-center space-x-3 hover:opacity-90 transition-opacity" data-testid="logo">
             <div className="bg-primary text-primary-foreground w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg">
               EBC
             </div>
             <div className="text-xl font-bold text-foreground">이비씨에듀</div>
-          </div>
+          </Link>
           
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex space-x-8">
-            <button 
-              onClick={() => scrollToSection('home')}
-              className="text-muted-foreground hover:text-primary transition-colors font-medium"
-              data-testid="nav-home"
-            >
-              홈
-            </button>
-            <button 
-              onClick={() => scrollToSection('instructors')}
-              className="text-muted-foreground hover:text-primary transition-colors font-medium"
-              data-testid="nav-instructors"
-            >
-              강사진
-            </button>
-            <Link to="/programs">
-              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-courses">
-                강의
-              </button>
-            </Link>
-            <Link to="/notices">
-              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-notice">
-                공지사항
-              </button>
-            </Link>
-            <Link to="/inquiry">
-              <button className="text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="nav-contact">
-                문의
-              </button>
-            </Link>
-          </nav>
+          <NavigationMenu className="hidden lg:flex">
+            <NavigationMenuList className="space-x-2">
+              {navigationConfig.map((item, index) => (
+                <NavigationMenuItem key={index}>
+                  {item.children ? (
+                    <>
+                      <NavigationMenuTrigger 
+                        className={cn(
+                          "text-base font-semibold focus-visible:ring-2 focus-visible:ring-primary",
+                          isActiveRoute(item.to) && "text-primary bg-primary/10"
+                        )}
+                        data-testid={`nav-${item.title}`}
+                      >
+                        {item.title}
+                      </NavigationMenuTrigger>
+                      <NavigationMenuContent>
+                        <div className="grid gap-3 p-4 w-[400px] lg:w-[500px] lg:grid-cols-2">
+                          {item.children.map((child, childIndex) => (
+                            <NavigationMenuLinkItem key={childIndex} item={child} />
+                          ))}
+                        </div>
+                      </NavigationMenuContent>
+                    </>
+                  ) : (
+                    <NavigationMenuLink 
+                      className={cn(
+                        navigationMenuTriggerStyle(),
+                        "text-base font-semibold focus-visible:ring-2 focus-visible:ring-primary",
+                        isActiveRoute(item.to) && "text-primary bg-primary/10"
+                      )}
+                      asChild
+                    >
+                      <Link 
+                        to={item.to || '#'}
+                        onClick={item.to === '/' ? () => scrollToSection('home') : undefined}
+                        data-testid={`nav-${item.title}`}
+                      >
+                        {item.title}
+                      </Link>
+                    </NavigationMenuLink>
+                  )}
+                </NavigationMenuItem>
+              ))}
+            </NavigationMenuList>
+          </NavigationMenu>
           
           {/* CTA Button */}
-          <div className="hidden md:flex items-center space-x-4">
-            <Link to="/admin">
-              <Button variant="outline" className="px-4 py-2 rounded-md font-medium" data-testid="button-admin">
+          <div className="hidden lg:flex items-center space-x-3">
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/admin" data-testid="button-admin">
                 관리자
-              </Button>
-            </Link>
-            <Link to="/programs">
-              <Button className="bg-primary text-primary-foreground px-6 py-2 rounded-md font-medium hover:bg-primary/90 transition-colors" data-testid="button-enroll">
+              </Link>
+            </Button>
+            <Button asChild className="font-semibold">
+              <Link to="/programs" data-testid="button-enroll">
                 수강신청
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
           
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden text-muted-foreground"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            data-testid="button-mobile-menu"
-          >
-            {isMenuOpen ? <X className="text-xl" /> : <Menu className="text-xl" />}
-          </button>
-        </div>
-        
-        {/* Mobile Menu */}
-        {isMenuOpen && (
-          <div className="md:hidden border-t border-border">
-            <div className="px-2 pt-2 pb-3 space-y-1">
-              <button 
-                onClick={() => scrollToSection('home')}
-                className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left"
-                data-testid="mobile-nav-home"
+          {/* Mobile Menu */}
+          <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                className="lg:hidden"
+                size="icon"
+                data-testid="button-mobile-menu"
               >
-                홈
-              </button>
-              <button 
-                onClick={() => scrollToSection('instructors')}
-                className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left"
-                data-testid="mobile-nav-instructors"
-              >
-                강사진
-              </button>
-              <Link to="/programs">
-                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-courses">
-                  강의
-                </button>
-              </Link>
-              <Link to="/notices">
-                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-notice">
-                  공지사항
-                </button>
-              </Link>
-              <Link to="/inquiry">
-                <button className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors font-medium w-full text-left" data-testid="mobile-nav-contact">
-                  문의
-                </button>
-              </Link>
-              <Button className="w-full mt-2 bg-primary text-primary-foreground hover:bg-primary/90" data-testid="mobile-button-enroll">
-                수강신청
+                <Menu className="h-6 w-6" />
               </Button>
-            </div>
-          </div>
-        )}
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+              <SheetHeader>
+                <SheetTitle className="text-left">메뉴</SheetTitle>
+              </SheetHeader>
+              <div className="mt-6">
+                <Accordion type="single" collapsible className="w-full">
+                  {navigationConfig.map((item, index) => (
+                    item.children ? (
+                      <AccordionItem key={index} value={`item-${index}`}>
+                        <AccordionTrigger 
+                          className={cn(
+                            "text-base font-semibold hover:text-primary",
+                            isActiveRoute(item.to) && "text-primary"
+                          )}
+                          data-testid={`mobile-nav-${item.title}`}
+                        >
+                          {item.title}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="space-y-2 ml-4">
+                            {item.children.map((child, childIndex) => (
+                              <Link
+                                key={childIndex}
+                                to={child.to || '#'}
+                                className="block py-2 text-sm text-muted-foreground hover:text-primary transition-colors"
+                                onClick={() => setIsMenuOpen(false)}
+                                data-testid={`mobile-nav-${child.title}`}
+                              >
+                                {child.title}
+                              </Link>
+                            ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ) : (
+                      <div key={index} className="border-b">
+                        <Link
+                          to={item.to || '#'}
+                          className={cn(
+                            "flex items-center justify-between py-4 text-base font-semibold hover:text-primary transition-colors",
+                            isActiveRoute(item.to) && "text-primary"
+                          )}
+                          onClick={() => {
+                            if (item.to === '/') {
+                              scrollToSection('home');
+                            }
+                            setIsMenuOpen(false);
+                          }}
+                          data-testid={`mobile-nav-${item.title}`}
+                        >
+                          {item.title}
+                        </Link>
+                      </div>
+                    )
+                  ))}
+                </Accordion>
+                
+                {/* Mobile CTA Buttons */}
+                <div className="mt-6 space-y-3">
+                  <Button variant="outline" className="w-full" asChild>
+                    <Link 
+                      to="/admin" 
+                      onClick={() => setIsMenuOpen(false)}
+                      data-testid="mobile-button-admin"
+                    >
+                      관리자
+                    </Link>
+                  </Button>
+                  <Button className="w-full font-semibold" asChild>
+                    <Link 
+                      to="/programs" 
+                      onClick={() => setIsMenuOpen(false)}
+                      data-testid="mobile-button-enroll"
+                    >
+                      수강신청
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </header>
   );

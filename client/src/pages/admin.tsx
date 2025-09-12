@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertInstructorSchema } from "@shared/schema";
 import { Link } from "wouter";
+import PageUtilityLinks from "@/components/page-utility-links";
 import type { Instructor, InsertInstructor } from "@shared/schema";
 import { z } from "zod";
 
@@ -258,12 +259,7 @@ export default function AdminPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link to="/">
-                <Button variant="outline" size="sm" data-testid="button-back-home">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  홈으로 돌아가기
-                </Button>
-              </Link>
+              <PageUtilityLinks />
               <div>
                 <h1 className="text-3xl font-bold text-foreground">강사 관리</h1>
                 <p className="text-muted-foreground mt-1">강사 프로필을 추가하고 관리하세요</p>

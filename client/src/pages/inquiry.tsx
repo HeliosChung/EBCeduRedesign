@@ -4,6 +4,7 @@ import { useDocumentHead } from "@/hooks/use-document-head";
 import InquiryForm from "@/components/inquiry-form";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import PageUtilityLinks from "@/components/page-utility-links";
 import type { Program } from "@shared/schema";
 
 export default function Inquiry() {
@@ -33,15 +34,9 @@ export default function Inquiry() {
     <div className="min-h-screen bg-background">
       <div className="bg-muted/30 py-8">
         <div className="max-w-4xl mx-auto px-4">
-          <Button 
-            variant="ghost" 
-            onClick={() => setLocation("/")}
-            className="mb-4"
-            data-testid="button-back-home"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            홈으로 돌아가기
-          </Button>
+          <div className="mb-6">
+            <PageUtilityLinks />
+          </div>
           
           <div className="text-center">
             <h1 className="text-4xl font-bold text-foreground mb-4">
