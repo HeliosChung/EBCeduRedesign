@@ -110,9 +110,9 @@ export default function PrivacyPage() {
                 </p>
                 <div className="p-4 bg-muted rounded-lg">
                   <div className="space-y-2 text-muted-foreground">
-                    <div><strong>이메일:</strong> privacy@ebcedu.co.kr</div>
-                    <div><strong>전화:</strong> 02-1234-5678</div>
-                    <div><strong>주소:</strong> 서울시 강남구 테헤란로</div>
+                    <div><strong>이메일:</strong> sdhankr@gmail.com</div>
+                    <div><strong>전화:</strong> 02-6263-5678</div>
+                    <div><strong>주소:</strong> 서울시 종로구 옥인6길32 고려빌라B02호</div>
                   </div>
                 </div>
               </section>
