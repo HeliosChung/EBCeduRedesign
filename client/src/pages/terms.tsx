@@ -156,7 +156,7 @@ export default function TermsPage() {
                   <div className="space-y-2 text-muted-foreground">
                     <div><strong>회사명:</strong> 이비씨에듀</div>
                     <div><strong>이메일:</strong> sdhankr@gmail.com</div>
-                    <div><strong>전화:</strong> 02-6263-5678</div>
+                    <div><strong>전화:</strong> 02-6263-0487</div>
                     <div><strong>주소:</strong> 서울시 종로구 옥인6길32 고려빌라B02호</div>
                   </div>
                 </div>

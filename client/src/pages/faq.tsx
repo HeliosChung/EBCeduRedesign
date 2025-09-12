@@ -139,7 +139,7 @@ export default function FAQ() {
                 <Phone className="w-4 h-4 text-primary" />
                 <div>
                   <div className="font-medium">전화 문의</div>
-                  <div>02-6263-5678</div>
+                  <div>02-6263-0487</div>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
