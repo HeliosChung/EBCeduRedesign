@@ -5,6 +5,7 @@ import InquiryForm from "@/components/inquiry-form";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 import type { Program } from "@shared/schema";
 
 export default function Inquiry() {
@@ -61,6 +62,7 @@ export default function Inquiry() {
           }}
         />
       </div>
+      <Footer />
     </div>
   );
 }

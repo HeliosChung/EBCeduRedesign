@@ -3,6 +3,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, Phone, Mail, Clock } from "lucide-react";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 
 const faqData = [
   {
@@ -159,6 +160,7 @@ export default function FAQ() {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
   );
 }

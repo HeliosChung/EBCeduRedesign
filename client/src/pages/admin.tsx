@@ -17,6 +17,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertInstructorSchema } from "@shared/schema";
 import { Link } from "wouter";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 import type { Instructor, InsertInstructor } from "@shared/schema";
 import { z } from "zod";
 
@@ -645,6 +646,7 @@ export default function AdminPage() {
           </Card>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

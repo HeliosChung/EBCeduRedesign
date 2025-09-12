@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Calendar, Bell, BookOpen, Users, Settings, Gift } from "lucide-react";
 import { Link } from "wouter";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 import type { Notice } from "@shared/schema";
 
 const categoryIcons = {
@@ -241,6 +242,7 @@ export default function Notices() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

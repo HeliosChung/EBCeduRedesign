@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 import type { Instructor } from "@shared/schema";
 
 export default function InstructorDetail() {
@@ -388,6 +389,7 @@ export default function InstructorDetail() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

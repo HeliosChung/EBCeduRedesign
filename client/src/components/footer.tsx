@@ -97,15 +97,15 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-300">
               <li className="flex items-center" data-testid="contact-phone">
                 <Phone className="w-4 h-4 mr-2" />
-                02-1234-5678
+                02-6263-0487
               </li>
               <li className="flex items-center" data-testid="contact-email">
                 <Mail className="w-4 h-4 mr-2" />
-                info@ebcedu.co.kr
+                sdhankr@gmail.com
               </li>
               <li className="flex items-center" data-testid="contact-address">
                 <MapPin className="w-4 h-4 mr-2" />
-                서울시 강남구 테헤란로
+                서울시 종로구 옥인6길32 고려빌라B02호
               </li>
             </ul>
           </div>

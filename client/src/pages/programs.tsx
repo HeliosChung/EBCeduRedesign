@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Clock, Users, Star, BookOpen, CheckCircle, ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import PageUtilityLinks from "@/components/page-utility-links";
+import Footer from "@/components/footer";
 import type { Program } from "@shared/schema";
 
 const categoryIcons = {
@@ -222,6 +223,7 @@ export default function Programs() {
           ))}
         </Tabs>
       </div>
+      <Footer />
     </div>
   );
 }
