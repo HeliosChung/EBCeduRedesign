@@ -139,14 +139,14 @@ export default function FAQ() {
                 <Phone className="w-4 h-4 text-primary" />
                 <div>
                   <div className="font-medium">전화 문의</div>
-                  <div>02-1234-5678</div>
+                  <div>02-6263-5678</div>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Mail className="w-4 h-4 text-primary" />
                 <div>
                   <div className="font-medium">이메일 문의</div>
-                  <div>info@ebcedu.co.kr</div>
+                  <div>sdhankr@gmail.com</div>
                 </div>
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">

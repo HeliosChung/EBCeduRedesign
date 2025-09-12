@@ -97,7 +97,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-300">
               <li className="flex items-center" data-testid="contact-phone">
                 <Phone className="w-4 h-4 mr-2" />
-                02-6263-0487
+                02-6263-5678
               </li>
               <li className="flex items-center" data-testid="contact-email">
                 <Mail className="w-4 h-4 mr-2" />
