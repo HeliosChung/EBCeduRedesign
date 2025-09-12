@@ -90,12 +90,10 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
           <Tooltip>
             <TooltipTrigger asChild>
               <div 
-                className="relative group cursor-pointer touch-manipulation select-none"
+                className="relative group cursor-pointer select-none"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
-                role="button"
-                tabIndex={0}
-                aria-label={`${instructor.name} 강사 사진 - 세부 정보 보기`}
+                style={{ touchAction: 'manipulation' }}
               >
                 <img 
                   src={instructor.imageUrl} 
@@ -182,11 +180,12 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
             variant="ghost" 
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted transition-colors touch-manipulation py-3 min-h-[44px]"
+            className="w-full text-sm hover:bg-muted transition-colors py-3 min-h-[44px]"
             data-testid={`button-toggle-${instructor.id}`}
             aria-expanded={isExpanded}
             aria-controls={`instructor-details-${instructor.id}`}
             aria-label={isExpanded ? '상세 정보 숨기기' : '상세 정보 보기'}
+            style={{ touchAction: 'manipulation' }}
           >
             {isExpanded ? (
               <>
@@ -202,9 +201,10 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
           {/* 상세 프로필 보기 버튼 */}
           <Button 
             variant="outline"
-            className={`w-full hover:bg-background border-2 touch-manipulation py-3 min-h-[44px] ${getButtonClasses(colorVariant)}`}
+            className={`w-full hover:bg-background border-2 py-3 min-h-[44px] ${getButtonClasses(colorVariant)}`}
             asChild
             data-testid={`button-detail-${instructor.id}`}
+            style={{ touchAction: 'manipulation' }}
           >
             <Link to={`/instructor/${instructor.id}`}>
               전체 프로필 보기
@@ -280,12 +280,12 @@ export default function InstructorSection() {
               </div>
               <h3 className="text-2xl font-bold text-foreground">IT & 프로그래밍</h3>
             </div>
-            <Link to="/instructors/it">
-              <Button variant="outline" data-testid="button-view-all-it">
+            <Button variant="outline" data-testid="button-view-all-it" asChild>
+              <Link to="/instructors/it">
                 전체 보기
                 <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -308,12 +308,12 @@ export default function InstructorSection() {
               </div>
               <h3 className="text-2xl font-bold text-foreground">비즈니스 & 마케팅</h3>
             </div>
-            <Link to="/instructors/business">
-              <Button variant="outline" data-testid="button-view-all-business">
+            <Button variant="outline" data-testid="button-view-all-business" asChild>
+              <Link to="/instructors/business">
                 전체 보기
                 <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -336,12 +336,12 @@ export default function InstructorSection() {
               </div>
               <h3 className="text-2xl font-bold text-foreground">디자인 & 크리에이티브</h3>
             </div>
-            <Link to="/instructors/design">
-              <Button variant="outline" data-testid="button-view-all-design">
+            <Button variant="outline" data-testid="button-view-all-design" asChild>
+              <Link to="/instructors/design">
                 전체 보기
                 <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

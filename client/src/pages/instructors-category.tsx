@@ -82,12 +82,10 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <div 
-                  className="relative group/img cursor-pointer touch-manipulation select-none"
+                  className="relative group/img cursor-pointer select-none"
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${instructor.name} 강사 사진 - 세부 정보 보기`}
+                  style={{ touchAction: 'manipulation' }}
                 >
                   <div className="w-24 h-24 rounded-full overflow-hidden mb-4 ring-4 ring-white shadow-lg">
                     <img 
@@ -100,7 +98,7 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
                       draggable={false}
                     />
                   </div>
-                  <div className={`absolute inset-0 rounded-full bg-black/10 transition-opacity duration-300 flex items-center justify-center mb-4 
+                  <div className={`absolute inset-0 rounded-full bg-black/10 transition-opacity duration-300 flex items-center justify-center 
                     opacity-0 group-hover/img:opacity-100 
                     ${isTouched ? 'opacity-100' : ''}`}>
                     <User className="w-6 h-6 text-white" />
@@ -216,11 +214,12 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
             variant="ghost" 
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted transition-colors mt-3 touch-manipulation py-3 min-h-[44px]"
+            className="w-full text-sm hover:bg-muted transition-colors mt-3 py-3 min-h-[44px]"
             data-testid={`button-toggle-${instructor.id}`}
             aria-expanded={isExpanded}
             aria-controls={`instructor-details-${instructor.id}`}
             aria-label={isExpanded ? '상세 정보 숨기기' : '상세 정보 보기'}
+            style={{ touchAction: 'manipulation' }}
           >
             {isExpanded ? (
               <>
@@ -233,14 +232,16 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
             )}
           </Button>
           
-          <Link to={`/instructor/${instructor.id}`}>
-            <Button 
-              className="w-full mt-2 touch-manipulation py-3 min-h-[44px]" 
-              data-testid={`button-detail-${instructor.id}`}
-            >
+          <Button 
+            className="w-full mt-2 py-3 min-h-[44px]" 
+            data-testid={`button-detail-${instructor.id}`}
+            asChild
+            style={{ touchAction: 'manipulation' }}
+          >
+            <Link to={`/instructor/${instructor.id}`}>
               전체 프로필 보기
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </CardContent>
       </Card>
