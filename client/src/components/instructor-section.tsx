@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Code, TrendingUp, Palette, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { Code, TrendingUp, Palette, ArrowRight, ChevronDown, ChevronUp, User, Award, GraduationCap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Link } from "wouter";
 import type { Instructor } from "@shared/schema";
 
@@ -14,6 +16,8 @@ interface InstructorCardProps {
 }
 
 function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  
   const getImageBorderClasses = (variant: ColorVariant) => {
     const classMap = {
       'primary': 'border-primary',
@@ -49,15 +53,47 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
     } as const;
     return classMap[variant];
   };
+
+  const getHoverTooltipContent = () => (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <User className="w-4 h-4" />
+        <span className="font-medium">{instructor.name}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Award className="w-4 h-4" />
+        <span className="text-sm">{instructor.category} 전문가</span>
+      </div>
+      {instructor.education && instructor.education.length > 0 && (
+        <div className="flex items-center gap-2">
+          <GraduationCap className="w-4 h-4" />
+          <span className="text-sm">{instructor.education[0]}</span>
+        </div>
+      )}
+    </div>
+  );
   return (
-    <Card className="instructor-card bg-card rounded-xl border border-border" data-testid={`card-instructor-${instructor.id}`}>
-      <CardContent className="p-6">
-        <img 
-          src={instructor.imageUrl} 
-          alt={`${instructor.name} 강사`} 
-          className={`w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-opacity-20 ${getImageBorderClasses(colorVariant)}`}
-          data-testid={`img-instructor-${instructor.id}`}
-        />
+    <TooltipProvider>
+      <Card className="instructor-card bg-card rounded-xl border border-border transition-all duration-300 hover:shadow-lg" data-testid={`card-instructor-${instructor.id}`}>
+        <CardContent className="p-6">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="relative group cursor-pointer">
+                <img 
+                  src={instructor.imageUrl} 
+                  alt={`${instructor.name} 강사`} 
+                  className={`w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-opacity-20 transition-all duration-300 group-hover:scale-105 group-hover:shadow-xl ${getImageBorderClasses(colorVariant)}`}
+                  data-testid={`img-instructor-${instructor.id}`}
+                />
+                <div className="absolute inset-0 rounded-full bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                  <User className="w-6 h-6 text-white" />
+                </div>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-xs">
+              {getHoverTooltipContent()}
+            </TooltipContent>
+          </Tooltip>
         <h4 className="text-xl font-semibold text-card-foreground text-center mb-2" data-testid={`text-name-${instructor.id}`}>
           {instructor.name}
         </h4>
@@ -82,7 +118,57 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
           ))}
         </div>
         
-        <div className="mt-6 text-center">
+        {/* 확장 가능한 상세 정보 섹션 */}
+        <div className={`overflow-hidden transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+          <div className="mt-4 pt-4 border-t border-border space-y-3">
+            {instructor.education && instructor.education.length > 0 && (
+              <div>
+                <h5 className="text-sm font-semibold text-foreground mb-2 flex items-center">
+                  <GraduationCap className="w-4 h-4 mr-1" />
+                  학력
+                </h5>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  {instructor.education.slice(0, 2).map((edu, index) => (
+                    <li key={index}>• {edu}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            
+            {instructor.teachingHistory && instructor.teachingHistory.length > 0 && (
+              <div>
+                <h5 className="text-sm font-semibold text-foreground mb-2">강의 경력</h5>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  {instructor.teachingHistory.slice(0, 2).map((history, index) => (
+                    <li key={index}>• {history}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-3">
+          {/* 상세정보 토글 버튼 */}
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="w-full text-sm hover:bg-muted transition-colors"
+            data-testid={`button-toggle-${instructor.id}`}
+          >
+            {isExpanded ? (
+              <>
+                간략히 보기 <ChevronUp className="w-4 h-4 ml-1" />
+              </>
+            ) : (
+              <>
+                더 자세히 보기 <ChevronDown className="w-4 h-4 ml-1" />
+              </>
+            )}
+          </Button>
+          
+          {/* 상세 프로필 보기 버튼 */}
           <Button 
             variant="outline"
             className={`w-full hover:bg-background border-2 ${getButtonClasses(colorVariant)}`}
@@ -90,12 +176,13 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
             data-testid={`button-detail-${instructor.id}`}
           >
             <Link to={`/instructor/${instructor.id}`}>
-              자세히 보기
+              전체 프로필 보기
             </Link>
           </Button>
         </div>
       </CardContent>
     </Card>
+    </TooltipProvider>
   );
 }
 
