@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useRoute, Link } from "wouter";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Code, TrendingUp, Palette, MapPin, BookOpen, Award } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowLeft, Code, TrendingUp, Palette, MapPin, BookOpen, Award, ChevronDown, ChevronUp, User, GraduationCap } from "lucide-react";
 import PageUtilityLinks from "@/components/page-utility-links";
 import type { Instructor } from "@shared/schema";
 
@@ -39,21 +41,76 @@ const categoryKeys = {
 } as const;
 
 function InstructorCard({ instructor }: { instructor: Instructor }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isTouched, setIsTouched] = useState(false);
   const categoryKey = categoryKeys[instructor.category as keyof typeof categoryKeys];
   const config = categoryConfig[categoryKey];
   
+  // 모바일 터치 이벤트 처리
+  const handleTouchStart = () => {
+    setIsTouched(true);
+  };
+  
+  const handleTouchEnd = () => {
+    setTimeout(() => setIsTouched(false), 150);
+  };
+  
+  const getHoverTooltipContent = () => (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <User className="w-4 h-4" />
+        <span className="font-medium">{instructor.name}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Award className="w-4 h-4" />
+        <span className="text-sm">{instructor.category} 전문가</span>
+      </div>
+      {instructor.education && instructor.education.length > 0 && (
+        <div className="flex items-center gap-2">
+          <GraduationCap className="w-4 h-4" />
+          <span className="text-sm">{instructor.education[0]}</span>
+        </div>
+      )}
+    </div>
+  );
+  
   return (
-    <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1" data-testid={`card-instructor-${instructor.id}`}>
-      <CardHeader className="pb-4">
-        <div className="flex flex-col items-center text-center">
-          <div className="w-24 h-24 rounded-full overflow-hidden mb-4 ring-4 ring-white shadow-lg">
-            <img 
-              src={instructor.imageUrl} 
-              alt={instructor.name}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-              data-testid={`img-instructor-${instructor.id}`}
-            />
-          </div>
+    <TooltipProvider>
+      <Card className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1" data-testid={`card-instructor-${instructor.id}`}>
+        <CardHeader className="pb-4">
+          <div className="flex flex-col items-center text-center">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div 
+                  className="relative group/img cursor-pointer touch-manipulation select-none"
+                  onTouchStart={handleTouchStart}
+                  onTouchEnd={handleTouchEnd}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${instructor.name} 강사 사진 - 세부 정보 보기`}
+                >
+                  <div className="w-24 h-24 rounded-full overflow-hidden mb-4 ring-4 ring-white shadow-lg">
+                    <img 
+                      src={instructor.imageUrl} 
+                      alt={instructor.name}
+                      className={`w-full h-full object-cover transition-transform duration-300 
+                        group-hover:scale-110 
+                        ${isTouched ? 'scale-110' : ''}`}
+                      data-testid={`img-instructor-${instructor.id}`}
+                      draggable={false}
+                    />
+                  </div>
+                  <div className={`absolute inset-0 rounded-full bg-black/10 transition-opacity duration-300 flex items-center justify-center mb-4 
+                    opacity-0 group-hover/img:opacity-100 
+                    ${isTouched ? 'opacity-100' : ''}`}>
+                    <User className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs">
+                {getHoverTooltipContent()}
+              </TooltipContent>
+            </Tooltip>
           <h3 className="text-xl font-bold text-foreground mb-1" data-testid={`name-${instructor.id}`}>
             {instructor.name}
           </h3>
@@ -120,14 +177,74 @@ function InstructorCard({ instructor }: { instructor: Instructor }) {
             </div>
           )}
           
+          {/* 확장 가능한 상세 정보 섹션 */}
+          <div 
+            id={`instructor-details-${instructor.id}`}
+            className={`overflow-hidden transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}
+            aria-hidden={!isExpanded}
+          >
+            <div className="mt-4 pt-4 border-t border-border space-y-3">
+              {instructor.education && instructor.education.length > 0 && (
+                <div>
+                  <h5 className="text-sm font-semibold text-foreground mb-2 flex items-center">
+                    <GraduationCap className="w-4 h-4 mr-1" />
+                    학력
+                  </h5>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {instructor.education.slice(0, 2).map((edu, index) => (
+                      <li key={index}>• {edu}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              {instructor.teachingHistory && instructor.teachingHistory.length > 0 && (
+                <div>
+                  <h5 className="text-sm font-semibold text-foreground mb-2">강의 경력</h5>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {instructor.teachingHistory.slice(0, 2).map((history, index) => (
+                      <li key={index}>• {history}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* 상세정보 토글 버튼 */}
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="w-full text-sm hover:bg-muted transition-colors mt-3 touch-manipulation py-3 min-h-[44px]"
+            data-testid={`button-toggle-${instructor.id}`}
+            aria-expanded={isExpanded}
+            aria-controls={`instructor-details-${instructor.id}`}
+            aria-label={isExpanded ? '상세 정보 숨기기' : '상세 정보 보기'}
+          >
+            {isExpanded ? (
+              <>
+                간략히 보기 <ChevronUp className="w-4 h-4 ml-1" />
+              </>
+            ) : (
+              <>
+                더 자세히 보기 <ChevronDown className="w-4 h-4 ml-1" />
+              </>
+            )}
+          </Button>
+          
           <Link to={`/instructor/${instructor.id}`}>
-            <Button className="w-full mt-4" data-testid={`button-detail-${instructor.id}`}>
-              상세 프로필 보기
+            <Button 
+              className="w-full mt-2 touch-manipulation py-3 min-h-[44px]" 
+              data-testid={`button-detail-${instructor.id}`}
+            >
+              전체 프로필 보기
             </Button>
           </Link>
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </TooltipProvider>
   );
 }
 

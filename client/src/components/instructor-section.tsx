@@ -17,6 +17,17 @@ interface InstructorCardProps {
 
 function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isTouched, setIsTouched] = useState(false);
+  
+  // 모바일 터치 이벤트 처리
+  const handleTouchStart = () => {
+    setIsTouched(true);
+  };
+  
+  const handleTouchEnd = () => {
+    // 터치 후 짧은 지연 뒤 상태 초기화
+    setTimeout(() => setIsTouched(false), 150);
+  };
   
   const getImageBorderClasses = (variant: ColorVariant) => {
     const classMap = {
@@ -78,14 +89,27 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
         <CardContent className="p-6">
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="relative group cursor-pointer">
+              <div 
+                className="relative group cursor-pointer touch-manipulation select-none"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                role="button"
+                tabIndex={0}
+                aria-label={`${instructor.name} 강사 사진 - 세부 정보 보기`}
+              >
                 <img 
                   src={instructor.imageUrl} 
                   alt={`${instructor.name} 강사`} 
-                  className={`w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-opacity-20 transition-all duration-300 group-hover:scale-105 group-hover:shadow-xl ${getImageBorderClasses(colorVariant)}`}
+                  className={`w-24 h-24 rounded-full mx-auto mb-4 object-cover border-4 border-opacity-20 transition-all duration-300 
+                    group-hover:scale-105 group-hover:shadow-xl 
+                    ${isTouched ? 'scale-105 shadow-xl' : ''} 
+                    ${getImageBorderClasses(colorVariant)}`}
                   data-testid={`img-instructor-${instructor.id}`}
+                  draggable={false}
                 />
-                <div className="absolute inset-0 rounded-full bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                <div className={`absolute inset-0 rounded-full bg-black/10 transition-opacity duration-300 flex items-center justify-center 
+                  opacity-0 group-hover:opacity-100 
+                  ${isTouched ? 'opacity-100' : ''}`}>
                   <User className="w-6 h-6 text-white" />
                 </div>
               </div>
@@ -119,7 +143,11 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
         </div>
         
         {/* 확장 가능한 상세 정보 섹션 */}
-        <div className={`overflow-hidden transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+        <div 
+          id={`instructor-details-${instructor.id}`}
+          className={`overflow-hidden transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}
+          aria-hidden={!isExpanded}
+        >
           <div className="mt-4 pt-4 border-t border-border space-y-3">
             {instructor.education && instructor.education.length > 0 && (
               <div>
@@ -154,8 +182,11 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
             variant="ghost" 
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted transition-colors"
+            className="w-full text-sm hover:bg-muted transition-colors touch-manipulation py-3 min-h-[44px]"
             data-testid={`button-toggle-${instructor.id}`}
+            aria-expanded={isExpanded}
+            aria-controls={`instructor-details-${instructor.id}`}
+            aria-label={isExpanded ? '상세 정보 숨기기' : '상세 정보 보기'}
           >
             {isExpanded ? (
               <>
@@ -171,7 +202,7 @@ function InstructorCard({ instructor, colorVariant }: InstructorCardProps) {
           {/* 상세 프로필 보기 버튼 */}
           <Button 
             variant="outline"
-            className={`w-full hover:bg-background border-2 ${getButtonClasses(colorVariant)}`}
+            className={`w-full hover:bg-background border-2 touch-manipulation py-3 min-h-[44px] ${getButtonClasses(colorVariant)}`}
             asChild
             data-testid={`button-detail-${instructor.id}`}
           >
