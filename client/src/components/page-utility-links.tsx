@@ -19,6 +19,7 @@ export default function PageUtilityLinks({ className = "", showLabels = true }: 
           to="/" 
           data-testid="link-home"
           className="flex items-center gap-2"
+          aria-label="홈으로"
         >
           <Home className="w-4 h-4" />
           {showLabels && <span>홈으로</span>}
@@ -32,6 +33,7 @@ export default function PageUtilityLinks({ className = "", showLabels = true }: 
         onClick={goBack}
         data-testid="link-back"
         className="flex items-center gap-2"
+        aria-label="이전 페이지"
       >
         <ArrowLeft className="w-4 h-4" />
         {showLabels && <span>이전 페이지</span>}
@@ -43,6 +45,7 @@ export default function PageUtilityLinks({ className = "", showLabels = true }: 
           to="/faq" 
           data-testid="link-faq"
           className="flex items-center gap-2"
+          aria-label="FAQ"
         >
           <HelpCircle className="w-4 h-4" />
           {showLabels && <span>FAQ</span>}

@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "wouter";
+import PageUtilityLinks from "@/components/page-utility-links";
 
 export default function TermsPage() {
   return (
@@ -9,13 +10,8 @@ export default function TermsPage() {
       {/* Header */}
       <div className="bg-primary text-primary-foreground py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center mb-4">
-            <Link to="/">
-              <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10" data-testid="button-back">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                홈으로 돌아가기
-              </Button>
-            </Link>
+          <div className="mb-6">
+            <PageUtilityLinks />
           </div>
           <h1 className="text-3xl font-bold">이용약관</h1>
         </div>

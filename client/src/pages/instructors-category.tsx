@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Code, TrendingUp, Palette, MapPin, BookOpen, Award } from "lucide-react";
+import PageUtilityLinks from "@/components/page-utility-links";
 import type { Instructor } from "@shared/schema";
 
 const categoryConfig = {
@@ -188,12 +189,9 @@ export default function InstructorsCategory() {
       {/* Header */}
       <div className="bg-muted/30 py-12">
         <div className="max-w-7xl mx-auto px-4">
-          <Link to="/">
-            <Button variant="ghost" className="mb-6" data-testid="button-back-home">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              홈으로 돌아가기
-            </Button>
-          </Link>
+          <div className="mb-6">
+            <PageUtilityLinks />
+          </div>
           
           <div className="flex items-center justify-center mb-6">
             <div className={`w-16 h-16 rounded-2xl ${config.color} flex items-center justify-center mr-6`}>

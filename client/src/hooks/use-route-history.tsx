@@ -31,12 +31,18 @@ export function RouteHistoryProvider({ children }: RouteHistoryProviderProps) {
   }, [location]);
   
   const goBack = () => {
-    const prev = previousRouteRef.current;
-    // If no previous route or same as current, go to home
-    if (!prev || prev === location) {
-      setLocation('/');
+    // Try browser history first
+    if (window.history.length > 1) {
+      window.history.back();
     } else {
-      setLocation(prev);
+      // Fallback to internal route tracking
+      const prev = previousRouteRef.current;
+      // If no previous route or same as current, go to home
+      if (!prev || prev === location) {
+        setLocation('/');
+      } else {
+        setLocation(prev);
+      }
     }
   };
   
