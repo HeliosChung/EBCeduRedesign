@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -35,6 +35,30 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | null>;
   deleteCategory(id: string): Promise<boolean>;
+  
+  // Bulk upload and transaction methods
+  stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
+    changesetId: string;
+    summary: { total: number; success: number; failed: number; duplicates: number };
+    errors: Array<{ line: number; name: string; status: string; message: string }>;
+  }>;
+  commitBulkInstructors(changesetId: string): Promise<{ batchId: string }>;
+  rollbackBulkInstructors(changesetId: string): Promise<void>;
+  listUploadBatches(): Promise<UploadBatch[]>;
+  restoreUploadBatch(batchId: string): Promise<void>;
+  createUploadBatch(batch: InsertUploadBatch): Promise<UploadBatch>;
+}
+
+// Transaction state for staged bulk operations
+interface TransactionState {
+  id: string;
+  fileName: string;
+  admin?: string;
+  instructorsToAdd: InsertInstructor[];
+  validationResults: Array<{ line: number; name: string; status: string; message: string }>;
+  summary: { total: number; success: number; failed: number; duplicates: number };
+  beforeSnapshot: Map<string, Instructor>;
+  createdAt: Date;
 }
 
 export class MemStorage implements IStorage {
@@ -45,6 +69,8 @@ export class MemStorage implements IStorage {
   private testimonials: Map<string, Testimonial>;
   private notices: Map<string, Notice>;
   private categories: Map<string, Category>;
+  private uploadBatches: Map<string, UploadBatch>;
+  private pendingTransactions: Map<string, TransactionState>;
 
   constructor() {
     this.users = new Map();
@@ -54,6 +80,8 @@ export class MemStorage implements IStorage {
     this.testimonials = new Map();
     this.notices = new Map();
     this.categories = new Map();
+    this.uploadBatches = new Map();
+    this.pendingTransactions = new Map();
     this.seedCategories();
     this.seedInstructors();
     this.seedPrograms();
@@ -693,6 +721,213 @@ export class MemStorage implements IStorage {
 
   async deleteCategory(id: string): Promise<boolean> {
     return this.categories.delete(id);
+  }
+
+  // Bulk upload and transaction methods
+  async stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
+    changesetId: string;
+    summary: { total: number; success: number; failed: number; duplicates: number };
+    errors: Array<{ line: number; name: string; status: string; message: string }>;
+  }> {
+    const changesetId = randomUUID();
+    const beforeSnapshot = new Map(this.instructors);
+    const validationResults: Array<{ line: number; name: string; status: string; message: string }> = [];
+    const instructorsToAdd: InsertInstructor[] = [];
+    
+    let successCount = 0;
+    let failedCount = 0;
+    let duplicateCount = 0;
+
+    // Get all categories for validation
+    const categories = await this.getActiveCategories();
+    const categoryNames = categories.map(cat => cat.name);
+    
+    // Get existing instructor names for duplicate check
+    const existingInstructors = Array.from(this.instructors.values());
+    const existingNames = new Set(existingInstructors.map(inst => inst.name.toLowerCase()));
+
+    // Validate each instructor
+    for (let i = 0; i < instructors.length; i++) {
+      const instructor = instructors[i];
+      const lineNumber = i + 2; // +2 because CSV has header and is 1-indexed
+      
+      // Check for required fields
+      if (!instructor.name || !instructor.title || !instructor.category) {
+        validationResults.push({
+          line: lineNumber,
+          name: instructor.name || '이름 없음',
+          status: 'failed',
+          message: '필수 항목이 누락되었습니다 (이름, 직책, 카테고리)'
+        });
+        failedCount++;
+        continue;
+      }
+
+      // Check for duplicate names
+      if (existingNames.has(instructor.name.toLowerCase())) {
+        validationResults.push({
+          line: lineNumber,
+          name: instructor.name,
+          status: 'duplicate',
+          message: '이미 존재하는 강사입니다.'
+        });
+        duplicateCount++;
+        continue;
+      }
+
+      // Check category validity
+      if (!categoryNames.includes(instructor.category)) {
+        validationResults.push({
+          line: lineNumber,
+          name: instructor.name,
+          status: 'failed',
+          message: `유효하지 않은 카테고리: ${instructor.category}`
+        });
+        failedCount++;
+        continue;
+      }
+
+      // Valid instructor
+      instructorsToAdd.push(instructor);
+      validationResults.push({
+        line: lineNumber,
+        name: instructor.name,
+        status: 'success',
+        message: '성공적으로 추가되었습니다.'
+      });
+      successCount++;
+    }
+
+    // Store transaction state
+    const transactionState: TransactionState = {
+      id: changesetId,
+      fileName,
+      admin,
+      instructorsToAdd,
+      validationResults,
+      summary: {
+        total: instructors.length,
+        success: successCount,
+        failed: failedCount,
+        duplicates: duplicateCount
+      },
+      beforeSnapshot,
+      createdAt: new Date()
+    };
+
+    this.pendingTransactions.set(changesetId, transactionState);
+
+    return {
+      changesetId,
+      summary: transactionState.summary,
+      errors: validationResults
+    };
+  }
+
+  async commitBulkInstructors(changesetId: string): Promise<{ batchId: string }> {
+    const transaction = this.pendingTransactions.get(changesetId);
+    if (!transaction) {
+      throw new Error('트랜잭션을 찾을 수 없습니다.');
+    }
+
+    const insertedIds: string[] = [];
+    
+    // Add all valid instructors
+    for (const instructorData of transaction.instructorsToAdd) {
+      const instructor = await this.createInstructor(instructorData);
+      insertedIds.push(instructor.id);
+    }
+
+    // Create upload batch record
+    const batchId = randomUUID();
+    const uploadBatch: UploadBatch = {
+      id: batchId,
+      createdAt: transaction.createdAt.toISOString(),
+      fileName: transaction.fileName,
+      admin: transaction.admin || null,
+      status: 'committed',
+      summaryJson: JSON.stringify(transaction.summary),
+      errorDetailsJson: JSON.stringify(transaction.validationResults),
+      insertedIdsJson: JSON.stringify(insertedIds),
+      beforeSnapshotJson: JSON.stringify(Array.from(transaction.beforeSnapshot.entries())),
+      checksum: null
+    };
+
+    this.uploadBatches.set(batchId, uploadBatch);
+    
+    // Clean up transaction
+    this.pendingTransactions.delete(changesetId);
+
+    return { batchId };
+  }
+
+  async rollbackBulkInstructors(changesetId: string): Promise<void> {
+    const transaction = this.pendingTransactions.get(changesetId);
+    if (!transaction) {
+      throw new Error('트랜잭션을 찾을 수 없습니다.');
+    }
+
+    // Simply remove the pending transaction (no actual data was changed)
+    this.pendingTransactions.delete(changesetId);
+  }
+
+  async listUploadBatches(): Promise<UploadBatch[]> {
+    return Array.from(this.uploadBatches.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async restoreUploadBatch(batchId: string): Promise<void> {
+    const batch = this.uploadBatches.get(batchId);
+    if (!batch) {
+      throw new Error('업로드 배치를 찾을 수 없습니다.');
+    }
+
+    if (batch.status !== 'committed') {
+      throw new Error('커밋된 배치만 복구할 수 있습니다.');
+    }
+
+    try {
+      // Parse the before snapshot and inserted IDs
+      const beforeSnapshot = new Map<string, Instructor>(JSON.parse(batch.beforeSnapshotJson || '[]'));
+      const insertedIds: string[] = JSON.parse(batch.insertedIdsJson || '[]');
+
+      // Remove all inserted instructors
+      for (const id of insertedIds) {
+        this.instructors.delete(id);
+      }
+
+      // Restore the before snapshot
+      this.instructors = beforeSnapshot;
+
+      // Update batch status to rolled_back
+      const updatedBatch: UploadBatch = {
+        ...batch,
+        status: 'rolled_back'
+      };
+      this.uploadBatches.set(batchId, updatedBatch);
+
+    } catch (error) {
+      throw new Error('스냅샷 데이터를 복구하는 중 오류가 발생했습니다.');
+    }
+  }
+
+  async createUploadBatch(batch: InsertUploadBatch): Promise<UploadBatch> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const uploadBatch: UploadBatch = {
+      ...batch,
+      id,
+      createdAt,
+      admin: batch.admin || null,
+      status: batch.status || 'pending',
+      errorDetailsJson: batch.errorDetailsJson || null,
+      insertedIdsJson: batch.insertedIdsJson || null,
+      beforeSnapshotJson: batch.beforeSnapshotJson || null,
+      checksum: batch.checksum || null
+    };
+    this.uploadBatches.set(id, uploadBatch);
+    return uploadBatch;
   }
 }
 

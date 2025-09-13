@@ -454,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // 강사 정보 일괄 업로드 API
+  // 강사 정보 일괄 업로드 API (2단계 프로세스 지원)
   app.post("/api/admin/instructors/bulk-upload", bulkUpload.single('file'), async (req, res) => {
     try {
       if (!req.file) {
@@ -465,6 +465,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      const isDryRun = req.query.dryRun === 'true';
       let rawData: any[] = [];
 
       // 파일 형식에 따른 파싱
@@ -492,122 +493,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // 결과 추적
-      const results = {
-        total: rawData.length,
-        success: 0,
-        failed: 0,
-        duplicates: 0,
-        details: [] as Array<{
-          line: number;
-          name: string;
-          status: 'success' | 'failed' | 'duplicate';
-          message: string;
-        }>
-      };
-
-      // 기존 강사 목록 조회 (중복 검사용)
-      const existingInstructors = await storage.getAllInstructors();
-      const existingNames = new Set(existingInstructors.map(i => i.name.toLowerCase().trim()));
-
-      // 카테고리 목록 조회 (유효성 검사용)
-      const categories = await storage.getAllCategories();
-      const validCategories = new Set(categories.map(c => c.name.toLowerCase().trim()));
-
-      // 각 행 처리
+      // 데이터 변환
+      const instructorsData: any[] = [];
       for (let i = 0; i < rawData.length; i++) {
-        const lineNumber = i + 2; // 헤더를 고려하여 +2
         const row = rawData[i];
-
-        try {
-          // 데이터 검증 및 변환
-          const validation = validateAndTransformInstructorData(row, lineNumber);
-          
-          if (!validation.success) {
-            results.failed++;
-            results.details.push({
-              line: lineNumber,
-              name: row.name || '이름 없음',
-              status: 'failed',
-              message: validation.errors?.join(', ') || '검증 실패'
-            });
-            continue;
-          }
-
-          const instructorData = validation.data!;
-
-          // 중복 검사
-          if (existingNames.has(instructorData.name.toLowerCase().trim())) {
-            results.duplicates++;
-            results.details.push({
-              line: lineNumber,
-              name: instructorData.name,
-              status: 'duplicate',
-              message: '이미 존재하는 강사입니다.'
-            });
-            continue;
-          }
-
-          // 카테고리 유효성 검사
-          if (!validCategories.has(instructorData.category.toLowerCase().trim())) {
-            results.failed++;
-            results.details.push({
-              line: lineNumber,
-              name: instructorData.name,
-              status: 'failed',
-              message: `유효하지 않은 카테고리: ${instructorData.category}`
-            });
-            continue;
-          }
-
-          // Zod 스키마 검증
-          const schemaValidation = insertInstructorSchema.safeParse(instructorData);
-          if (!schemaValidation.success) {
-            const error = fromZodError(schemaValidation.error);
-            results.failed++;
-            results.details.push({
-              line: lineNumber,
-              name: instructorData.name,
-              status: 'failed',
-              message: error.message
-            });
-            continue;
-          }
-
-          // 데이터베이스 저장
-          await storage.createInstructor(schemaValidation.data);
-          
-          // 중복 검사용 세트에 추가
-          existingNames.add(instructorData.name.toLowerCase().trim());
-          
-          results.success++;
-          results.details.push({
-            line: lineNumber,
-            name: instructorData.name,
-            status: 'success',
-            message: '성공적으로 추가되었습니다.'
-          });
-
-        } catch (error) {
-          results.failed++;
-          results.details.push({
-            line: lineNumber,
-            name: row.name || '이름 없음',
-            status: 'failed',
-            message: '저장 중 오류가 발생했습니다: ' + (error as Error).message
-          });
+        const validation = validateAndTransformInstructorData(row, i + 2);
+        
+        if (validation.success && validation.data) {
+          instructorsData.push(validation.data);
         }
       }
 
-      // 응답 생성
-      const isSuccess = results.success > 0;
-      const statusCode = isSuccess ? 200 : 400;
+      if (isDryRun) {
+        // Dry run: 검증만 수행하고 트랜잭션 생성
+        const stagingResult = await storage.stageBulkInstructors(
+          instructorsData, 
+          req.file.originalname,
+          req.headers['x-admin-user'] as string // Optional admin identifier
+        );
 
-      res.status(statusCode).json({
-        success: isSuccess,
-        message: `총 ${results.total}개 중 ${results.success}개 성공, ${results.failed}개 실패, ${results.duplicates}개 중복`,
-        results
-      });
+        const hasErrors = stagingResult.summary.failed > 0 || stagingResult.summary.duplicates > 0;
+        
+        res.json({
+          success: !hasErrors,
+          changesetId: stagingResult.changesetId,
+          summary: stagingResult.summary,
+          errors: stagingResult.errors,
+          requiresConfirmation: hasErrors,
+          message: hasErrors 
+            ? `총 ${stagingResult.summary.total}개 중 ${stagingResult.summary.success}개 성공 예상, ${stagingResult.summary.failed}개 실패, ${stagingResult.summary.duplicates}개 중복`
+            : `총 ${stagingResult.summary.total}개 중 ${stagingResult.summary.success}개 성공 예상`
+        });
+      } else {
+        // Legacy mode: 기존 방식대로 즉시 처리
+        const stagingResult = await storage.stageBulkInstructors(
+          instructorsData, 
+          req.file.originalname
+        );
+
+        const hasErrors = stagingResult.summary.failed > 0 || stagingResult.summary.duplicates > 0;
+        
+        if (!hasErrors) {
+          // 오류가 없으면 자동 커밋
+          await storage.commitBulkInstructors(stagingResult.changesetId);
+          
+          res.json({
+            success: true,
+            message: `총 ${stagingResult.summary.total}개 중 ${stagingResult.summary.success}개 성공, ${stagingResult.summary.failed}개 실패, ${stagingResult.summary.duplicates}개 중복`,
+            results: stagingResult.summary
+          });
+        } else {
+          // 오류가 있으면 롤백 옵션 제공
+          res.json({
+            success: false,
+            changesetId: stagingResult.changesetId,
+            message: `총 ${stagingResult.summary.total}개 중 ${stagingResult.summary.success}개 성공, ${stagingResult.summary.failed}개 실패, ${stagingResult.summary.duplicates}개 중복`,
+            results: stagingResult.summary,
+            errors: stagingResult.errors,
+            requiresConfirmation: true
+          });
+        }
+      }
 
     } catch (error) {
       res.status(500).json({
@@ -620,6 +566,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
           duplicates: 0,
           details: []
         }
+      });
+    }
+  });
+
+  // 일괄 업로드 커밋 API
+  app.post("/api/admin/instructors/bulk-upload/commit", async (req, res) => {
+    try {
+      const { changesetId } = req.body;
+      
+      if (!changesetId) {
+        return res.status(400).json({ 
+          success: false,
+          message: "changesetId가 필요합니다." 
+        });
+      }
+
+      const result = await storage.commitBulkInstructors(changesetId);
+      
+      res.json({
+        success: true,
+        message: "일괄 업로드가 성공적으로 커밋되었습니다.",
+        batchId: result.batchId
+      });
+
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: (error as Error).message
+      });
+    }
+  });
+
+  // 일괄 업로드 롤백 API
+  app.post("/api/admin/instructors/bulk-upload/rollback", async (req, res) => {
+    try {
+      const { changesetId } = req.body;
+      
+      if (!changesetId) {
+        return res.status(400).json({ 
+          success: false,
+          message: "changesetId가 필요합니다." 
+        });
+      }
+
+      await storage.rollbackBulkInstructors(changesetId);
+      
+      res.json({
+        success: true,
+        message: "일괄 업로드가 성공적으로 롤백되었습니다."
+      });
+
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: (error as Error).message
+      });
+    }
+  });
+
+  // 업로드 이력 조회 API
+  app.get("/api/admin/uploads", async (req, res) => {
+    try {
+      const uploads = await storage.listUploadBatches();
+      res.json(uploads);
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "업로드 이력 조회에 실패했습니다: " + (error as Error).message
+      });
+    }
+  });
+
+  // 업로드 배치 복구 API
+  app.post("/api/admin/uploads/:id/restore", async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await storage.restoreUploadBatch(id);
+      
+      res.json({
+        success: true,
+        message: "이전 상태로 성공적으로 복구되었습니다."
+      });
+
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: (error as Error).message
       });
     }
   });

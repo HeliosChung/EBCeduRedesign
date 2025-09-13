@@ -126,6 +126,10 @@ export default function AdminPage() {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadResults, setUploadResults] = useState<any>(null);
+  const [changesetId, setChangesetId] = useState<string | null>(null);
+  const [requiresConfirmation, setRequiresConfirmation] = useState(false);
+  const [showHistoryDialog, setShowHistoryDialog] = useState(false);
+  const [showRollbackDialog, setShowRollbackDialog] = useState(false);
 
   const { data: instructors, isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/instructors'],
@@ -133,6 +137,11 @@ export default function AdminPage() {
 
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
+  });
+
+  const { data: uploadHistory, refetch: refetchHistory } = useQuery({
+    queryKey: ['/api/admin/uploads'],
+    enabled: showHistoryDialog,
   });
 
   const form = useForm<AdminInstructorForm>({
@@ -407,7 +416,7 @@ export default function AdminPage() {
       const formData = new FormData();
       formData.append('file', file);
       
-      const response = await fetch('/api/admin/instructors/bulk-upload', {
+      const response = await fetch('/api/admin/instructors/bulk-upload?dryRun=true', {
         method: 'POST',
         body: formData
       });
@@ -421,20 +430,113 @@ export default function AdminPage() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
       setUploadResults(data);
       setUploadFile(null);
-      toast({ 
-        title: data.success ? "업로드 완료" : "업로드 중 일부 오류 발생",
-        description: data.message,
-        variant: data.success ? "default" : "destructive"
-      });
+      
+      if (data.requiresConfirmation) {
+        setChangesetId(data.changesetId);
+        setRequiresConfirmation(true);
+        setShowRollbackDialog(true);
+      } else {
+        // 자동 커밋
+        commitMutation.mutate(data.changesetId);
+      }
     },
     onError: (error: Error) => {
       toast({ 
         title: "업로드 실패", 
         description: error.message,
         variant: "destructive" 
+      });
+    }
+  });
+
+  const commitMutation = useMutation({
+    mutationFn: async (changesetId: string) => {
+      const response = await fetch('/api/admin/instructors/bulk-upload/commit', {
+        method: 'POST',
+        body: JSON.stringify({ changesetId }),
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Commit failed');
+      }
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      toast({ 
+        title: "업로드 완료", 
+        description: "강사 정보가 성공적으로 업로드되었습니다." 
+      });
+      setChangesetId(null);
+      setRequiresConfirmation(false);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "커밋 실패", 
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const rollbackMutation = useMutation({
+    mutationFn: async (changesetId: string) => {
+      const response = await fetch('/api/admin/instructors/bulk-upload/rollback', {
+        method: 'POST',
+        body: JSON.stringify({ changesetId }),
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Rollback failed');
+      }
+      return result;
+    },
+    onSuccess: () => {
+      toast({ 
+        title: "롤백 완료", 
+        description: "변경사항이 취소되었습니다." 
+      });
+      setChangesetId(null);
+      setRequiresConfirmation(false);
+      setShowRollbackDialog(false);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "롤백 실패", 
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: async (batchId: string) => {
+      const response = await fetch(`/api/admin/uploads/${batchId}/restore`, {
+        method: 'POST'
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Restore failed');
+      }
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      refetchHistory();
+      toast({ 
+        title: "복구 완료", 
+        description: "이전 상태로 성공적으로 복구되었습니다." 
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "복구 실패", 
+        description: error.message,
+        variant: "destructive"
       });
     }
   });
@@ -457,6 +559,49 @@ export default function AdminPage() {
     setIsUploadDialogOpen(false);
     setUploadFile(null);
     setUploadResults(null);
+    setChangesetId(null);
+    setRequiresConfirmation(false);
+    setShowRollbackDialog(false);
+  };
+
+  const handleCommit = () => {
+    if (changesetId) {
+      commitMutation.mutate(changesetId);
+    }
+  };
+
+  const handleRollback = () => {
+    if (changesetId) {
+      rollbackMutation.mutate(changesetId);
+    }
+  };
+
+  const downloadErrorCSV = () => {
+    if (!uploadResults?.errors) return;
+    
+    const csvContent = [
+      ['라인', '이름', '상태', '오류 메시지'],
+      ...uploadResults.errors.map((error: any) => [
+        error.line,
+        error.name,
+        error.status,
+        error.message
+      ])
+    ];
+    
+    const csvString = csvContent.map(row => 
+      row.map((field: any) => `"${field}"`).join(',')
+    ).join('\n');
+    
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `upload_errors_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (isLoading) {
@@ -483,6 +628,15 @@ export default function AdminPage() {
               </div>
             </div>
             <div className="flex space-x-3">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowHistoryDialog(true)}
+                data-testid="button-upload-history"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                업로드 이력
+              </Button>
+              
               <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" data-testid="button-bulk-upload">
@@ -608,19 +762,33 @@ export default function AdminPage() {
                       </div>
                     )}
 
-                    <div className="flex justify-end space-x-2 pt-4">
-                      <Button type="button" variant="outline" onClick={closeUploadDialog} data-testid="button-upload-cancel">
-                        {uploadResults ? '닫기' : '취소'}
-                      </Button>
-                      {!uploadResults && (
-                        <Button 
-                          onClick={handleBulkUpload}
-                          disabled={!uploadFile || bulkUploadMutation.isPending}
-                          data-testid="button-upload-submit"
-                        >
-                          {bulkUploadMutation.isPending ? '업로드 중...' : '업로드 시작'}
+                    <div className="flex justify-between pt-4">
+                      <div className="flex space-x-2">
+                        {uploadResults?.errors && uploadResults.errors.length > 0 && (
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={downloadErrorCSV}
+                            data-testid="button-download-errors"
+                          >
+                            오류 CSV 다운로드
+                          </Button>
+                        )}
+                      </div>
+                      <div className="flex space-x-2">
+                        <Button type="button" variant="outline" onClick={closeUploadDialog} data-testid="button-upload-cancel">
+                          {uploadResults ? '닫기' : '취소'}
                         </Button>
-                      )}
+                        {!uploadResults && (
+                          <Button 
+                            onClick={handleBulkUpload}
+                            disabled={!uploadFile || bulkUploadMutation.isPending}
+                            data-testid="button-upload-submit"
+                          >
+                            {bulkUploadMutation.isPending ? '업로드 중...' : '업로드 시작'}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </DialogContent>
@@ -1217,6 +1385,130 @@ export default function AdminPage() {
             </div>
           </Card>
         )}
+
+        {/* 롤백 프롬프트 다이얼로그 */}
+        <Dialog open={showRollbackDialog} onOpenChange={setShowRollbackDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>업로드 오류 발견</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                업로드 중 오류가 발견되었습니다. 변경 사항을 취소하고 이전 상태로 되돌리시겠습니까?
+              </p>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              {uploadResults && (
+                <div className="text-sm text-muted-foreground">
+                  <p>총 {uploadResults.summary?.total}개 중 {uploadResults.summary?.failed}개 실패, {uploadResults.summary?.duplicates}개 중복</p>
+                </div>
+              )}
+              
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  variant="outline" 
+                  onClick={handleRollback}
+                  disabled={rollbackMutation.isPending}
+                  data-testid="button-confirm-rollback"
+                >
+                  예 - 되돌리기
+                </Button>
+                <Button 
+                  onClick={() => setShowRollbackDialog(false)}
+                  disabled={rollbackMutation.isPending}
+                  data-testid="button-cancel-rollback"
+                >
+                  아니오 - 오류 확인
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* 업로드 이력 관리 다이얼로그 */}
+        <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>업로드 이력</DialogTitle>
+              <p className="text-sm text-muted-foreground">
+                최근 업로드 기록을 확인하고 이전 상태로 복구할 수 있습니다.
+              </p>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              {uploadHistory && Array.isArray(uploadHistory) && uploadHistory.length > 0 ? (
+                <div className="max-h-96 overflow-y-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="text-left p-3">업로드 시간</th>
+                        <th className="text-left p-3">파일명</th>
+                        <th className="text-left p-3">상태</th>
+                        <th className="text-left p-3">결과</th>
+                        <th className="text-left p-3">작업</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {uploadHistory.map((batch: any) => {
+                        const summary = JSON.parse(batch.summaryJson || '{}');
+                        return (
+                          <tr key={batch.id} className="border-t">
+                            <td className="p-3">
+                              {new Date(batch.createdAt).toLocaleString('ko-KR')}
+                            </td>
+                            <td className="p-3">{batch.fileName}</td>
+                            <td className="p-3">
+                              <Badge 
+                                variant={
+                                  batch.status === 'committed' ? 'default' :
+                                  batch.status === 'rolled_back' ? 'destructive' : 'secondary'
+                                }
+                              >
+                                {batch.status === 'committed' ? '완료' :
+                                 batch.status === 'rolled_back' ? '롤백됨' : '대기중'}
+                              </Badge>
+                            </td>
+                            <td className="p-3">
+                              <span className="text-xs text-muted-foreground">
+                                성공: {summary.success || 0}, 실패: {summary.failed || 0}, 중복: {summary.duplicates || 0}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              {batch.status === 'committed' && (
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => restoreMutation.mutate(batch.id)}
+                                  disabled={restoreMutation.isPending}
+                                  data-testid={`button-restore-${batch.id}`}
+                                >
+                                  이전 상태로 복구
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  업로드 이력이 없습니다.
+                </div>
+              )}
+              
+              <div className="flex justify-end">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowHistoryDialog(false)}
+                  data-testid="button-close-history"
+                >
+                  닫기
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
       <Footer />
     </div>

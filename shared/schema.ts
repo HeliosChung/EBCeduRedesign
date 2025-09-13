@@ -89,6 +89,19 @@ export const notices = pgTable("notices", {
   updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
 });
 
+export const uploadBatches = pgTable("upload_batches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  fileName: text("file_name").notNull(),
+  admin: text("admin"), // optional admin identifier
+  status: text("status", { enum: ["pending", "committed", "rolled_back"] }).notNull().default("pending"),
+  summaryJson: text("summary_json").notNull(), // JSON string with {total, success, failed, duplicates}
+  errorDetailsJson: text("error_details_json"), // JSON string with error details
+  insertedIdsJson: text("inserted_ids_json"), // JSON string with array of inserted IDs
+  beforeSnapshotJson: text("before_snapshot_json"), // JSON string with snapshot before upload
+  checksum: text("checksum"), // file checksum for verification
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -124,6 +137,11 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
   createdAt: true,
 });
 
+export const insertUploadBatchSchema = createInsertSchema(uploadBatches).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
@@ -138,3 +156,5 @@ export type InsertNotice = z.infer<typeof insertNoticeSchema>;
 export type Notice = typeof notices.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Category = typeof categories.$inferSelect;
+export type InsertUploadBatch = z.infer<typeof insertUploadBatchSchema>;
+export type UploadBatch = typeof uploadBatches.$inferSelect;
