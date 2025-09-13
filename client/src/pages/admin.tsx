@@ -424,18 +424,24 @@ export function AdminPage() {
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* 헤더 */}
         <div className="mb-6 sm:mb-8 lg:mb-10">
+          {/* 네비게이션 링크 */}
+          <div className="mb-4">
+            <PageUtilityLinks />
+          </div>
+          
           {/* 제목 영역 */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6 mb-6">
-            <div className="flex items-center space-x-3 sm:space-x-4">
-              <PageUtilityLinks />
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">관리자 대시보드</h1>
-                <p className="text-muted-foreground mt-1 text-sm sm:text-base">시스템을 효과적으로 관리하고 제어하세요</p>
-              </div>
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 lg:gap-6 mb-6">
+            <div className="flex-1">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground mb-2">
+                관리자 대시보드
+              </h1>
+              <p className="text-muted-foreground text-sm sm:text-base lg:text-lg">
+                시스템을 효과적으로 관리하고 제어하세요
+              </p>
             </div>
             
-            {/* 모바일에서는 별도 행으로, 데스크탑에서는 우측 정렬 */}
-            <div className="flex justify-center lg:justify-end">
+            {/* 우측 액션 버튼 */}
+            <div className="flex justify-start lg:justify-end lg:mt-2">
               <Button 
                 variant="outline" 
                 onClick={() => {}}
