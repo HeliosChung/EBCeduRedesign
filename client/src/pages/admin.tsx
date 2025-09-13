@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage, FileSpreadsheet, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -604,6 +604,14 @@ export default function AdminPage() {
     document.body.removeChild(link);
   };
 
+  // 양식 다운로드 함수
+  const handleTemplateDownload = (format: 'xlsx' | 'csv') => {
+    const link = document.createElement('a');
+    link.href = `/api/admin/instructors/template/${format}`;
+    link.download = `강사등록양식.${format}`;
+    link.click();
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -636,6 +644,27 @@ export default function AdminPage() {
                 <Eye className="w-4 h-4 mr-2" />
                 업로드 이력
               </Button>
+              
+              <div className="flex space-x-2">
+                <Button
+                  onClick={() => handleTemplateDownload('xlsx')}
+                  variant="outline"
+                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400"
+                  data-testid="button-download-xlsx"
+                >
+                  <FileSpreadsheet className="w-4 h-4 mr-2" />
+                  엑셀 양식
+                </Button>
+                <Button
+                  onClick={() => handleTemplateDownload('csv')}
+                  variant="outline"
+                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400"
+                  data-testid="button-download-csv"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  CSV 양식
+                </Button>
+              </div>
               
               <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>

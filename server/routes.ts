@@ -658,6 +658,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 엑셀/CSV 양식 다운로드 API
+  app.get("/api/admin/instructors/template/:format", (req, res) => {
+    try {
+      const { format } = req.params;
+      
+      // 표준화된 양식 데이터 (예시 포함)
+      const templateData = [
+        {
+          name: "김태현",
+          title: "시니어 풀스택 개발자",
+          category: "IT",
+          imageUrl: "https://example.com/profile.jpg",
+          experience: "삼성전자 개발팀 5년, 네이버 프론트엔드팀 3년",
+          skills: "React, Node.js, TypeScript, AWS",
+          education: "서울대학교 컴퓨터공학과 학사, KAIST 전산학과 석사",
+          teachingHistory: "코드스테이츠 부트캠프 강사 2년, 패스트캠퍼스 온라인 강의",
+          publications: "모던 웹 개발 가이드 (2023), JavaScript 마스터북 (2022)",
+          papers: "효율적인 웹 애플리케이션 아키텍처 설계 (한국정보과학회, 2023)",
+          biography: "10년 이상의 풀스택 개발 경험을 바탕으로 실무 중심의 교육을 제공합니다.",
+          specializations: "웹 애플리케이션 개발, 클라우드 아키텍처, 성능 최적화"
+        },
+        {
+          name: "[필수] 강사 이름",
+          title: "[필수] 직책/타이틀",
+          category: "[필수] IT, Business, Design 중 선택",
+          imageUrl: "[필수] 프로필 이미지 URL",
+          experience: "[필수] 주요 경력사항 (쉼표로 구분)",
+          skills: "[필수] 전문 기술/스킬 (쉼표로 구분)",
+          education: "[선택] 학력 정보 (쉼표로 구분)",
+          teachingHistory: "[선택] 강의 이력 (쉼표로 구분)",
+          publications: "[선택] 저서/출간물 (쉼표로 구분)",
+          papers: "[선택] 논문/연구 (쉼표로 구분)",
+          biography: "[선택] 간단한 소개글",
+          specializations: "[선택] 전문 분야 (쉼표로 구분)"
+        }
+      ];
+
+      if (format === 'xlsx') {
+        // 엑셀 파일 생성
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(templateData);
+        
+        // 열 너비 자동 조정
+        const columnWidths = [
+          { wch: 15 }, // name
+          { wch: 25 }, // title
+          { wch: 15 }, // category
+          { wch: 30 }, // imageUrl
+          { wch: 40 }, // experience
+          { wch: 30 }, // skills
+          { wch: 40 }, // education
+          { wch: 40 }, // teachingHistory
+          { wch: 40 }, // publications
+          { wch: 40 }, // papers
+          { wch: 50 }, // biography
+          { wch: 30 }  // specializations
+        ];
+        worksheet['!cols'] = columnWidths;
+        
+        XLSX.utils.book_append_sheet(workbook, worksheet, '강사정보양식');
+        
+        const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+        
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Length', String(excelBuffer.length));
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(excelBuffer);
+      } else if (format === 'csv') {
+        // CSV 파일 생성
+        const worksheet = XLSX.utils.json_to_sheet(templateData);
+        const csvContent = XLSX.utils.sheet_to_csv(worksheet);
+        
+        const csvContentWithBom = '\uFEFF' + csvContent;
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Length', String(Buffer.byteLength(csvContentWithBom)));
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(csvContentWithBom);
+      } else {
+        res.status(400).json({ success: false, message: "지원하지 않는 파일 형식입니다. (xlsx, csv만 지원)" });
+      }
+    } catch (error) {
+      console.error("Failed to generate template:", error);
+      res.status(500).json({ success: false, message: "양식 생성 중 오류가 발생했습니다." });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
