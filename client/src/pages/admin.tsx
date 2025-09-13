@@ -173,6 +173,13 @@ export function AdminPage() {
   // Queries
   const { data: instructors = [], isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/admin/instructors'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/instructors');
+      if (!response.ok) {
+        throw new Error('Failed to fetch instructors');
+      }
+      return response.json();
+    },
   });
 
   const { data: categories = [] } = useQuery<Category[]>({

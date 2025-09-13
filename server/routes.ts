@@ -308,6 +308,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 관리자 전용 API
+  // 관리자 전용 강사 목록 조회 API
+  app.get("/api/admin/instructors", async (req, res) => {
+    try {
+      const instructors = await storage.getAllInstructors();
+      res.json(instructors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch instructors" });
+    }
+  });
+
   // 파일 업로드 API
   app.post("/api/admin/upload", upload.single('image'), async (req, res) => {
     try {

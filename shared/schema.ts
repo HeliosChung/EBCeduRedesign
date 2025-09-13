@@ -144,6 +144,14 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertInstructorSchema = createInsertSchema(instructors).omit({
   id: true,
+}).extend({
+  experience: z.array(z.string()).default([]),
+  skills: z.array(z.string()).default([]),
+  education: z.array(z.string()).default([]),
+  teachingHistory: z.array(z.string()).default([]),
+  publications: z.array(z.string()).default([]),
+  papers: z.array(z.string()).default([]),
+  specializations: z.array(z.string()).default([]),
 });
 
 export const insertInquirySchema = createInsertSchema(inquiries).omit({
