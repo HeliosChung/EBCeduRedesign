@@ -2,11 +2,13 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage, FileSpreadsheet, FileText, Download } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage, FileSpreadsheet, FileText, Download, Users, Settings, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -18,7 +20,7 @@ import { insertInstructorSchema } from "@shared/schema";
 import { Link } from "wouter";
 import PageUtilityLinks from "@/components/page-utility-links";
 import Footer from "@/components/footer";
-import type { Instructor, InsertInstructor, Category, InsertCategory } from "@shared/schema";
+import type { Instructor, InsertInstructor, Category, InsertCategory, Role, InsertRole, Permission, InsertPermission } from "@shared/schema";
 import { z } from "zod";
 
 // 관리자 폼을 위한 스키마 (문자열 입력용)
@@ -46,8 +48,17 @@ const categorySchema = z.object({
   color: z.string().optional()
 });
 
+// 역할 추가/수정 폼 스키마
+const roleSchema = z.object({
+  name: z.string().min(1, "역할명을 입력해주세요"),
+  displayName: z.string().min(1, "표시명을 입력해주세요"),
+  description: z.string().optional(),
+  isActive: z.string().optional()
+});
+
 type AdminInstructorForm = z.infer<typeof adminInstructorSchema>;
 type CategoryForm = z.infer<typeof categorySchema>;
+type RoleForm = z.infer<typeof roleSchema>;
 
 function InstructorPreview({ formData }: { formData: Partial<AdminInstructorForm> }) {
   const categoryMap: Record<string, string> = {
@@ -130,6 +141,12 @@ export default function AdminPage() {
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [showRollbackDialog, setShowRollbackDialog] = useState(false);
+  
+  // RBAC 관리 상태들
+  const [activeTab, setActiveTab] = useState("instructors");
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
+  const [isEditingRole, setIsEditingRole] = useState(false);
 
   const { data: instructors, isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/instructors'],
@@ -142,6 +159,22 @@ export default function AdminPage() {
   const { data: uploadHistory, refetch: refetchHistory } = useQuery({
     queryKey: ['/api/admin/uploads'],
     enabled: showHistoryDialog,
+  });
+
+  // RBAC 관련 쿼리들
+  const { data: roles } = useQuery<Role[]>({
+    queryKey: ['/api/admin/roles'],
+    enabled: activeTab === 'roles',
+  });
+
+  const { data: permissions } = useQuery<Permission[]>({
+    queryKey: ['/api/admin/permissions'],
+    enabled: activeTab === 'roles',
+  });
+
+  const { data: rolePermissions } = useQuery<Permission[]>({
+    queryKey: ['/api/admin/roles', selectedRole?.id, 'permissions'],
+    enabled: !!selectedRole,
   });
 
   const form = useForm<AdminInstructorForm>({
@@ -170,6 +203,16 @@ export default function AdminPage() {
       description: "",
       icon: "",
       color: ""
+    }
+  });
+
+  const roleForm = useForm<RoleForm>({
+    resolver: zodResolver(roleSchema),
+    defaultValues: {
+      name: "",
+      displayName: "",
+      description: "",
+      isActive: "true"
     }
   });
 
@@ -643,8 +686,8 @@ export default function AdminPage() {
             <div className="flex items-center space-x-4">
               <PageUtilityLinks />
               <div>
-                <h1 className="text-3xl font-bold text-foreground">강사 관리</h1>
-                <p className="text-muted-foreground mt-1">강사 프로필을 쉽게 추가하고 관리하세요</p>
+                <h1 className="text-3xl font-bold text-foreground">관리자 대시보드</h1>
+                <p className="text-muted-foreground mt-1">시스템을 효과적으로 관리하고 제어하세요</p>
               </div>
             </div>
             <div className="flex space-x-3">
@@ -1330,8 +1373,23 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* 통계 카드 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        {/* 메인 탭 메뉴 */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="instructors" className="flex items-center gap-2" data-testid="tab-instructors">
+              <Users className="w-4 h-4" />
+              강사 관리
+            </TabsTrigger>
+            <TabsTrigger value="roles" className="flex items-center gap-2" data-testid="tab-roles">
+              <Shield className="w-4 h-4" />
+              역할 관리
+            </TabsTrigger>
+          </TabsList>
+
+          {/* 강사 관리 탭 */}
+          <TabsContent value="instructors" className="space-y-8">
+            {/* 통계 카드 */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-primary">
@@ -1571,6 +1629,17 @@ export default function AdminPage() {
             </div>
           </DialogContent>
         </Dialog>
+          </TabsContent>
+
+          {/* 역할 관리 탭 */}
+          <TabsContent value="roles" className="space-y-8">
+            <div className="text-center py-20 text-muted-foreground">
+              <Shield className="w-16 h-16 mx-auto mb-4" />
+              <h3 className="text-lg font-medium mb-2">역할 관리 시스템</h3>
+              <p>권한 기반 접근 제어를 위한 역할 관리 기능을 구현 중입니다.</p>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
       <Footer />
     </div>

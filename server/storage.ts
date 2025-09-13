@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch, type Role, type InsertRole, type Permission, type InsertPermission, type RolePermission, type InsertRolePermission, type UserRole, type InsertUserRole } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -47,6 +47,34 @@ export interface IStorage {
   listUploadBatches(): Promise<UploadBatch[]>;
   restoreUploadBatch(batchId: string): Promise<void>;
   createUploadBatch(batch: InsertUploadBatch): Promise<UploadBatch>;
+
+  // RBAC methods
+  getAllRoles(): Promise<Role[]>;
+  getActiveRoles(): Promise<Role[]>;
+  getRoleById(id: string): Promise<Role | undefined>;
+  getRoleByName(name: string): Promise<Role | undefined>;
+  createRole(role: InsertRole): Promise<Role>;
+  updateRole(id: string, role: Partial<InsertRole>): Promise<Role | null>;
+  deleteRole(id: string): Promise<boolean>;
+  
+  getAllPermissions(): Promise<Permission[]>;
+  getActivePermissions(): Promise<Permission[]>;
+  getPermissionById(id: string): Promise<Permission | undefined>;
+  getPermissionsByCategory(category: string): Promise<Permission[]>;
+  createPermission(permission: InsertPermission): Promise<Permission>;
+  updatePermission(id: string, permission: Partial<InsertPermission>): Promise<Permission | null>;
+  deletePermission(id: string): Promise<boolean>;
+  
+  getRolePermissions(roleId: string): Promise<Permission[]>;
+  assignPermissionToRole(rolePermission: InsertRolePermission): Promise<RolePermission>;
+  removePermissionFromRole(roleId: string, permissionId: string): Promise<boolean>;
+  
+  getUserRoles(userId: string): Promise<Role[]>;
+  getUserPermissions(userId: string): Promise<Permission[]>;
+  assignRoleToUser(userRole: InsertUserRole): Promise<UserRole>;
+  removeRoleFromUser(userId: string, roleId: string): Promise<boolean>;
+  
+  userHasPermission(userId: string, permissionName: string): Promise<boolean>;
 }
 
 // Transaction state for staged bulk operations
@@ -71,6 +99,12 @@ export class MemStorage implements IStorage {
   private categories: Map<string, Category>;
   private uploadBatches: Map<string, UploadBatch>;
   private pendingTransactions: Map<string, TransactionState>;
+  
+  // RBAC 관련 Map들
+  private roles: Map<string, Role>;
+  private permissions: Map<string, Permission>;
+  private rolePermissions: Map<string, RolePermission>;
+  private userRoles: Map<string, UserRole>;
 
   constructor() {
     this.users = new Map();
@@ -82,11 +116,17 @@ export class MemStorage implements IStorage {
     this.categories = new Map();
     this.uploadBatches = new Map();
     this.pendingTransactions = new Map();
+    this.roles = new Map();
+    this.permissions = new Map();
+    this.rolePermissions = new Map();
+    this.userRoles = new Map();
+    
     this.seedCategories();
     this.seedInstructors();
     this.seedPrograms();
     this.seedTestimonials();
     this.seedNotices();
+    this.seedRBAC(); // RBAC 데이터 초기화
   }
 
   private seedCategories() {
@@ -928,6 +968,302 @@ export class MemStorage implements IStorage {
     };
     this.uploadBatches.set(id, uploadBatch);
     return uploadBatch;
+  }
+
+  // RBAC 시스템 초기 데이터 설정
+  private seedRBAC() {
+    // 권한 데이터 생성
+    const permissionData: InsertPermission[] = [
+      // 강사 관리 권한
+      { name: "instructor.view", displayName: "강사 조회", description: "강사 목록 및 세부 정보 조회", category: "instructor" },
+      { name: "instructor.create", displayName: "강사 생성", description: "새로운 강사 추가", category: "instructor" },
+      { name: "instructor.update", displayName: "강사 수정", description: "기존 강사 정보 수정", category: "instructor" },
+      { name: "instructor.delete", displayName: "강사 삭제", description: "강사 정보 삭제", category: "instructor" },
+      
+      // 업로드 관리 권한
+      { name: "upload.bulk", displayName: "일괄 업로드", description: "강사 정보 일괄 업로드", category: "upload" },
+      { name: "upload.template", displayName: "양식 다운로드", description: "업로드 양식 다운로드", category: "upload" },
+      { name: "upload.history", displayName: "업로드 이력", description: "업로드 이력 조회", category: "upload" },
+      { name: "upload.rollback", displayName: "업로드 롤백", description: "업로드 데이터 롤백", category: "upload" },
+      
+      // 통계 및 보고서 권한
+      { name: "statistics.view", displayName: "통계 조회", description: "각종 통계 데이터 조회", category: "statistics" },
+      { name: "statistics.export", displayName: "통계 내보내기", description: "통계 데이터 내보내기", category: "statistics" },
+      
+      // 관리자 권한
+      { name: "admin.role.manage", displayName: "역할 관리", description: "역할 생성, 수정, 삭제", category: "admin" },
+      { name: "admin.permission.manage", displayName: "권한 관리", description: "권한 생성, 수정, 삭제", category: "admin" },
+      { name: "admin.user.manage", displayName: "사용자 관리", description: "사용자 계정 및 역할 관리", category: "admin" },
+      
+      // 시스템 권한
+      { name: "system.config", displayName: "시스템 설정", description: "시스템 전반 설정 관리", category: "system" },
+      { name: "system.logs", displayName: "로그 조회", description: "시스템 로그 조회", category: "system" }
+    ];
+
+    permissionData.forEach(permission => {
+      this.createPermission(permission);
+    });
+
+    // 역할 데이터 생성
+    const roleData: InsertRole[] = [
+      { name: "super_admin", displayName: "최고 관리자", description: "모든 권한을 가진 최고 관리자" },
+      { name: "admin", displayName: "관리자", description: "대부분의 관리 권한을 가진 관리자" },
+      { name: "instructor_manager", displayName: "강사 관리자", description: "강사 관련 업무를 담당하는 관리자" },
+      { name: "upload_manager", displayName: "업로드 관리자", description: "데이터 업로드 및 관리를 담당하는 관리자" },
+      { name: "viewer", displayName: "조회자", description: "데이터 조회만 가능한 사용자" }
+    ];
+
+    roleData.forEach(role => {
+      this.createRole(role);
+    });
+
+    // 역할-권한 매핑
+    this.assignRolePermissions();
+  }
+
+  private async assignRolePermissions() {
+    // 최고 관리자는 모든 권한 부여
+    const superAdminRole = await this.getRoleByName("super_admin");
+    const allPermissions = await this.getAllPermissions();
+    
+    if (superAdminRole) {
+      for (const permission of allPermissions) {
+        await this.assignPermissionToRole({
+          roleId: superAdminRole.id,
+          permissionId: permission.id
+        });
+      }
+    }
+
+    // 일반 관리자는 시스템 권한 제외한 모든 권한
+    const adminRole = await this.getRoleByName("admin");
+    if (adminRole) {
+      const nonSystemPermissions = allPermissions.filter(p => p.category !== "system");
+      for (const permission of nonSystemPermissions) {
+        await this.assignPermissionToRole({
+          roleId: adminRole.id,
+          permissionId: permission.id
+        });
+      }
+    }
+
+    // 강사 관리자는 강사 및 업로드 권한
+    const instructorManagerRole = await this.getRoleByName("instructor_manager");
+    if (instructorManagerRole) {
+      const instructorUploadPermissions = allPermissions.filter(p => 
+        p.category === "instructor" || p.category === "upload" || p.category === "statistics"
+      );
+      for (const permission of instructorUploadPermissions) {
+        await this.assignPermissionToRole({
+          roleId: instructorManagerRole.id,
+          permissionId: permission.id
+        });
+      }
+    }
+
+    // 업로드 관리자는 업로드 권한만
+    const uploadManagerRole = await this.getRoleByName("upload_manager");
+    if (uploadManagerRole) {
+      const uploadPermissions = allPermissions.filter(p => 
+        p.category === "upload" || (p.category === "instructor" && p.name === "instructor.view")
+      );
+      for (const permission of uploadPermissions) {
+        await this.assignPermissionToRole({
+          roleId: uploadManagerRole.id,
+          permissionId: permission.id
+        });
+      }
+    }
+
+    // 조회자는 조회 권한만
+    const viewerRole = await this.getRoleByName("viewer");
+    if (viewerRole) {
+      const viewPermissions = allPermissions.filter(p => 
+        p.name.includes(".view") || p.category === "statistics"
+      );
+      for (const permission of viewPermissions) {
+        await this.assignPermissionToRole({
+          roleId: viewerRole.id,
+          permissionId: permission.id
+        });
+      }
+    }
+  }
+
+  // RBAC 메서드들 구현
+  async getAllRoles(): Promise<Role[]> {
+    return Array.from(this.roles.values());
+  }
+
+  async getActiveRoles(): Promise<Role[]> {
+    return Array.from(this.roles.values()).filter(role => role.isActive === "true");
+  }
+
+  async getRoleById(id: string): Promise<Role | undefined> {
+    return this.roles.get(id);
+  }
+
+  async getRoleByName(name: string): Promise<Role | undefined> {
+    return Array.from(this.roles.values()).find(role => role.name === name);
+  }
+
+  async createRole(insertRole: InsertRole): Promise<Role> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const role: Role = {
+      ...insertRole,
+      id,
+      createdAt,
+      isActive: insertRole.isActive || "true",
+      description: insertRole.description || null
+    };
+    this.roles.set(id, role);
+    return role;
+  }
+
+  async updateRole(id: string, updateData: Partial<InsertRole>): Promise<Role | null> {
+    const existing = this.roles.get(id);
+    if (!existing) return null;
+
+    const updated: Role = { ...existing, ...updateData };
+    this.roles.set(id, updated);
+    return updated;
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    return this.roles.delete(id);
+  }
+
+  async getAllPermissions(): Promise<Permission[]> {
+    return Array.from(this.permissions.values());
+  }
+
+  async getActivePermissions(): Promise<Permission[]> {
+    return Array.from(this.permissions.values()).filter(permission => permission.isActive === "true");
+  }
+
+  async getPermissionById(id: string): Promise<Permission | undefined> {
+    return this.permissions.get(id);
+  }
+
+  async getPermissionsByCategory(category: string): Promise<Permission[]> {
+    return Array.from(this.permissions.values()).filter(permission => permission.category === category);
+  }
+
+  async createPermission(insertPermission: InsertPermission): Promise<Permission> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const permission: Permission = {
+      ...insertPermission,
+      id,
+      createdAt,
+      isActive: insertPermission.isActive || "true",
+      description: insertPermission.description || null
+    };
+    this.permissions.set(id, permission);
+    return permission;
+  }
+
+  async updatePermission(id: string, updateData: Partial<InsertPermission>): Promise<Permission | null> {
+    const existing = this.permissions.get(id);
+    if (!existing) return null;
+
+    const updated: Permission = { ...existing, ...updateData };
+    this.permissions.set(id, updated);
+    return updated;
+  }
+
+  async deletePermission(id: string): Promise<boolean> {
+    return this.permissions.delete(id);
+  }
+
+  async getRolePermissions(roleId: string): Promise<Permission[]> {
+    const rolePermissionIds = Array.from(this.rolePermissions.values())
+      .filter(rp => rp.roleId === roleId)
+      .map(rp => rp.permissionId);
+    
+    return rolePermissionIds
+      .map(permissionId => this.permissions.get(permissionId))
+      .filter(permission => permission !== undefined) as Permission[];
+  }
+
+  async assignPermissionToRole(insertRolePermission: InsertRolePermission): Promise<RolePermission> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const rolePermission: RolePermission = {
+      ...insertRolePermission,
+      id,
+      createdAt
+    };
+    this.rolePermissions.set(id, rolePermission);
+    return rolePermission;
+  }
+
+  async removePermissionFromRole(roleId: string, permissionId: string): Promise<boolean> {
+    const rolePermission = Array.from(this.rolePermissions.entries()).find(
+      ([_, rp]) => rp.roleId === roleId && rp.permissionId === permissionId
+    );
+    
+    if (rolePermission) {
+      return this.rolePermissions.delete(rolePermission[0]);
+    }
+    return false;
+  }
+
+  async getUserRoles(userId: string): Promise<Role[]> {
+    const userRoleIds = Array.from(this.userRoles.values())
+      .filter(ur => ur.userId === userId)
+      .map(ur => ur.roleId);
+    
+    return userRoleIds
+      .map(roleId => this.roles.get(roleId))
+      .filter(role => role !== undefined) as Role[];
+  }
+
+  async getUserPermissions(userId: string): Promise<Permission[]> {
+    const userRoles = await this.getUserRoles(userId);
+    const allPermissions: Permission[] = [];
+    
+    for (const role of userRoles) {
+      const rolePermissions = await this.getRolePermissions(role.id);
+      allPermissions.push(...rolePermissions);
+    }
+    
+    // 중복 제거
+    const uniquePermissions = Array.from(
+      new Map(allPermissions.map(p => [p.id, p])).values()
+    );
+    
+    return uniquePermissions;
+  }
+
+  async assignRoleToUser(insertUserRole: InsertUserRole): Promise<UserRole> {
+    const id = randomUUID();
+    const assignedAt = new Date().toISOString();
+    const userRole: UserRole = {
+      ...insertUserRole,
+      id,
+      assignedAt,
+      assignedBy: insertUserRole.assignedBy || null
+    };
+    this.userRoles.set(id, userRole);
+    return userRole;
+  }
+
+  async removeRoleFromUser(userId: string, roleId: string): Promise<boolean> {
+    const userRole = Array.from(this.userRoles.entries()).find(
+      ([_, ur]) => ur.userId === userId && ur.roleId === roleId
+    );
+    
+    if (userRole) {
+      return this.userRoles.delete(userRole[0]);
+    }
+    return false;
+  }
+
+  async userHasPermission(userId: string, permissionName: string): Promise<boolean> {
+    const userPermissions = await this.getUserPermissions(userId);
+    return userPermissions.some(permission => permission.name === permissionName);
   }
 }
 

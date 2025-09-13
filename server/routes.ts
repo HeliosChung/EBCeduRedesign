@@ -4,7 +4,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
-import { insertInquirySchema, insertInstructorSchema, insertCategorySchema } from "@shared/schema";
+import { insertInquirySchema, insertInstructorSchema, insertCategorySchema, insertRoleSchema, insertPermissionSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import * as XLSX from 'xlsx';
 import { parse } from 'csv-parse';
@@ -828,6 +828,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Failed to export instructors:', error);
       res.status(500).json({ success: false, message: "강사 데이터 내보내기 중 오류가 발생했습니다." });
+    }
+  });
+
+  // RBAC API 엔드포인트들
+  
+  // 역할 관리 API
+  app.get('/api/admin/roles', async (req, res) => {
+    try {
+      const roles = await storage.getActiveRoles();
+      res.json(roles);
+    } catch (error) {
+      console.error('Failed to get roles:', error);
+      res.status(500).json({ success: false, message: "역할 조회 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.post('/api/admin/roles', async (req, res) => {
+    try {
+      const roleData = insertRoleSchema.parse(req.body);
+      const role = await storage.createRole(roleData);
+      res.json(role);
+    } catch (error) {
+      console.error('Failed to create role:', error);
+      res.status(500).json({ success: false, message: "역할 생성 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.put('/api/admin/roles/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const roleData = insertRoleSchema.partial().parse(req.body);
+      const role = await storage.updateRole(id, roleData);
+      if (!role) {
+        return res.status(404).json({ success: false, message: "역할을 찾을 수 없습니다." });
+      }
+      res.json(role);
+    } catch (error) {
+      console.error('Failed to update role:', error);
+      res.status(500).json({ success: false, message: "역할 수정 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.delete('/api/admin/roles/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteRole(id);
+      if (!deleted) {
+        return res.status(404).json({ success: false, message: "역할을 찾을 수 없습니다." });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Failed to delete role:', error);
+      res.status(500).json({ success: false, message: "역할 삭제 중 오류가 발생했습니다." });
+    }
+  });
+
+  // 권한 관리 API
+  app.get('/api/admin/permissions', async (req, res) => {
+    try {
+      const { category } = req.query;
+      let permissions;
+      
+      if (category && typeof category === 'string') {
+        permissions = await storage.getPermissionsByCategory(category);
+      } else {
+        permissions = await storage.getActivePermissions();
+      }
+      
+      res.json(permissions);
+    } catch (error) {
+      console.error('Failed to get permissions:', error);
+      res.status(500).json({ success: false, message: "권한 조회 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.post('/api/admin/permissions', async (req, res) => {
+    try {
+      const permissionData = insertPermissionSchema.parse(req.body);
+      const permission = await storage.createPermission(permissionData);
+      res.json(permission);
+    } catch (error) {
+      console.error('Failed to create permission:', error);
+      res.status(500).json({ success: false, message: "권한 생성 중 오류가 발생했습니다." });
+    }
+  });
+
+  // 역할-권한 매핑 API
+  app.get('/api/admin/roles/:roleId/permissions', async (req, res) => {
+    try {
+      const { roleId } = req.params;
+      const permissions = await storage.getRolePermissions(roleId);
+      res.json(permissions);
+    } catch (error) {
+      console.error('Failed to get role permissions:', error);
+      res.status(500).json({ success: false, message: "역할 권한 조회 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.post('/api/admin/roles/:roleId/permissions', async (req, res) => {
+    try {
+      const { roleId } = req.params;
+      const { permissionId } = req.body;
+      
+      const rolePermission = await storage.assignPermissionToRole({
+        roleId,
+        permissionId
+      });
+      
+      res.json(rolePermission);
+    } catch (error) {
+      console.error('Failed to assign permission to role:', error);
+      res.status(500).json({ success: false, message: "역할 권한 할당 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.delete('/api/admin/roles/:roleId/permissions/:permissionId', async (req, res) => {
+    try {
+      const { roleId, permissionId } = req.params;
+      const removed = await storage.removePermissionFromRole(roleId, permissionId);
+      
+      if (!removed) {
+        return res.status(404).json({ success: false, message: "권한 할당을 찾을 수 없습니다." });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Failed to remove permission from role:', error);
+      res.status(500).json({ success: false, message: "역할 권한 제거 중 오류가 발생했습니다." });
+    }
+  });
+
+  // 사용자-역할 매핑 API
+  app.get('/api/admin/users/:userId/roles', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const roles = await storage.getUserRoles(userId);
+      res.json(roles);
+    } catch (error) {
+      console.error('Failed to get user roles:', error);
+      res.status(500).json({ success: false, message: "사용자 역할 조회 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.post('/api/admin/users/:userId/roles', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { roleId, assignedBy } = req.body;
+      
+      const userRole = await storage.assignRoleToUser({
+        userId,
+        roleId,
+        assignedBy: assignedBy || null
+      });
+      
+      res.json(userRole);
+    } catch (error) {
+      console.error('Failed to assign role to user:', error);
+      res.status(500).json({ success: false, message: "사용자 역할 할당 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.delete('/api/admin/users/:userId/roles/:roleId', async (req, res) => {
+    try {
+      const { userId, roleId } = req.params;
+      const removed = await storage.removeRoleFromUser(userId, roleId);
+      
+      if (!removed) {
+        return res.status(404).json({ success: false, message: "역할 할당을 찾을 수 없습니다." });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Failed to remove role from user:', error);
+      res.status(500).json({ success: false, message: "사용자 역할 제거 중 오류가 발생했습니다." });
+    }
+  });
+
+  // 권한 체크 API
+  app.get('/api/admin/users/:userId/permissions', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const permissions = await storage.getUserPermissions(userId);
+      res.json(permissions);
+    } catch (error) {
+      console.error('Failed to get user permissions:', error);
+      res.status(500).json({ success: false, message: "사용자 권한 조회 중 오류가 발생했습니다." });
+    }
+  });
+
+  app.get('/api/admin/users/:userId/has-permission/:permissionName', async (req, res) => {
+    try {
+      const { userId, permissionName } = req.params;
+      const hasPermission = await storage.userHasPermission(userId, permissionName);
+      res.json({ hasPermission });
+    } catch (error) {
+      console.error('Failed to check user permission:', error);
+      res.status(500).json({ success: false, message: "사용자 권한 체크 중 오류가 발생했습니다." });
     }
   });
 
