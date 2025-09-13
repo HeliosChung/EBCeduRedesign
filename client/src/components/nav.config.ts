@@ -66,6 +66,10 @@ export const navigationConfig: MenuItem[] = [
     ]
   },
   {
+    title: "회사소개",
+    to: "/about",
+  },
+  {
     title: "공지사항",
     to: "/notices",
   },

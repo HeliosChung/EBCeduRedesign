@@ -11,6 +11,7 @@ import Programs from "@/pages/programs";
 import Notices from "@/pages/notices";
 import Inquiry from "@/pages/inquiry";
 import Admin from "@/pages/admin";
+import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import FAQ from "@/pages/faq";
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/instructors/:category" component={InstructorsCategory} />
       <Route path="/instructor/:id" component={InstructorDetail} />
       <Route path="/programs" component={Programs} />
+      <Route path="/about" component={About} />
       <Route path="/notices" component={Notices} />
       <Route path="/inquiry" component={Inquiry} />
       <Route path="/admin" component={Admin} />
