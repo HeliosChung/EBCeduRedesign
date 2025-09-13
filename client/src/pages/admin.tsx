@@ -118,6 +118,7 @@ export function AdminPage() {
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingInstructor, setEditingInstructor] = useState<Instructor | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -156,6 +157,10 @@ export function AdminPage() {
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['/api/admin/categories'],
+  });
+
+  const { data: categoryReferenceCounts = [] } = useQuery<Array<{ categoryName: string; count: number }>>({
+    queryKey: ['/api/admin/categories/reference-counts'],
   });
 
   // Mutations
@@ -276,7 +281,11 @@ export function AdminPage() {
       return response.json();
     },
     onSuccess: () => {
+      // Invalidate all queries that might be affected by category changes
       queryClient.invalidateQueries({ queryKey: ['/api/admin/categories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/categories/reference-counts'] });
       toast({ title: "카테고리가 성공적으로 추가되었습니다." });
       closeCategoryDialog();
     },
@@ -284,6 +293,93 @@ export function AdminPage() {
       toast({ title: "카테고리 추가에 실패했습니다.", description: error.message, variant: "destructive" });
     },
   });
+
+  const updateCategoryMutation = useMutation({
+    mutationFn: async ({ id, formData }: { id: string; formData: CategoryForm }) => {
+      const response = await fetch(`/api/admin/categories/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to update category');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate all queries that might be affected by category changes
+      // This is especially important for category name changes that trigger cascade updates
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/categories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/categories/reference-counts'] });
+      // Also invalidate category-specific instructor queries
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors/category'] });
+      toast({ title: "카테고리가 성공적으로 수정되었습니다." });
+      closeCategoryDialog();
+    },
+    onError: (error: any) => {
+      toast({ title: "카테고리 수정에 실패했습니다.", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/admin/categories/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok && response.status !== 204) {
+        if (response.status === 409) {
+          // Handle referential integrity violation
+          const errorData = await response.json();
+          const error = new Error(errorData.message);
+          (error as any).status = 409;
+          (error as any).referenceCount = errorData.referenceCount;
+          (error as any).categoryName = errorData.categoryName;
+          throw error;
+        }
+        
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to delete category');
+      }
+
+      return null;
+    },
+    onSuccess: () => {
+      // Invalidate all queries that might be affected by category deletion
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/categories'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/categories/reference-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors/category'] });
+      toast({ title: "카테고리가 성공적으로 삭제되었습니다." });
+    },
+    onError: (error: any) => {
+      if (error.status === 409) {
+        toast({ 
+          title: "카테고리 삭제 불가", 
+          description: error.message,
+          variant: "destructive" 
+        });
+      } else {
+        toast({ 
+          title: "카테고리 삭제에 실패했습니다.", 
+          description: error.message, 
+          variant: "destructive" 
+        });
+      }
+    },
+  });
+
+  // Helper function to get reference count for a category
+  const getCategoryReferenceCount = (categoryName: string): number => {
+    const refCount = categoryReferenceCounts.find(ref => ref.categoryName === categoryName);
+    return refCount ? refCount.count : 0;
+  };
 
   // Handlers
   const handleImageUpload = async (file: File) => {
@@ -360,12 +456,30 @@ export function AdminPage() {
     form.reset();
   };
 
+  const openEditCategoryDialog = (category: Category) => {
+    setEditingCategory(category);
+    categoryForm.setValue('name', category.name);
+    categoryForm.setValue('displayName', category.displayName);
+    setIsCategoryDialogOpen(true);
+  };
+
   const onCategorySubmit = (formData: CategoryForm) => {
-    createCategoryMutation.mutate(formData);
+    if (editingCategory) {
+      updateCategoryMutation.mutate({ id: editingCategory.id, formData });
+    } else {
+      createCategoryMutation.mutate(formData);
+    }
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    if (confirm('정말로 이 카테고리를 삭제하시겠습니까?')) {
+      deleteCategoryMutation.mutate(id);
+    }
   };
 
   const closeCategoryDialog = () => {
     setIsCategoryDialogOpen(false);
+    setEditingCategory(null);
     categoryForm.reset();
   };
 
@@ -639,9 +753,68 @@ export function AdminPage() {
           </TabsContent>
           
           <TabsContent value="categories" className="space-y-8">
-            <div className="text-center py-20 text-muted-foreground">
-              <p>카테고리 관리 시스템이 성공적으로 복원되었습니다!</p>
-              <p className="mt-2 text-sm">총 {categories.length}개의 카테고리가 등록되어 있습니다.</p>
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-semibold">카테고리 관리</h2>
+              <Button onClick={() => setIsCategoryDialogOpen(true)} data-testid="button-add-category">
+                <Plus className="w-4 h-4 mr-2" />
+                카테고리 추가
+              </Button>
+            </div>
+
+            <div className="grid gap-4">
+              {categories.map((category) => (
+                <Card key={category.id} data-testid={`card-category-${category.id}`}>
+                  <CardContent className="p-6">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <h3 className="text-lg font-medium" data-testid={`text-category-display-name-${category.id}`}>
+                          {category.displayName}
+                        </h3>
+                        <p className="text-sm text-muted-foreground" data-testid={`text-category-name-${category.id}`}>
+                          코드: {category.name}
+                        </p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-sm text-muted-foreground" data-testid={`text-category-reference-count-${category.id}`}>
+                            강사 {getCategoryReferenceCount(category.name)}명 사용 중
+                          </span>
+                          {getCategoryReferenceCount(category.name) > 0 && (
+                            <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full">
+                              삭제 불가
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => openEditCategoryDialog(category)}
+                          data-testid={`button-edit-category-${category.id}`}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handleDeleteCategory(category.id)}
+                          disabled={getCategoryReferenceCount(category.name) > 0}
+                          className={getCategoryReferenceCount(category.name) > 0 ? "opacity-50 cursor-not-allowed" : ""}
+                          data-testid={`button-delete-category-${category.id}`}
+                          title={getCategoryReferenceCount(category.name) > 0 ? "이 카테고리를 사용하는 강사가 있어서 삭제할 수 없습니다" : "카테고리 삭제"}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {categories.length === 0 && (
+                <div className="text-center py-20 text-muted-foreground">
+                  <p>등록된 카테고리가 없습니다.</p>
+                  <p className="mt-2 text-sm">새 카테고리를 추가해보세요.</p>
+                </div>
+              )}
             </div>
           </TabsContent>
           
@@ -921,6 +1094,95 @@ export function AdminPage() {
                       "저장 중..."
                     ) : (
                       editingInstructor ? "수정" : "추가"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Category Add/Edit Dialog */}
+        <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {editingCategory ? '카테고리 수정' : '새 카테고리 추가'}
+              </DialogTitle>
+            </DialogHeader>
+
+            <Form {...categoryForm}>
+              <form onSubmit={categoryForm.handleSubmit(onCategorySubmit)} className="space-y-4">
+                {editingCategory && getCategoryReferenceCount(editingCategory.name) > 0 && (
+                  <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <Shield className="w-5 h-5 text-orange-600 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium text-orange-800">참조 무결성 주의사항</h4>
+                        <p className="text-sm text-orange-700 mt-1">
+                          이 카테고리를 사용하는 강사가 <strong>{getCategoryReferenceCount(editingCategory.name)}명</strong> 있습니다. 
+                          카테고리 코드를 변경하면 해당 강사들의 데이터와 연결이 끊어질 수 있습니다.
+                        </p>
+                        <p className="text-xs text-orange-600 mt-2">
+                          • 카테고리 코드 변경은 권장하지 않습니다<br/>
+                          • 표시명만 변경하는 것을 고려해보세요
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <FormField
+                  control={categoryForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>카테고리 코드 *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="예: IT, Business, Design" data-testid="input-category-name" />
+                      </FormControl>
+                      {editingCategory && getCategoryReferenceCount(editingCategory.name) > 0 && (
+                        <p className="text-xs text-orange-600 mt-1">
+                          ⚠️ 이 코드를 변경하면 {getCategoryReferenceCount(editingCategory.name)}명의 강사 연결이 끊어집니다
+                        </p>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={categoryForm.control}
+                  name="displayName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>표시명 *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="예: IT & 프로그래밍, 비즈니스, 디자인" data-testid="input-category-display-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={closeCategoryDialog}
+                    data-testid="button-cancel-category"
+                  >
+                    취소
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createCategoryMutation.isPending || updateCategoryMutation.isPending}
+                    data-testid="button-submit-category"
+                  >
+                    {createCategoryMutation.isPending || updateCategoryMutation.isPending ? (
+                      "저장 중..."
+                    ) : (
+                      editingCategory ? "수정" : "추가"
                     )}
                   </Button>
                 </div>

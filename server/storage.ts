@@ -35,6 +35,10 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | null>;
   deleteCategory(id: string): Promise<boolean>;
+  getCategoryReferenceCount(categoryName: string): Promise<number>;
+  getAllCategoryReferenceCounts(): Promise<Array<{ categoryName: string; count: number }>>;
+  isCategoryReferencedByInstructors(categoryName: string): Promise<boolean>;
+  updateCategoryNameCascade(oldCategoryName: string, newCategoryName: string): Promise<number>;
   
   // Bulk upload and transaction methods
   stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
@@ -756,12 +760,101 @@ export class MemStorage implements IStorage {
       ...category,
       ...categoryData
     };
+    
+    // Check if the category name is being changed
+    const isNameChanged = categoryData.name && categoryData.name !== category.name;
+    const oldCategoryName = category.name;
+    const newCategoryName = categoryData.name;
+    
+    // Update the category first
     this.categories.set(id, updatedCategory);
+    
+    // If the name was changed, cascade the update to all referenced entities
+    if (isNameChanged && newCategoryName) {
+      console.log(`Category name changed from "${oldCategoryName}" to "${newCategoryName}". Performing cascade update...`);
+      const updatedReferencesCount = await this.updateCategoryNameCascade(oldCategoryName, newCategoryName);
+      console.log(`Cascade update completed. Updated ${updatedReferencesCount} references.`);
+    }
+    
     return updatedCategory;
   }
 
   async deleteCategory(id: string): Promise<boolean> {
     return this.categories.delete(id);
+  }
+
+  async getCategoryReferenceCount(categoryName: string): Promise<number> {
+    const instructors = Array.from(this.instructors.values());
+    return instructors.filter(instructor => instructor.category === categoryName).length;
+  }
+
+  async getAllCategoryReferenceCounts(): Promise<Array<{ categoryName: string; count: number }>> {
+    const categories = Array.from(this.categories.values());
+    const instructors = Array.from(this.instructors.values());
+    
+    return categories.map(category => ({
+      categoryName: category.name,
+      count: instructors.filter(instructor => instructor.category === category.name).length
+    }));
+  }
+
+  async isCategoryReferencedByInstructors(categoryName: string): Promise<boolean> {
+    const count = await this.getCategoryReferenceCount(categoryName);
+    return count > 0;
+  }
+
+  async updateCategoryNameCascade(oldCategoryName: string, newCategoryName: string): Promise<number> {
+    let updatedCount = 0;
+    
+    // Update all instructors that reference the old category name
+    for (const [instructorId, instructor] of this.instructors.entries()) {
+      if (instructor.category === oldCategoryName) {
+        const updatedInstructor: Instructor = {
+          ...instructor,
+          category: newCategoryName
+        };
+        this.instructors.set(instructorId, updatedInstructor);
+        updatedCount++;
+      }
+    }
+    
+    // Update all programs that reference the old category name  
+    for (const [programId, program] of this.programs.entries()) {
+      if (program.category === oldCategoryName) {
+        const updatedProgram: Program = {
+          ...program,
+          category: newCategoryName
+        };
+        this.programs.set(programId, updatedProgram);
+        updatedCount++;
+      }
+    }
+    
+    // Update all testimonials that reference the old category name (if applicable)
+    for (const [testimonialId, testimonial] of this.testimonials.entries()) {
+      if ('category' in testimonial && testimonial.category === oldCategoryName) {
+        const updatedTestimonial: Testimonial = {
+          ...testimonial,
+          category: newCategoryName
+        };
+        this.testimonials.set(testimonialId, updatedTestimonial);
+        updatedCount++;
+      }
+    }
+    
+    // Update all notices that reference the old category name (if applicable)
+    for (const [noticeId, notice] of this.notices.entries()) {
+      if ('category' in notice && notice.category === oldCategoryName) {
+        const updatedNotice: Notice = {
+          ...notice,
+          category: newCategoryName
+        };
+        this.notices.set(noticeId, updatedNotice);
+        updatedCount++;
+      }
+    }
+    
+    return updatedCount;
   }
 
   // Bulk upload and transaction methods

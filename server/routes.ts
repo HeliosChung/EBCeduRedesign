@@ -395,6 +395,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 카테고리 참조 카운트 조회 API (관리자용)
+  app.get("/api/admin/categories/reference-counts", async (req, res) => {
+    try {
+      const referenceCounts = await storage.getAllCategoryReferenceCounts();
+      res.json(referenceCounts);
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 참조 카운트 조회에 실패했습니다." });
+    }
+  });
+
   // 카테고리 추가 API
   app.post("/api/admin/categories", async (req, res) => {
     try {
@@ -427,6 +437,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: error.message });
       }
 
+      // If name is being updated, check for duplicates
+      if (validation.data.name) {
+        // Get current category to compare names
+        const currentCategories = await storage.getAllCategories();
+        const currentCategory = currentCategories.find(cat => cat.id === id);
+        
+        if (!currentCategory) {
+          return res.status(404).json({ message: "카테고리를 찾을 수 없습니다." });
+        }
+
+        // Only check for duplicates if the name is actually changing
+        if (validation.data.name !== currentCategory.name) {
+          const existingCategory = await storage.getCategoryByName(validation.data.name);
+          if (existingCategory) {
+            return res.status(400).json({ message: "이미 존재하는 카테고리명입니다." });
+          }
+        }
+      }
+
       const category = await storage.updateCategory(id, validation.data);
       if (!category) {
         return res.status(404).json({ message: "카테고리를 찾을 수 없습니다." });
@@ -434,6 +463,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(category);
     } catch (error) {
+      console.error("Category update error:", error);
       res.status(500).json({ message: "카테고리 수정에 실패했습니다." });
     }
   });
@@ -442,10 +472,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/admin/categories/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const deleted = await storage.deleteCategory(id);
       
-      if (!deleted) {
+      // 카테고리 존재 여부 확인
+      const categories = await storage.getAllCategories();
+      const category = categories.find(cat => cat.id === id);
+      if (!category) {
         return res.status(404).json({ message: "카테고리를 찾을 수 없습니다." });
+      }
+
+      // 참조 무결성 확인 - 해당 카테고리를 사용하는 강사가 있는지 확인
+      console.log(`Checking references for category: ${category.name}`);
+      const referenceCount = await storage.getCategoryReferenceCount(category.name);
+      console.log(`Reference count: ${referenceCount}`);
+      const isReferenced = referenceCount > 0;
+      console.log(`Is referenced: ${isReferenced}`);
+      
+      if (isReferenced) {
+        console.log(`Blocking deletion of category ${category.name} with ${referenceCount} references`);
+        return res.status(409).json({ 
+          message: `이 카테고리를 사용하는 강사가 ${referenceCount}명 있어서 삭제할 수 없습니다. 먼저 해당 강사들의 카테고리를 변경해주세요.`,
+          referenceCount,
+          categoryName: category.name
+        });
+      }
+      
+      console.log(`Proceeding with deletion of category ${category.name}`);
+      
+
+      const deleted = await storage.deleteCategory(id);
+      if (!deleted) {
+        return res.status(500).json({ message: "카테고리 삭제에 실패했습니다." });
       }
 
       res.json({ message: "카테고리가 삭제되었습니다." });
