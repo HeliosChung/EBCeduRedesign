@@ -18,14 +18,14 @@ import { insertInstructorSchema } from "@shared/schema";
 import { Link } from "wouter";
 import PageUtilityLinks from "@/components/page-utility-links";
 import Footer from "@/components/footer";
-import type { Instructor, InsertInstructor } from "@shared/schema";
+import type { Instructor, InsertInstructor, Category, InsertCategory } from "@shared/schema";
 import { z } from "zod";
 
 // 관리자 폼을 위한 스키마 (문자열 입력용)
 const adminInstructorSchema = z.object({
   name: z.string().min(1, "이름을 입력해주세요"),
   title: z.string().min(1, "직책을 입력해주세요"),
-  category: z.enum(["IT", "Business", "Design"]),
+  category: z.string().min(1, "카테고리를 선택해주세요"),
   imageUrl: z.string().optional(),
   skills: z.string().optional(),
   experience: z.string().optional(),
@@ -37,10 +37,20 @@ const adminInstructorSchema = z.object({
   specializations: z.string().optional()
 });
 
+// 카테고리 추가 폼 스키마
+const categorySchema = z.object({
+  name: z.string().min(1, "카테고리명을 입력해주세요"),
+  displayName: z.string().min(1, "표시명을 입력해주세요"),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  color: z.string().optional()
+});
+
 type AdminInstructorForm = z.infer<typeof adminInstructorSchema>;
+type CategoryForm = z.infer<typeof categorySchema>;
 
 function InstructorPreview({ formData }: { formData: Partial<AdminInstructorForm> }) {
-  const categoryMap = {
+  const categoryMap: Record<string, string> = {
     IT: "IT & 프로그래밍",
     Business: "비즈니스 & 마케팅", 
     Design: "디자인 & 크리에이티브"
@@ -112,9 +122,14 @@ export default function AdminPage() {
   const [editingInstructor, setEditingInstructor] = useState<Instructor | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
 
   const { data: instructors, isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/instructors'],
+  });
+
+  const { data: categories } = useQuery<Category[]>({
+    queryKey: ['/api/categories'],
   });
 
   const form = useForm<AdminInstructorForm>({
@@ -122,7 +137,7 @@ export default function AdminPage() {
     defaultValues: {
       name: "",
       title: "",
-      category: "IT",
+      category: "",
       imageUrl: "",
       skills: "",
       experience: "",
@@ -132,6 +147,17 @@ export default function AdminPage() {
       papers: "",
       biography: "",
       specializations: ""
+    }
+  });
+
+  const categoryForm = useForm<CategoryForm>({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name: "",
+      displayName: "",
+      description: "",
+      icon: "",
+      color: ""
     }
   });
 
@@ -146,7 +172,7 @@ export default function AdminPage() {
       const instructorData: InsertInstructor = {
         name: formData.name,
         title: formData.title,
-        category: (formData.category || "IT") as "IT" | "Business" | "Design",
+        category: formData.category,
         imageUrl: formData.imageUrl || "/api/placeholder/150/150",
         skills: formData.skills ? formData.skills.split(',').map(s => s.trim()).filter(Boolean) : [],
         experience: formData.experience ? formData.experience.split('\n').map(s => s.trim()).filter(Boolean) : [],
@@ -187,7 +213,7 @@ export default function AdminPage() {
       const instructorData: Partial<InsertInstructor> = {
         name: formData.name,
         title: formData.title,
-        category: (formData.category || "IT") as "IT" | "Business" | "Design",
+        category: formData.category,
         imageUrl: formData.imageUrl || "/api/placeholder/150/150",
         skills: formData.skills ? formData.skills.split(',').map(s => s.trim()).filter(Boolean) : [],
         experience: formData.experience ? formData.experience.split('\n').map(s => s.trim()).filter(Boolean) : [],
@@ -241,6 +267,32 @@ export default function AdminPage() {
     },
     onError: () => {
       toast({ title: "강사 삭제에 실패했습니다.", variant: "destructive" });
+    }
+  });
+
+  const createCategoryMutation = useMutation({
+    mutationFn: async (formData: CategoryForm) => {
+      const response = await fetch('/api/admin/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create category');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+      setIsCategoryDialogOpen(false);
+      categoryForm.reset();
+      toast({ title: "카테고리가 성공적으로 추가되었습니다." });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || "카테고리 추가에 실패했습니다.", variant: "destructive" });
     }
   });
 
@@ -305,7 +357,7 @@ export default function AdminPage() {
     setEditingInstructor(instructor);
     form.setValue('name', instructor.name);
     form.setValue('title', instructor.title);
-    form.setValue('category', instructor.category as "IT" | "Business" | "Design");
+    form.setValue('category', instructor.category);
     form.setValue('imageUrl', instructor.imageUrl || '');
     form.setValue('skills', instructor.skills?.join(', ') || '');
     form.setValue('experience', instructor.experience?.join('\n') || '');
@@ -338,6 +390,15 @@ export default function AdminPage() {
     form.reset();
   };
 
+  const onCategorySubmit = (formData: CategoryForm) => {
+    createCategoryMutation.mutate(formData);
+  };
+
+  const closeCategoryDialog = () => {
+    setIsCategoryDialogOpen(false);
+    categoryForm.reset();
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -361,13 +422,120 @@ export default function AdminPage() {
                 <p className="text-muted-foreground mt-1">강사 프로필을 쉽게 추가하고 관리하세요</p>
               </div>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={() => setEditingInstructor(null)} data-testid="button-add-instructor" className="bg-primary hover:bg-primary/90">
-                  <Plus className="w-4 h-4 mr-2" />
-                  새 강사 추가
-                </Button>
-              </DialogTrigger>
+            <div className="flex space-x-3">
+              <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" data-testid="button-add-category">
+                    <Plus className="w-4 h-4 mr-2" />
+                    카테고리 추가
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>새 카테고리 추가</DialogTitle>
+                  </DialogHeader>
+                  
+                  <Form {...categoryForm}>
+                    <form onSubmit={categoryForm.handleSubmit(onCategorySubmit)} className="space-y-4">
+                      <FormField
+                        control={categoryForm.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>카테고리명 (영문) *</FormLabel>
+                            <FormControl>
+                              <Input placeholder="예: DataScience" {...field} data-testid="input-category-name" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={categoryForm.control}
+                        name="displayName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>표시명 (한국어) *</FormLabel>
+                            <FormControl>
+                              <Input placeholder="예: 데이터 사이언스" {...field} data-testid="input-category-display-name" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={categoryForm.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>설명</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="카테고리에 대한 간단한 설명을 입력하세요" 
+                                rows={3}
+                                {...field} 
+                                data-testid="textarea-category-description"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={categoryForm.control}
+                        name="icon"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>아이콘</FormLabel>
+                            <FormControl>
+                              <Input placeholder="예: Database" {...field} data-testid="input-category-icon" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={categoryForm.control}
+                        name="color"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>색상 클래스</FormLabel>
+                            <FormControl>
+                              <Input placeholder="예: bg-blue-600 text-white" {...field} data-testid="input-category-color" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex justify-end space-x-2 pt-4">
+                        <Button type="button" variant="outline" onClick={closeCategoryDialog} data-testid="button-category-cancel">
+                          취소
+                        </Button>
+                        <Button 
+                          type="submit" 
+                          data-testid="button-category-save"
+                          disabled={createCategoryMutation.isPending}
+                        >
+                          {createCategoryMutation.isPending ? '추가 중...' : '카테고리 추가'}
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+              
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={() => setEditingInstructor(null)} data-testid="button-add-instructor" className="bg-primary hover:bg-primary/90">
+                    <Plus className="w-4 h-4 mr-2" />
+                    새 강사 추가
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-7xl max-h-[95vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="text-xl">
@@ -429,9 +597,11 @@ export default function AdminPage() {
                                       </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                      <SelectItem value="IT">IT & 프로그래밍</SelectItem>
-                                      <SelectItem value="Business">비즈니스 & 마케팅</SelectItem>
-                                      <SelectItem value="Design">디자인 & 크리에이티브</SelectItem>
+                                      {categories && categories.map((category) => (
+                                        <SelectItem key={category.id} value={category.name}>
+                                          {category.displayName}
+                                        </SelectItem>
+                                      ))}
                                     </SelectContent>
                                   </Select>
                                   <FormMessage />
@@ -722,7 +892,8 @@ export default function AdminPage() {
                   </div>
                 </div>
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
           </div>
         </div>
 

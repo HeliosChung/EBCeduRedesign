@@ -9,11 +9,22 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+export const categories = pgTable("categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  description: text("description"),
+  icon: text("icon"), // Icon name for UI
+  color: text("color"), // Color class for UI
+  isActive: text("is_active", { enum: ["true", "false"] }).notNull().default("true"),
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+});
+
 export const instructors = pgTable("instructors", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   title: text("title").notNull(),
-  category: text("category").notNull(), // "IT", "Business", "Design"
+  category: text("category").notNull(), // Reference to categories.name
   imageUrl: text("image_url").notNull(),
   experience: text("experience").array().notNull(),
   skills: text("skills").array().notNull(),
@@ -41,7 +52,7 @@ export const inquiries = pgTable("inquiries", {
 export const programs = pgTable("programs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
-  category: text("category", { enum: ["IT", "Business", "Design"] }).notNull(),
+  category: text("category").notNull(), // Reference to categories.name
   description: text("description").notNull(),
   duration: text("duration").notNull(),
   level: text("level", { enum: ["Beginner", "Intermediate", "Advanced"] }).notNull(),
@@ -108,6 +119,11 @@ export const insertNoticeSchema = createInsertSchema(notices).omit({
   updatedAt: true,
 });
 
+export const insertCategorySchema = createInsertSchema(categories).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
@@ -120,3 +136,5 @@ export type InsertTestimonial = z.infer<typeof insertTestimonialSchema>;
 export type Testimonial = typeof testimonials.$inferSelect;
 export type InsertNotice = z.infer<typeof insertNoticeSchema>;
 export type Notice = typeof notices.$inferSelect;
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+export type Category = typeof categories.$inferSelect;

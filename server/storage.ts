@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -29,6 +29,12 @@ export interface IStorage {
   getNoticesByCategory(category: string): Promise<Notice[]>;
   getNoticeById(id: string): Promise<Notice | undefined>;
   createNotice(notice: InsertNotice): Promise<Notice>;
+  getAllCategories(): Promise<Category[]>;
+  getActiveCategories(): Promise<Category[]>;
+  getCategoryByName(name: string): Promise<Category | undefined>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | null>;
+  deleteCategory(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -38,6 +44,7 @@ export class MemStorage implements IStorage {
   private programs: Map<string, Program>;
   private testimonials: Map<string, Testimonial>;
   private notices: Map<string, Notice>;
+  private categories: Map<string, Category>;
 
   constructor() {
     this.users = new Map();
@@ -46,10 +53,52 @@ export class MemStorage implements IStorage {
     this.programs = new Map();
     this.testimonials = new Map();
     this.notices = new Map();
+    this.categories = new Map();
+    this.seedCategories();
     this.seedInstructors();
     this.seedPrograms();
     this.seedTestimonials();
     this.seedNotices();
+  }
+
+  private seedCategories() {
+    const categoryData: InsertCategory[] = [
+      {
+        name: "IT",
+        displayName: "IT & 프로그래밍",
+        description: "최신 기술 트렌드를 이끄는 IT 분야 전문 강사진",
+        icon: "Code",
+        color: "bg-primary text-primary-foreground"
+      },
+      {
+        name: "Business",
+        displayName: "비즈니스 & 마케팅",
+        description: "실무 경험이 풍부한 비즈니스 분야 전문가들",
+        icon: "TrendingUp",
+        color: "bg-accent text-accent-foreground"
+      },
+      {
+        name: "Design",
+        displayName: "디자인 & 크리에이티브",
+        description: "창의적 사고와 실무 능력을 겸비한 디자인 전문가들",
+        icon: "Palette",
+        color: "bg-purple-600 text-white"
+      }
+    ];
+
+    categoryData.forEach(data => {
+      const category: Category = {
+        id: randomUUID(),
+        name: data.name,
+        displayName: data.displayName,
+        description: data.description ?? null,
+        icon: data.icon ?? null,
+        color: data.color ?? null,
+        isActive: "true",
+        createdAt: new Date().toISOString()
+      };
+      this.categories.set(category.id, category);
+    });
   }
 
   private seedInstructors() {
@@ -600,6 +649,50 @@ export class MemStorage implements IStorage {
     };
     this.notices.set(id, notice);
     return notice;
+  }
+
+  // Category methods
+  async getAllCategories(): Promise<Category[]> {
+    return Array.from(this.categories.values());
+  }
+
+  async getActiveCategories(): Promise<Category[]> {
+    return Array.from(this.categories.values()).filter(category => category.isActive === "true");
+  }
+
+  async getCategoryByName(name: string): Promise<Category | undefined> {
+    return Array.from(this.categories.values()).find(category => category.name === name);
+  }
+
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const newCategory: Category = {
+      id: randomUUID(),
+      name: category.name,
+      displayName: category.displayName,
+      description: category.description ?? null,
+      icon: category.icon ?? null,
+      color: category.color ?? null,
+      isActive: "true",
+      createdAt: new Date().toISOString()
+    };
+    this.categories.set(newCategory.id, newCategory);
+    return newCategory;
+  }
+
+  async updateCategory(id: string, categoryData: Partial<InsertCategory>): Promise<Category | null> {
+    const category = this.categories.get(id);
+    if (!category) return null;
+
+    const updatedCategory: Category = {
+      ...category,
+      ...categoryData
+    };
+    this.categories.set(id, updatedCategory);
+    return updatedCategory;
+  }
+
+  async deleteCategory(id: string): Promise<boolean> {
+    return this.categories.delete(id);
   }
 }
 

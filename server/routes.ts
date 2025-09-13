@@ -4,7 +4,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
-import { insertInquirySchema, insertInstructorSchema } from "@shared/schema";
+import { insertInquirySchema, insertInstructorSchema, insertCategorySchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 
 // 파일 업로드 설정
@@ -265,6 +265,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "강사가 삭제되었습니다." });
     } catch (error) {
       res.status(500).json({ message: "강사 삭제에 실패했습니다." });
+    }
+  });
+
+  // 카테고리 조회 API (공용)
+  app.get("/api/categories", async (req, res) => {
+    try {
+      const categories = await storage.getActiveCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 조회에 실패했습니다." });
+    }
+  });
+
+  // 모든 카테고리 조회 API (관리자용)
+  app.get("/api/admin/categories", async (req, res) => {
+    try {
+      const categories = await storage.getAllCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 조회에 실패했습니다." });
+    }
+  });
+
+  // 카테고리 추가 API
+  app.post("/api/admin/categories", async (req, res) => {
+    try {
+      const validation = insertCategorySchema.safeParse(req.body);
+      if (!validation.success) {
+        const error = fromZodError(validation.error);
+        return res.status(400).json({ message: error.message });
+      }
+
+      // 중복 카테고리명 체크
+      const existingCategory = await storage.getCategoryByName(validation.data.name);
+      if (existingCategory) {
+        return res.status(400).json({ message: "이미 존재하는 카테고리명입니다." });
+      }
+
+      const category = await storage.createCategory(validation.data);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 추가에 실패했습니다." });
+    }
+  });
+
+  // 카테고리 수정 API
+  app.put("/api/admin/categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validation = insertCategorySchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        const error = fromZodError(validation.error);
+        return res.status(400).json({ message: error.message });
+      }
+
+      const category = await storage.updateCategory(id, validation.data);
+      if (!category) {
+        return res.status(404).json({ message: "카테고리를 찾을 수 없습니다." });
+      }
+
+      res.json(category);
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 수정에 실패했습니다." });
+    }
+  });
+
+  // 카테고리 삭제 API
+  app.delete("/api/admin/categories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteCategory(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "카테고리를 찾을 수 없습니다." });
+      }
+
+      res.json({ message: "카테고리가 삭제되었습니다." });
+    } catch (error) {
+      res.status(500).json({ message: "카테고리 삭제에 실패했습니다." });
     }
   });
 
