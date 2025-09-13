@@ -572,10 +572,70 @@ export function AdminPage() {
           </TabsList>
           
           <TabsContent value="instructors" className="space-y-8">
-            <div className="text-center py-20 text-muted-foreground">
-              <p>강사 관리 시스템이 성공적으로 복원되었습니다!</p>
-              <p className="mt-2 text-sm">총 {instructors.length}명의 강사가 등록되어 있습니다.</p>
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-semibold">강사 관리</h2>
+              <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-instructor">
+                <Plus className="w-4 h-4 mr-2" />
+                강사 추가
+              </Button>
             </div>
+
+            {isLoading ? (
+              <div className="text-center py-20">
+                <div className="text-lg font-medium">로딩 중...</div>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {instructors.map((instructor) => (
+                  <Card key={instructor.id} data-testid={`card-instructor-${instructor.id}`}>
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-medium" data-testid={`text-instructor-name-${instructor.id}`}>
+                            {instructor.name}
+                          </h3>
+                          <p className="text-sm text-muted-foreground mb-2" data-testid={`text-instructor-title-${instructor.id}`}>
+                            {instructor.title}
+                          </p>
+                          <p className="text-sm text-muted-foreground" data-testid={`text-instructor-category-${instructor.id}`}>
+                            카테고리: {instructor.category}
+                          </p>
+                          {instructor.experience && instructor.experience.length > 0 && (
+                            <p className="text-sm text-muted-foreground mt-1" data-testid={`text-instructor-experience-${instructor.id}`}>
+                              경험: {instructor.experience.slice(0, 2).join(', ')}{instructor.experience.length > 2 ? '...' : ''}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => openEditDialog(instructor)}
+                            data-testid={`button-edit-instructor-${instructor.id}`}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handleDelete(instructor.id)}
+                            data-testid={`button-delete-instructor-${instructor.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {instructors.length === 0 && (
+                  <div className="text-center py-20 text-muted-foreground">
+                    <p>등록된 강사가 없습니다.</p>
+                    <p className="mt-2 text-sm">새 강사를 추가해보세요.</p>
+                  </div>
+                )}
+              </div>
+            )}
           </TabsContent>
           
           <TabsContent value="categories" className="space-y-8">
@@ -593,6 +653,281 @@ export function AdminPage() {
             </div>
           </TabsContent>
         </Tabs>
+
+        {/* Main Instructor Add/Edit Dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingInstructor ? '강사 정보 수정' : '새 강사 추가'}
+              </DialogTitle>
+            </DialogHeader>
+
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Basic Information */}
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium">기본 정보</h3>
+                    
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>이름 *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="강사 이름을 입력하세요" data-testid="input-instructor-name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>직책/타이틀 *</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="예: 시니어 풀스택 개발자" data-testid="input-instructor-title" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>카테고리 *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-instructor-category">
+                                <SelectValue placeholder="카테고리를 선택하세요" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {categories.map((category) => (
+                                <SelectItem key={category.id} value={category.name}>
+                                  {category.displayName}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="imageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>프로필 이미지 URL</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="이미지 URL을 입력하세요" data-testid="input-instructor-image-url" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Professional Information */}
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium">전문 정보</h3>
+                    
+                    <FormField
+                      control={form.control}
+                      name="experience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>경험 (쉼표로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예: 10년 웹 개발, 5년 프로젝트 관리, 스타트업 CTO" 
+                              className="min-h-[80px]"
+                              data-testid="textarea-instructor-experience"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="skills"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>기술 스택 (쉼표로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예: React, Node.js, TypeScript, AWS" 
+                              className="min-h-[80px]"
+                              data-testid="textarea-instructor-skills"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="specializations"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>전문 분야 (쉼표로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예: 프론트엔드 개발, UI/UX 디자인, 팀 리더십" 
+                              className="min-h-[80px]"
+                              data-testid="textarea-instructor-specializations"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                {/* Additional Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium">상세 정보</h3>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="education"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>학력 (줄바꿈으로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예:&#10;서울대학교 컴퓨터공학과 학사&#10;스탠포드대학교 컴퓨터과학 석사" 
+                              className="min-h-[100px]"
+                              data-testid="textarea-instructor-education"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="teachingHistory"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>강의 이력 (줄바꿈으로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예:&#10;2020-2023: ABC 부트캠프 메인 강사&#10;2018-2020: XYZ 대학교 외래교수" 
+                              className="min-h-[100px]"
+                              data-testid="textarea-instructor-teaching-history"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="publications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>출간물 (줄바꿈으로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예:&#10;2023: 모던 웹 개발 가이드 (저서)&#10;2022: 실무자를 위한 React 패턴 (공저)" 
+                              className="min-h-[100px]"
+                              data-testid="textarea-instructor-publications"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="papers"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>논문/연구 (줄바꿈으로 구분)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="예:&#10;2023: Scalable Web Architecture Patterns&#10;2022: Modern Frontend Performance Optimization" 
+                              className="min-h-[100px]"
+                              data-testid="textarea-instructor-papers"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="biography"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>소개글</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            {...field} 
+                            placeholder="강사의 배경, 철학, 교육 접근 방식 등을 자유롭게 작성하세요" 
+                            className="min-h-[120px]"
+                            data-testid="textarea-instructor-biography"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-6 border-t">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={closeDialog}
+                    data-testid="button-cancel-instructor"
+                  >
+                    취소
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                    data-testid="button-submit-instructor"
+                  >
+                    {createMutation.isPending || updateMutation.isPending ? (
+                      "저장 중..."
+                    ) : (
+                      editingInstructor ? "수정" : "추가"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
       <Footer />
     </div>
