@@ -16,42 +16,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
-
-// Types
-type Instructor = {
-  id: string;
-  name: string;
-  category: string;
-  imageUrl?: string;
-  years: number;
-  biography?: string;
-  skills?: string[];
-  email: string;
-  phone: string;
-  specializations?: string[];
-  projects?: string[];
-  papers?: string[];
-};
-
-type Category = {
-  id: string;
-  name: string;
-  displayName: string;
-};
+import type { Instructor, Category, InsertInstructor, InsertCategory } from "@shared/schema";
 
 // Form schemas
 const instructorFormSchema = z.object({
   name: z.string().min(1, "이름을 입력해주세요"),
+  title: z.string().min(1, "직책을 입력해주세요"),
   category: z.string().min(1, "카테고리를 선택해주세요"),
-  imageUrl: z.string().optional(),
-  years: z.coerce.number().min(0, "경력은 0년 이상이어야 합니다"),
+  imageUrl: z.string().min(1, "이미지 URL을 입력해주세요"),
   biography: z.string().optional(),
+  experience: z.string().optional(),
   skills: z.string().optional(),
-  email: z.string().email("올바른 이메일 주소를 입력해주세요"),
-  phone: z.string().min(1, "전화번호를 입력해주세요"),
-  specializations: z.string().optional(),
-  projects: z.string().optional(),
+  education: z.string().optional(),
+  teachingHistory: z.string().optional(),
+  publications: z.string().optional(),
   papers: z.string().optional(),
+  specializations: z.string().optional(),
 });
 
 const categoryFormSchema = z.object({
@@ -94,11 +74,12 @@ function InstructorPreview({ formData }: { formData: AdminInstructorForm }) {
             <h3 className="font-semibold text-foreground">
               {formData.name || '강사명'}
             </h3>
+            <p className="text-sm text-muted-foreground">
+              {formData.title || '직책'}
+            </p>
             <div className="text-sm text-muted-foreground space-y-1">
               <div>{categoryDisplayNames[formData.category] || formData.category}</div>
-              <div>경력 {formData.years || 0}년</div>
-              <div>{formData.email}</div>
-              <div>{formData.phone}</div>
+              {formData.experience && <div>경력: {formData.experience}</div>}
             </div>
           </div>
         </div>
@@ -146,16 +127,17 @@ export function AdminPage() {
     resolver: zodResolver(instructorFormSchema),
     defaultValues: {
       name: "",
+      title: "",
       category: "",
       imageUrl: "",
-      years: 0,
       biography: "",
+      experience: "",
       skills: "",
-      email: "",
-      phone: "",
-      specializations: "",
-      projects: "",
+      education: "",
+      teachingHistory: "",
+      publications: "",
       papers: "",
+      specializations: "",
     },
   });
 
@@ -168,11 +150,11 @@ export function AdminPage() {
   });
 
   // Queries
-  const { data: instructors = [], isLoading } = useQuery({
+  const { data: instructors = [], isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/admin/instructors'],
   });
 
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['/api/admin/categories'],
   });
 
@@ -181,13 +163,14 @@ export function AdminPage() {
     mutationFn: async (formData: AdminInstructorForm) => {
       const instructorData = {
         name: formData.name,
+        title: formData.title,
         category: formData.category,
-        imageUrl: formData.imageUrl || undefined,
-        years: formData.years,
-        email: formData.email,
-        phone: formData.phone,
+        imageUrl: formData.imageUrl,
+        experience: formData.experience ? formData.experience.split(',').map(s => s.trim()).filter(Boolean) : [],
         skills: formData.skills ? formData.skills.split(',').map(s => s.trim()).filter(Boolean) : [],
-        projects: formData.projects ? formData.projects.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        education: formData.education ? formData.education.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        teachingHistory: formData.teachingHistory ? formData.teachingHistory.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        publications: formData.publications ? formData.publications.split('\n').map(s => s.trim()).filter(Boolean) : [],
         papers: formData.papers ? formData.papers.split('\n').map(s => s.trim()).filter(Boolean) : [],
         biography: formData.biography || undefined,
         specializations: formData.specializations ? formData.specializations.split(',').map(s => s.trim()).filter(Boolean) : []
@@ -220,13 +203,14 @@ export function AdminPage() {
     mutationFn: async ({ id, formData }: { id: string; formData: AdminInstructorForm }) => {
       const instructorData = {
         name: formData.name,
+        title: formData.title,
         category: formData.category,
-        imageUrl: formData.imageUrl || undefined,
-        years: formData.years,
-        email: formData.email,
-        phone: formData.phone,
+        imageUrl: formData.imageUrl,
+        experience: formData.experience ? formData.experience.split(',').map(s => s.trim()).filter(Boolean) : [],
         skills: formData.skills ? formData.skills.split(',').map(s => s.trim()).filter(Boolean) : [],
-        projects: formData.projects ? formData.projects.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        education: formData.education ? formData.education.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        teachingHistory: formData.teachingHistory ? formData.teachingHistory.split('\n').map(s => s.trim()).filter(Boolean) : [],
+        publications: formData.publications ? formData.publications.split('\n').map(s => s.trim()).filter(Boolean) : [],
         papers: formData.papers ? formData.papers.split('\n').map(s => s.trim()).filter(Boolean) : [],
         biography: formData.biography || undefined,
         specializations: formData.specializations ? formData.specializations.split(',').map(s => s.trim()).filter(Boolean) : []
@@ -342,13 +326,14 @@ export function AdminPage() {
   const openEditDialog = (instructor: Instructor) => {
     setEditingInstructor(instructor);
     form.setValue('name', instructor.name);
+    form.setValue('title', instructor.title);
     form.setValue('category', instructor.category);
-    form.setValue('imageUrl', instructor.imageUrl || '');
-    form.setValue('years', instructor.years);
-    form.setValue('email', instructor.email);
-    form.setValue('phone', instructor.phone);
+    form.setValue('imageUrl', instructor.imageUrl);
+    form.setValue('experience', instructor.experience?.join(', ') || '');
     form.setValue('skills', instructor.skills?.join(', ') || '');
-    form.setValue('projects', instructor.projects?.join('\n') || '');
+    form.setValue('education', instructor.education?.join('\n') || '');
+    form.setValue('teachingHistory', instructor.teachingHistory?.join('\n') || '');
+    form.setValue('publications', instructor.publications?.join('\n') || '');
     form.setValue('papers', instructor.papers?.join('\n') || '');
     form.setValue('biography', instructor.biography || '');
     form.setValue('specializations', instructor.specializations?.join(', ') || '');
