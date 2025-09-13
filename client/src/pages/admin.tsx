@@ -805,12 +805,11 @@ export default function AdminPage() {
     if (!originalUploadFile || !pendingUploadData) return;
     
     try {
-      // 기존 changeset 롤백 (부분적 데이터 제거)
       if (pendingUploadData.changesetId) {
         await fetch('/api/admin/instructors/bulk-upload/rollback', {
           method: 'POST',
-          body: JSON.stringify({ changesetId: pendingUploadData.changesetId }),
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ changesetId: pendingUploadData.changesetId })
         });
       }
       
@@ -819,14 +818,12 @@ export default function AdminPage() {
         description: "새로 생성된 카테고리와 함께 업로드를 재시작합니다."
       });
       
-      // 상태 초기화 (새 업로드 시작 전에)
       setMissingCategories([]);
       setCurrentMissingCategoryIndex(0);
       setPendingUploadData(null);
-      const fileToUpload = originalUploadFile;  // 파일 참조 보존
+      const fileToUpload = originalUploadFile;
       setOriginalUploadFile(null);
       
-      // 모든 카테고리가 생성되었으므로 원본 파일로 새로 업로드
       setUploadFile(fileToUpload);
       bulkUploadMutation.mutate(fileToUpload);
       
@@ -837,7 +834,6 @@ export default function AdminPage() {
         variant: "destructive"
       });
       
-      // 에러 시에도 상태 초기화
       setMissingCategories([]);
       setCurrentMissingCategoryIndex(0);
       setPendingUploadData(null);
