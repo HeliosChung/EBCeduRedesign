@@ -127,7 +127,7 @@ export default function AboutPage() {
                   {language === 'ko' ? '대표자 인사말' : 'CEO Message'}
                 </h2>
                 <p className="text-muted-foreground">
-                  {language === 'ko' ? '김태현 대표이사' : 'CEO Kim Taehyun'}
+                  {language === 'ko' ? '한순덕 대표이사' : 'CEO Han Soondeok'}
                 </p>
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function AboutPage() {
               {language === 'ko' ? (
                 <>
                   <p>
-                    안녕하세요, EBC Edu 대표이사 김태현입니다.
+                    안녕하세요, EBC Edu 대표이사 한순덕입니다.
                   </p>
                   <p>
                     급변하는 디지털 시대, 교육의 패러다임이 빠르게 변화하고 있습니다. 
@@ -154,14 +154,14 @@ export default function AboutPage() {
                   </p>
                   <div className="pt-4">
                     <p className="text-right font-semibold">
-                      EBC Edu 대표이사 <span className="text-primary">김태현</span>
+                      EBC Edu 대표이사 <span className="text-primary">한순덕</span>
                     </p>
                   </div>
                 </>
               ) : (
                 <>
                   <p>
-                    Greetings, I am Kim Taehyun, CEO of EBC Edu.
+                    Greetings, I am Han Soondeok, CEO of EBC Edu.
                   </p>
                   <p>
                     In our rapidly evolving digital age, the paradigm of education is transforming at an unprecedented pace. 
@@ -179,7 +179,7 @@ export default function AboutPage() {
                   </p>
                   <div className="pt-4">
                     <p className="text-right font-semibold">
-                      CEO of EBC Edu, <span className="text-primary">Kim Taehyun</span>
+                      CEO of EBC Edu, <span className="text-primary">Han Soondeok</span>
                     </p>
                   </div>
                 </>
@@ -307,14 +307,14 @@ export default function AboutPage() {
                   <span className="text-muted-foreground">
                     {language === 'ko' ? '설립년도' : 'Founded'}
                   </span>
-                  <span className="font-medium">2020</span>
+                  <span className="font-medium">2005</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">
                     {language === 'ko' ? '대표자' : 'CEO'}
                   </span>
                   <span className="font-medium">
-                    {language === 'ko' ? '김태현' : 'Kim Taehyun'}
+                    {language === 'ko' ? '한순덕' : 'Han Soondeok'}
                   </span>
                 </div>
                 <div className="flex justify-between">
