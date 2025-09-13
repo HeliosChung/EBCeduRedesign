@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage, FileSpreadsheet, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, ImageIcon, ArrowLeft, Eye, Camera, FileImage, FileSpreadsheet, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -609,7 +609,19 @@ export default function AdminPage() {
     const link = document.createElement('a');
     link.href = `/api/admin/instructors/template/${format}`;
     link.download = `강사등록양식.${format}`;
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
+  };
+
+  // 등록된 강사 일괄 다운로드 함수
+  const handleBulkExport = (format: 'xlsx' | 'csv') => {
+    const link = document.createElement('a');
+    link.href = `/api/admin/instructors/export/${format}`;
+    link.download = `등록강사목록.${format}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (isLoading) {
@@ -663,6 +675,27 @@ export default function AdminPage() {
                 >
                   <FileText className="w-4 h-4 mr-2" />
                   CSV 양식
+                </Button>
+              </div>
+
+              <div className="flex space-x-2">
+                <Button
+                  onClick={() => handleBulkExport('xlsx')}
+                  variant="outline"
+                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400"
+                  data-testid="button-export-xlsx"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  엑셀 일괄 다운로드
+                </Button>
+                <Button
+                  onClick={() => handleBulkExport('csv')}
+                  variant="outline"
+                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400"
+                  data-testid="button-export-csv"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  CSV 일괄 다운로드
                 </Button>
               </div>
               

@@ -744,6 +744,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 등록된 모든 강사 데이터를 CSV/XLSX로 다운로드
+  app.get('/api/admin/instructors/export/:format', async (req, res) => {
+    try {
+      const { format } = req.params;
+      
+      if (!['csv', 'xlsx'].includes(format)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "지원하지 않는 파일 형식입니다. (xlsx, csv만 지원)" 
+        });
+      }
+
+      // 모든 강사 데이터 조회
+      const instructors = await storage.getAllInstructors();
+
+      if (instructors.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "등록된 강사가 없습니다."
+        });
+      }
+
+      // 강사 데이터를 플랫한 구조로 변환 (배열 필드는 쉼표로 구분된 문자열로 변환)
+      const exportData = instructors.map(instructor => ({
+        '강사명': instructor.name,
+        '직책': instructor.title,
+        '카테고리': instructor.category,
+        '프로필이미지URL': instructor.imageUrl,
+        '주요경력': instructor.experience?.join(', ') || '',
+        '전문기술': instructor.skills?.join(', ') || '',
+        '학력정보': instructor.education?.join(', ') || '',
+        '강의이력': instructor.teachingHistory?.join(', ') || '',
+        '저서출간물': instructor.publications?.join(', ') || '',
+        '논문연구': instructor.papers?.join(', ') || '',
+        '소개글': instructor.biography || '',
+        '전문분야': instructor.specializations?.join(', ') || '',
+        '등록ID': instructor.id
+      }));
+
+      if (format === 'xlsx') {
+        // XLSX 파일 생성
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        
+        // 컬럼 너비 조정
+        const colWidths = [
+          { wch: 12 }, // 강사명
+          { wch: 25 }, // 직책
+          { wch: 10 }, // 카테고리
+          { wch: 30 }, // 프로필이미지URL
+          { wch: 40 }, // 주요경력
+          { wch: 30 }, // 전문기술
+          { wch: 30 }, // 학력정보
+          { wch: 30 }, // 강의이력
+          { wch: 25 }, // 저서출간물
+          { wch: 25 }, // 논문연구
+          { wch: 50 }, // 소개글
+          { wch: 30 }, // 전문분야
+          { wch: 15 }  // 등록ID
+        ];
+        worksheet['!cols'] = colWidths;
+        
+        XLSX.utils.book_append_sheet(workbook, worksheet, '등록강사목록');
+        
+        const excelBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+        
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Length', String(excelBuffer.length));
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(excelBuffer);
+      } else if (format === 'csv') {
+        // CSV 파일 생성
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        const csvContent = XLSX.utils.sheet_to_csv(worksheet);
+        
+        const csvContentWithBom = '\uFEFF' + csvContent;
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Length', String(Buffer.byteLength(csvContentWithBom)));
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(csvContentWithBom);
+      }
+    } catch (error) {
+      console.error('Failed to export instructors:', error);
+      res.status(500).json({ success: false, message: "강사 데이터 내보내기 중 오류가 발생했습니다." });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
