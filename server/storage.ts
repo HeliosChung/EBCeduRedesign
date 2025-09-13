@@ -39,8 +39,9 @@ export interface IStorage {
   // Bulk upload and transaction methods
   stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
     changesetId: string;
-    summary: { total: number; success: number; failed: number; duplicates: number };
+    summary: { total: number; success: number; failed: number; duplicates: number; missingCategories: number };
     errors: Array<{ line: number; name: string; status: string; message: string }>;
+    missingCategories?: Array<{ category: string; instructors: Array<{ line: number; name: string }> }>;
   }>;
   commitBulkInstructors(changesetId: string): Promise<{ batchId: string }>;
   rollbackBulkInstructors(changesetId: string): Promise<void>;
@@ -84,7 +85,7 @@ interface TransactionState {
   admin?: string;
   instructorsToAdd: InsertInstructor[];
   validationResults: Array<{ line: number; name: string; status: string; message: string }>;
-  summary: { total: number; success: number; failed: number; duplicates: number };
+  summary: { total: number; success: number; failed: number; duplicates: number; missingCategories: number };
   beforeSnapshot: Map<string, Instructor>;
   createdAt: Date;
 }
@@ -766,8 +767,9 @@ export class MemStorage implements IStorage {
   // Bulk upload and transaction methods
   async stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
     changesetId: string;
-    summary: { total: number; success: number; failed: number; duplicates: number };
+    summary: { total: number; success: number; failed: number; duplicates: number; missingCategories: number };
     errors: Array<{ line: number; name: string; status: string; message: string }>;
+    missingCategories?: Array<{ category: string; instructors: Array<{ line: number; name: string }> }>;
   }> {
     const changesetId = randomUUID();
     const beforeSnapshot = new Map(this.instructors);
@@ -777,6 +779,10 @@ export class MemStorage implements IStorage {
     let successCount = 0;
     let failedCount = 0;
     let duplicateCount = 0;
+    let missingCategoriesCount = 0;
+    
+    // Track missing categories
+    const missingCategoriesMap = new Map<string, Array<{ line: number; name: string }>>();
 
     // Get all categories for validation
     const categories = await this.getActiveCategories();
@@ -817,13 +823,22 @@ export class MemStorage implements IStorage {
 
       // Check category validity
       if (!categoryNames.includes(instructor.category)) {
+        // Track missing category
+        if (!missingCategoriesMap.has(instructor.category)) {
+          missingCategoriesMap.set(instructor.category, []);
+        }
+        missingCategoriesMap.get(instructor.category)!.push({
+          line: lineNumber,
+          name: instructor.name
+        });
+        
         validationResults.push({
           line: lineNumber,
           name: instructor.name,
-          status: 'failed',
-          message: `유효하지 않은 카테고리: ${instructor.category}`
+          status: 'missing_category',
+          message: `존재하지 않는 카테고리: ${instructor.category}`
         });
-        failedCount++;
+        missingCategoriesCount++;
         continue;
       }
 
@@ -849,7 +864,8 @@ export class MemStorage implements IStorage {
         total: instructors.length,
         success: successCount,
         failed: failedCount,
-        duplicates: duplicateCount
+        duplicates: duplicateCount,
+        missingCategories: missingCategoriesCount
       },
       beforeSnapshot,
       createdAt: new Date()
@@ -857,10 +873,17 @@ export class MemStorage implements IStorage {
 
     this.pendingTransactions.set(changesetId, transactionState);
 
+    // Convert missing categories map to array format
+    const missingCategories = Array.from(missingCategoriesMap.entries()).map(([category, instructors]) => ({
+      category,
+      instructors
+    }));
+
     return {
       changesetId,
       summary: transactionState.summary,
-      errors: validationResults
+      errors: validationResults,
+      ...(missingCategories.length > 0 && { missingCategories })
     };
   }
 

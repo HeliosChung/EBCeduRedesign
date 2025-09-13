@@ -147,6 +147,15 @@ export default function AdminPage() {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
   const [isEditingRole, setIsEditingRole] = useState(false);
+  
+  // 카테고리 자동 생성 관련 상태들
+  const [missingCategories, setMissingCategories] = useState<Array<{ category: string; instructors: Array<{ line: number; name: string }> }>>([]);
+  const [currentMissingCategoryIndex, setCurrentMissingCategoryIndex] = useState(0);
+  const [showCategoryConfirmDialog, setShowCategoryConfirmDialog] = useState(false);
+  const [showCategoryInputDialog, setShowCategoryInputDialog] = useState(false);
+  const [newCategoryDisplayName, setNewCategoryDisplayName] = useState("");
+  const [pendingUploadData, setPendingUploadData] = useState<any>(null);
+  const [originalUploadFile, setOriginalUploadFile] = useState<File | null>(null);
 
   const { data: instructors, isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/instructors'],
@@ -474,8 +483,21 @@ export default function AdminPage() {
     },
     onSuccess: (data) => {
       setUploadResults(data);
-      setUploadFile(null);
       
+      // 먼저 존재하지 않는 카테고리 확인
+      if (data.missingCategories && data.missingCategories.length > 0) {
+        setMissingCategories(data.missingCategories);
+        setCurrentMissingCategoryIndex(0);
+        setPendingUploadData(data);
+        // 원본 파일을 보존 (카테고리 생성 후 재업로드용)
+        setOriginalUploadFile(uploadFile);
+        setUploadFile(null);
+        setShowCategoryConfirmDialog(true);
+        return;
+      }
+      
+      // 카테고리 문제가 없으면 기존 로직 진행
+      setUploadFile(null);
       if (data.requiresConfirmation) {
         setChangesetId(data.changesetId);
         setRequiresConfirmation(true);
@@ -605,6 +627,14 @@ export default function AdminPage() {
     setChangesetId(null);
     setRequiresConfirmation(false);
     setShowRollbackDialog(false);
+    // 카테고리 관련 상태 초기화
+    setMissingCategories([]);
+    setCurrentMissingCategoryIndex(0);
+    setShowCategoryConfirmDialog(false);
+    setShowCategoryInputDialog(false);
+    setNewCategoryDisplayName("");
+    setPendingUploadData(null);
+    setOriginalUploadFile(null);
   };
 
   const handleCommit = () => {
@@ -665,6 +695,153 @@ export default function AdminPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // 카테고리 생성 관련 함수들
+  const handleCategoryConfirmYes = () => {
+    setShowCategoryConfirmDialog(false);
+    setShowCategoryInputDialog(true);
+    setNewCategoryDisplayName(missingCategories[currentMissingCategoryIndex]?.category || "");
+  };
+
+  const handleCategoryConfirmNo = () => {
+    // 현재 카테고리를 건너뛰고 다음 카테고리로 진행
+    const nextIndex = currentMissingCategoryIndex + 1;
+    if (nextIndex < missingCategories.length) {
+      setCurrentMissingCategoryIndex(nextIndex);
+    } else {
+      // 모든 카테고리 처리 완료, 업로드 계속 진행
+      setShowCategoryConfirmDialog(false);
+      continueUploadWithoutMissingCategories();
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    const currentCategory = missingCategories[currentMissingCategoryIndex];
+    if (!currentCategory || !newCategoryDisplayName.trim()) return;
+
+    try {
+      const response = await fetch('/api/admin/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: currentCategory.category,
+          displayName: newCategoryDisplayName.trim(),
+          description: `자동 생성된 카테고리`,
+          isActive: "true"
+        })
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || '카테고리 생성에 실패했습니다.');
+      }
+
+      // 카테고리 목록 새로고침
+      await queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+
+      // 다음 카테고리로 진행
+      const nextIndex = currentMissingCategoryIndex + 1;
+      if (nextIndex < missingCategories.length) {
+        setCurrentMissingCategoryIndex(nextIndex);
+        setShowCategoryInputDialog(false);
+        setShowCategoryConfirmDialog(true);
+        setNewCategoryDisplayName("");
+      } else {
+        // 모든 카테고리 생성 완료, 업로드 재시도
+        setShowCategoryInputDialog(false);
+        retryUploadWithNewCategories();
+      }
+
+      toast({
+        title: "카테고리 생성 완료",
+        description: `'${newCategoryDisplayName}' 카테고리가 생성되었습니다.`
+      });
+
+    } catch (error: any) {
+      toast({
+        title: "카테고리 생성 실패",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const continueUploadWithoutMissingCategories = async () => {
+    if (!pendingUploadData) return;
+    
+    try {
+      // 기존 changeset 롤백 (부분적 데이터는 완전히 제거)
+      if (pendingUploadData.changesetId) {
+        await fetch('/api/admin/instructors/bulk-upload/rollback', {
+          method: 'POST',
+          body: JSON.stringify({ changesetId: pendingUploadData.changesetId }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      
+      toast({
+        title: "일부 업로드 취소",
+        description: "선택하지 않은 카테고리의 강사 데이터는 업로드되지 않았습니다.",
+        variant: "destructive"
+      });
+      
+    } catch (error) {
+      console.error('Error rolling back changeset:', error);
+    }
+    
+    // 상태 초기화
+    setMissingCategories([]);
+    setCurrentMissingCategoryIndex(0);
+    setPendingUploadData(null);
+    setOriginalUploadFile(null);
+    
+    // 업로드 다이얼로그 닫기
+    closeUploadDialog();
+  };
+
+  const retryUploadWithNewCategories = async () => {
+    if (!originalUploadFile || !pendingUploadData) return;
+    
+    try {
+      // 기존 changeset 롤백 (부분적 데이터 제거)
+      if (pendingUploadData.changesetId) {
+        await fetch('/api/admin/instructors/bulk-upload/rollback', {
+          method: 'POST',
+          body: JSON.stringify({ changesetId: pendingUploadData.changesetId }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      
+      toast({
+        title: "업로드 재시작",
+        description: "새로 생성된 카테고리와 함께 업로드를 재시작합니다."
+      });
+      
+      // 상태 초기화 (새 업로드 시작 전에)
+      setMissingCategories([]);
+      setCurrentMissingCategoryIndex(0);
+      setPendingUploadData(null);
+      const fileToUpload = originalUploadFile;  // 파일 참조 보존
+      setOriginalUploadFile(null);
+      
+      // 모든 카테고리가 생성되었으므로 원본 파일로 새로 업로드
+      setUploadFile(fileToUpload);
+      bulkUploadMutation.mutate(fileToUpload);
+      
+    } catch (error: any) {
+      toast({
+        title: "업로드 재시작 실패",
+        description: "업로드를 다시 시작하는데 문제가 발생했습니다.",
+        variant: "destructive"
+      });
+      
+      // 에러 시에도 상태 초기화
+      setMissingCategories([]);
+      setCurrentMissingCategoryIndex(0);
+      setPendingUploadData(null);
+      setOriginalUploadFile(null);
+    }
   };
 
   if (isLoading) {
@@ -1624,6 +1801,115 @@ export default function AdminPage() {
                   data-testid="button-close-history"
                 >
                   닫기
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* 카테고리 생성 확인 다이얼로그 */}
+        <Dialog open={showCategoryConfirmDialog} onOpenChange={setShowCategoryConfirmDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>존재하지 않는 카테고리 발견</DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              {missingCategories.length > 0 && currentMissingCategoryIndex < missingCategories.length && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    새 카테고리 <strong>'{missingCategories[currentMissingCategoryIndex]?.category}'</strong>이(가) 존재하지 않습니다.
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    이 카테고리에 속한 강사: {missingCategories[currentMissingCategoryIndex]?.instructors.length}명
+                  </p>
+                  <div className="bg-muted p-3 rounded-lg">
+                    <h4 className="text-sm font-medium mb-2">해당 강사 목록:</h4>
+                    <ul className="text-sm text-muted-foreground space-y-1">
+                      {missingCategories[currentMissingCategoryIndex]?.instructors.slice(0, 3).map((instructor, idx) => (
+                        <li key={idx}>• {instructor.name} (라인 {instructor.line})</li>
+                      ))}
+                      {missingCategories[currentMissingCategoryIndex]?.instructors.length > 3 && (
+                        <li className="text-xs">... 외 {missingCategories[currentMissingCategoryIndex].instructors.length - 3}명</li>
+                      )}
+                    </ul>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-4">
+                    새 카테고리를 생성하시겠습니까?
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  variant="outline" 
+                  onClick={handleCategoryConfirmNo}
+                  data-testid="button-category-confirm-no"
+                >
+                  아니오 (건너뛰기)
+                </Button>
+                <Button 
+                  onClick={handleCategoryConfirmYes}
+                  data-testid="button-category-confirm-yes"
+                >
+                  예 (생성하기)
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* 카테고리명 입력 다이얼로그 */}
+        <Dialog open={showCategoryInputDialog} onOpenChange={setShowCategoryInputDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>새 카테고리 생성</DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              {missingCategories.length > 0 && currentMissingCategoryIndex < missingCategories.length && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    카테고리 <strong>'{missingCategories[currentMissingCategoryIndex]?.category}'</strong>의 한국어 표시명을 입력해주세요.
+                  </p>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm font-medium">카테고리명 (영문)</label>
+                      <Input 
+                        value={missingCategories[currentMissingCategoryIndex]?.category || ""} 
+                        disabled
+                        className="bg-muted"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-sm font-medium">표시명 (한국어) *</label>
+                      <Input 
+                        value={newCategoryDisplayName}
+                        onChange={(e) => setNewCategoryDisplayName(e.target.value)}
+                        placeholder="예: 데이터 사이언스"
+                        data-testid="input-new-category-display-name"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowCategoryInputDialog(false)}
+                  data-testid="button-category-input-cancel"
+                >
+                  취소
+                </Button>
+                <Button 
+                  onClick={handleCreateCategory}
+                  disabled={!newCategoryDisplayName.trim()}
+                  data-testid="button-category-input-create"
+                >
+                  생성하기
                 </Button>
               </div>
             </div>
