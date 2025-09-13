@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
-import type { Instructor, Category, InsertInstructor, InsertCategory } from "@shared/schema";
+import type { Instructor, Category, Role, InsertInstructor, InsertCategory, InsertRole } from "@shared/schema";
 
 // Form schemas
 const instructorFormSchema = z.object({
@@ -39,8 +39,16 @@ const categoryFormSchema = z.object({
   displayName: z.string().min(1, "표시명을 입력해주세요"),
 });
 
+const roleFormSchema = z.object({
+  name: z.string().min(1, "역할명을 입력해주세요"),
+  displayName: z.string().min(1, "표시명을 입력해주세요"),
+  description: z.string().optional(),
+  isActive: z.string().default("true"),
+});
+
 type AdminInstructorForm = z.infer<typeof instructorFormSchema>;
 type CategoryForm = z.infer<typeof categoryFormSchema>;
+type RoleForm = z.infer<typeof roleFormSchema>;
 
 // Preview Component
 function InstructorPreview({ formData }: { formData: AdminInstructorForm }) {
@@ -116,9 +124,11 @@ export function AdminPage() {
   // State
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingInstructor, setEditingInstructor] = useState<Instructor | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -150,6 +160,16 @@ export function AdminPage() {
     },
   });
 
+  const roleForm = useForm<RoleForm>({
+    resolver: zodResolver(roleFormSchema),
+    defaultValues: {
+      name: "",
+      displayName: "",
+      description: "",
+      isActive: "true",
+    },
+  });
+
   // Queries
   const { data: instructors = [], isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/admin/instructors'],
@@ -161,6 +181,10 @@ export function AdminPage() {
 
   const { data: categoryReferenceCounts = [] } = useQuery<Array<{ categoryName: string; count: number }>>({
     queryKey: ['/api/admin/categories/reference-counts'],
+  });
+
+  const { data: roles = [] } = useQuery<Role[]>({
+    queryKey: ['/api/admin/roles'],
   });
 
   // Mutations
@@ -375,6 +399,79 @@ export function AdminPage() {
     },
   });
 
+  // Role mutations
+  const createRoleMutation = useMutation({
+    mutationFn: async (formData: RoleForm) => {
+      const response = await fetch('/api/admin/roles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to create role');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/roles'] });
+      toast({ title: "역할이 성공적으로 추가되었습니다." });
+      closeRoleDialog();
+    },
+    onError: (error: any) => {
+      toast({ title: "역할 추가에 실패했습니다.", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ id, formData }: { id: string; formData: RoleForm }) => {
+      const response = await fetch(`/api/admin/roles/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to update role');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/roles'] });
+      toast({ title: "역할이 성공적으로 수정되었습니다." });
+      closeRoleDialog();
+    },
+    onError: (error: any) => {
+      toast({ title: "역할 수정에 실패했습니다.", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteRoleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/admin/roles/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok && response.status !== 204) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Failed to delete role');
+      }
+
+      return null;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/roles'] });
+      toast({ title: "역할이 성공적으로 삭제되었습니다." });
+    },
+    onError: (error: any) => {
+      toast({ title: "역할 삭제에 실패했습니다.", description: error.message, variant: "destructive" });
+    },
+  });
+
   // Helper function to get reference count for a category
   const getCategoryReferenceCount = (categoryName: string): number => {
     const refCount = categoryReferenceCounts.find(ref => ref.categoryName === categoryName);
@@ -481,6 +578,36 @@ export function AdminPage() {
     setIsCategoryDialogOpen(false);
     setEditingCategory(null);
     categoryForm.reset();
+  };
+
+  // Role handlers
+  const openEditRoleDialog = (role: Role) => {
+    setEditingRole(role);
+    roleForm.setValue('name', role.name);
+    roleForm.setValue('displayName', role.displayName);
+    roleForm.setValue('description', role.description || '');
+    roleForm.setValue('isActive', role.isActive);
+    setIsRoleDialogOpen(true);
+  };
+
+  const onRoleSubmit = (formData: RoleForm) => {
+    if (editingRole) {
+      updateRoleMutation.mutate({ id: editingRole.id, formData });
+    } else {
+      createRoleMutation.mutate(formData);
+    }
+  };
+
+  const handleDeleteRole = (id: string) => {
+    if (confirm('정말로 이 역할을 삭제하시겠습니까?')) {
+      deleteRoleMutation.mutate(id);
+    }
+  };
+
+  const closeRoleDialog = () => {
+    setIsRoleDialogOpen(false);
+    setEditingRole(null);
+    roleForm.reset();
   };
 
   const handleBulkFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -819,10 +946,70 @@ export function AdminPage() {
           </TabsContent>
           
           <TabsContent value="roles" className="space-y-8">
-            <div className="text-center py-20 text-muted-foreground">
-              <Shield className="w-16 h-16 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">역할 관리 시스템</h3>
-              <p>권한 기반 접근 제어를 위한 역할 관리 기능을 구현 중입니다.</p>
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-semibold">역할 관리</h2>
+              <Button onClick={() => setIsRoleDialogOpen(true)} data-testid="button-add-role">
+                <Plus className="w-4 h-4 mr-2" />
+                역할 추가
+              </Button>
+            </div>
+
+            <div className="grid gap-4">
+              {roles.map((role) => (
+                <Card key={role.id} data-testid={`card-role-${role.id}`}>
+                  <CardContent className="p-6">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-lg font-medium" data-testid={`text-role-display-name-${role.id}`}>
+                            {role.displayName}
+                          </h3>
+                          <span className={`text-xs px-2 py-1 rounded-full ${
+                            role.isActive === "true" 
+                              ? "bg-green-100 text-green-800" 
+                              : "bg-gray-100 text-gray-800"
+                          }`} data-testid={`text-role-status-${role.id}`}>
+                            {role.isActive === "true" ? "활성" : "비활성"}
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground" data-testid={`text-role-name-${role.id}`}>
+                          코드: {role.name}
+                        </p>
+                        {role.description && (
+                          <p className="text-sm text-muted-foreground mt-1" data-testid={`text-role-description-${role.id}`}>
+                            {role.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => openEditRoleDialog(role)}
+                          data-testid={`button-edit-role-${role.id}`}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handleDeleteRole(role.id)}
+                          data-testid={`button-delete-role-${role.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {roles.length === 0 && (
+                <div className="text-center py-20 text-muted-foreground">
+                  <Shield className="w-16 h-16 mx-auto mb-4" />
+                  <p>등록된 역할이 없습니다.</p>
+                  <p className="mt-2 text-sm">새 역할을 추가해보세요.</p>
+                </div>
+              )}
             </div>
           </TabsContent>
         </Tabs>
@@ -1183,6 +1370,107 @@ export function AdminPage() {
                       "저장 중..."
                     ) : (
                       editingCategory ? "수정" : "추가"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Role Add/Edit Dialog */}
+        <Dialog open={isRoleDialogOpen} onOpenChange={setIsRoleDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {editingRole ? '역할 수정' : '새 역할 추가'}
+              </DialogTitle>
+            </DialogHeader>
+
+            <Form {...roleForm}>
+              <form onSubmit={roleForm.handleSubmit(onRoleSubmit)} className="space-y-4">
+                <FormField
+                  control={roleForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>역할 코드 *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="예: admin, manager, viewer" data-testid="input-role-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={roleForm.control}
+                  name="displayName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>표시명 *</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="예: 관리자, 매니저, 뷰어" data-testid="input-role-display-name" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={roleForm.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>설명</FormLabel>
+                      <FormControl>
+                        <Textarea {...field} placeholder="이 역할에 대한 설명을 입력하세요" data-testid="input-role-description" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={roleForm.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>활성 상태 *</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-role-status">
+                            <SelectValue placeholder="활성 상태를 선택하세요" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="true">활성</SelectItem>
+                          <SelectItem value="false">비활성</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={closeRoleDialog}
+                    data-testid="button-cancel-role"
+                  >
+                    취소
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createRoleMutation.isPending || updateRoleMutation.isPending}
+                    data-testid="button-submit-role"
+                  >
+                    {createRoleMutation.isPending || updateRoleMutation.isPending ? (
+                      "저장 중..."
+                    ) : (
+                      editingRole ? "수정" : "추가"
                     )}
                   </Button>
                 </div>
