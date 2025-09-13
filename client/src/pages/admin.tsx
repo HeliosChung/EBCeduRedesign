@@ -856,76 +856,105 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         {/* 헤더 */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+        <div className="mb-6 sm:mb-8 lg:mb-10">
+          {/* 제목 영역 */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6 mb-6">
+            <div className="flex items-center space-x-3 sm:space-x-4">
               <PageUtilityLinks />
               <div>
-                <h1 className="text-3xl font-bold text-foreground">관리자 대시보드</h1>
-                <p className="text-muted-foreground mt-1">시스템을 효과적으로 관리하고 제어하세요</p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">관리자 대시보드</h1>
+                <p className="text-muted-foreground mt-1 text-sm sm:text-base">시스템을 효과적으로 관리하고 제어하세요</p>
               </div>
             </div>
-            <div className="flex space-x-3">
+            
+            {/* 모바일에서는 별도 행으로, 데스크탑에서는 우측 정렬 */}
+            <div className="flex justify-center lg:justify-end">
               <Button 
                 variant="outline" 
                 onClick={() => setShowHistoryDialog(true)}
                 data-testid="button-upload-history"
+                className="w-full sm:w-auto"
               >
                 <Eye className="w-4 h-4 mr-2" />
                 업로드 이력
               </Button>
-              
-              <div className="flex space-x-2">
+            </div>
+          </div>
+          
+          {/* 액션 버튼 그룹 - 반응형 그리드 레이아웃 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+            {/* 양식 다운로드 그룹 */}
+            <div className="bg-purple-50/50 dark:bg-purple-900/20 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-purple-800 dark:text-purple-200 mb-3">양식 다운로드</h3>
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
                 <Button
                   onClick={() => handleTemplateDownload('xlsx')}
                   variant="outline"
-                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400"
+                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400 dark:bg-purple-900/50 dark:border-purple-600 dark:text-purple-200 dark:hover:bg-purple-800/50 text-xs sm:text-sm w-full"
                   data-testid="button-download-xlsx"
                 >
-                  <FileSpreadsheet className="w-4 h-4 mr-2" />
-                  엑셀 양식
+                  <FileSpreadsheet className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden xs:inline">엑셀 양식</span>
+                  <span className="xs:hidden">엑셀</span>
                 </Button>
                 <Button
                   onClick={() => handleTemplateDownload('csv')}
                   variant="outline"
-                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400"
+                  className="bg-purple-50 border-purple-300 text-purple-800 hover:bg-purple-100 hover:border-purple-400 dark:bg-purple-900/50 dark:border-purple-600 dark:text-purple-200 dark:hover:bg-purple-800/50 text-xs sm:text-sm w-full"
                   data-testid="button-download-csv"
                 >
-                  <FileText className="w-4 h-4 mr-2" />
-                  CSV 양식
+                  <FileText className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden xs:inline">CSV 양식</span>
+                  <span className="xs:hidden">CSV</span>
                 </Button>
               </div>
+            </div>
 
-              <div className="flex space-x-2">
+            {/* 데이터 내보내기 그룹 */}
+            <div className="bg-green-50/50 dark:bg-green-900/20 p-4 rounded-lg">
+              <h3 className="text-sm font-medium text-green-800 dark:text-green-200 mb-3">데이터 내보내기</h3>
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
                 <Button
                   onClick={() => handleBulkExport('xlsx')}
                   variant="outline"
-                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400"
+                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400 dark:bg-green-900/50 dark:border-green-600 dark:text-green-200 dark:hover:bg-green-800/50 text-xs sm:text-sm w-full"
                   data-testid="button-export-xlsx"
                 >
-                  <Download className="w-4 h-4 mr-2" />
-                  엑셀 일괄 다운로드
+                  <Download className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">엑셀 다운로드</span>
+                  <span className="sm:hidden">엑셀</span>
                 </Button>
                 <Button
                   onClick={() => handleBulkExport('csv')}
                   variant="outline"
-                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400"
+                  className="bg-green-50 border-green-300 text-green-800 hover:bg-green-100 hover:border-green-400 dark:bg-green-900/50 dark:border-green-600 dark:text-green-200 dark:hover:bg-green-800/50 text-xs sm:text-sm w-full"
                   data-testid="button-export-csv"
                 >
-                  <Download className="w-4 h-4 mr-2" />
-                  CSV 일괄 다운로드
+                  <Download className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">CSV 다운로드</span>
+                  <span className="sm:hidden">CSV</span>
                 </Button>
               </div>
-              
-              <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" data-testid="button-bulk-upload">
-                    <Upload className="w-4 h-4 mr-2" />
-                    엑셀 일괄 업로드
-                  </Button>
-                </DialogTrigger>
+            </div>
+
+            {/* 관리 작업 그룹 */}
+            <div className="bg-blue-50/50 dark:bg-blue-900/20 p-4 rounded-lg sm:col-span-2 lg:col-span-1">
+              <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-3">관리 작업</h3>
+              <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-1 gap-2">
+                <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      data-testid="button-bulk-upload"
+                      className="bg-blue-50 border-blue-300 text-blue-800 hover:bg-blue-100 hover:border-blue-400 dark:bg-blue-900/50 dark:border-blue-600 dark:text-blue-200 dark:hover:bg-blue-800/50 text-xs sm:text-sm w-full"
+                    >
+                      <Upload className="w-4 h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">엑셀 일괄 업로드</span>
+                      <span className="sm:hidden">업로드</span>
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent className="max-w-2xl">
                   <DialogHeader>
                     <DialogTitle>강사 정보 일괄 업로드</DialogTitle>
@@ -1076,13 +1105,18 @@ export default function AdminPage() {
                 </DialogContent>
               </Dialog>
 
-              <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" data-testid="button-add-category">
-                    <Plus className="w-4 h-4 mr-2" />
-                    카테고리 추가
-                  </Button>
-                </DialogTrigger>
+                <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      data-testid="button-add-category"
+                      className="bg-blue-50 border-blue-300 text-blue-800 hover:bg-blue-100 hover:border-blue-400 dark:bg-blue-900/50 dark:border-blue-600 dark:text-blue-200 dark:hover:bg-blue-800/50 text-xs sm:text-sm w-full"
+                    >
+                      <Plus className="w-4 h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">카테고리 추가</span>
+                      <span className="sm:hidden">카테고리</span>
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent className="max-w-md">
                   <DialogHeader>
                     <DialogTitle>새 카테고리 추가</DialogTitle>
@@ -1181,14 +1215,18 @@ export default function AdminPage() {
                   </Form>
                 </DialogContent>
               </Dialog>
-              
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button onClick={() => setEditingInstructor(null)} data-testid="button-add-instructor" className="bg-primary hover:bg-primary/90">
-                    <Plus className="w-4 h-4 mr-2" />
-                    새 강사 추가
-                  </Button>
-                </DialogTrigger>
+                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      onClick={() => setEditingInstructor(null)} 
+                      data-testid="button-add-instructor" 
+                      className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm w-full xs:col-span-2 lg:col-span-1"
+                    >
+                      <Plus className="w-4 h-4 mr-1 sm:mr-2" />
+                      <span className="hidden sm:inline">새 강사 추가</span>
+                      <span className="sm:hidden">강사 추가</span>
+                    </Button>
+                  </DialogTrigger>
               <DialogContent className="max-w-7xl max-h-[95vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="text-xl">
