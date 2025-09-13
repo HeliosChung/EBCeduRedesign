@@ -6,6 +6,9 @@ import fs from "fs";
 import { storage } from "./storage";
 import { insertInquirySchema, insertInstructorSchema, insertCategorySchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+import * as XLSX from 'xlsx';
+import { parse } from 'csv-parse';
+import type { Readable } from 'stream';
 
 // 파일 업로드 설정
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -36,6 +39,110 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024 // 5MB 제한
   }
 });
+
+// 엑셀/CSV 파일 업로드 설정
+const bulkUpload = multer({
+  storage: multer.memoryStorage(), // 메모리에 저장하여 직접 파싱
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel', // .xls
+      'text/csv' // .csv
+    ];
+    if (allowedTypes.includes(file.mimetype) || file.originalname.endsWith('.csv')) {
+      cb(null, true);
+    } else {
+      cb(new Error('엑셀(.xlsx, .xls) 또는 CSV 파일만 업로드 가능합니다.'));
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB 제한
+  }
+});
+
+// 파일 파싱 함수들
+async function parseExcelFile(buffer: Buffer): Promise<any[]> {
+  const workbook = XLSX.read(buffer, { type: 'buffer' });
+  const sheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[sheetName];
+  return XLSX.utils.sheet_to_json(worksheet);
+}
+
+async function parseCsvFile(buffer: Buffer): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    const results: any[] = [];
+    const parser = parse(buffer.toString(), {
+      columns: true,
+      skip_empty_lines: true,
+      delimiter: ','
+    });
+
+    parser.on('readable', function() {
+      let record;
+      while (record = parser.read()) {
+        results.push(record);
+      }
+    });
+
+    parser.on('error', function(err) {
+      reject(err);
+    });
+
+    parser.on('end', function() {
+      resolve(results);
+    });
+  });
+}
+
+// 강사 데이터 검증 및 변환 함수
+function validateAndTransformInstructorData(rawData: any, lineNumber: number) {
+  const errors: string[] = [];
+  
+  // 필수 필드 검증
+  if (!rawData.name || typeof rawData.name !== 'string' || rawData.name.trim() === '') {
+    errors.push(`Line ${lineNumber}: 이름은 필수 항목입니다.`);
+  }
+  
+  if (!rawData.title || typeof rawData.title !== 'string' || rawData.title.trim() === '') {
+    errors.push(`Line ${lineNumber}: 직책은 필수 항목입니다.`);
+  }
+  
+  if (!rawData.category || typeof rawData.category !== 'string' || rawData.category.trim() === '') {
+    errors.push(`Line ${lineNumber}: 카테고리는 필수 항목입니다.`);
+  }
+
+  if (errors.length > 0) {
+    return { success: false, errors };
+  }
+
+  // 데이터 변환
+  const transformedData = {
+    name: rawData.name.trim(),
+    title: rawData.title.trim(),
+    category: rawData.category.trim(),
+    imageUrl: rawData.imageUrl || rawData.image_url || rawData['사진 링크'] || "/api/placeholder/150/150",
+    skills: parseArrayField(rawData.skills || rawData['기술 스택'] || rawData['주요 기술'] || ''),
+    experience: parseArrayField(rawData.experience || rawData['경력'] || rawData['근무 경험'] || ''),
+    education: parseArrayField(rawData.education || rawData['학력'] || rawData['최종 학력'] || ''),
+    teachingHistory: parseArrayField(rawData.teachingHistory || rawData.teaching_history || rawData['강의 이력'] || ''),
+    publications: parseArrayField(rawData.publications || rawData['저서'] || rawData['출간 도서'] || ''),
+    papers: parseArrayField(rawData.papers || rawData['논문'] || rawData['연구 논문'] || ''),
+    biography: rawData.biography || rawData['소개'] || rawData['자기소개'] || '',
+    specializations: parseArrayField(rawData.specializations || rawData['전문 분야'] || rawData['주요 강의 분야'] || '')
+  };
+
+  return { success: true, data: transformedData };
+}
+
+function parseArrayField(value: string): string[] {
+  if (!value || typeof value !== 'string') return [];
+  
+  // 여러 구분자로 분리 시도 (쉼표, 세미콜론, 줄바꿈)
+  return value
+    .split(/[,;\n\r]/)
+    .map(item => item.trim())
+    .filter(Boolean);
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all instructors
@@ -344,6 +451,176 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "카테고리가 삭제되었습니다." });
     } catch (error) {
       res.status(500).json({ message: "카테고리 삭제에 실패했습니다." });
+    }
+  });
+
+  // 강사 정보 일괄 업로드 API
+  app.post("/api/admin/instructors/bulk-upload", bulkUpload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ 
+          success: false,
+          message: "파일이 업로드되지 않았습니다.",
+          results: []
+        });
+      }
+
+      let rawData: any[] = [];
+
+      // 파일 형식에 따른 파싱
+      try {
+        if (req.file.mimetype.includes('spreadsheet') || req.file.originalname.endsWith('.xlsx') || req.file.originalname.endsWith('.xls')) {
+          rawData = await parseExcelFile(req.file.buffer);
+        } else if (req.file.mimetype.includes('csv') || req.file.originalname.endsWith('.csv')) {
+          rawData = await parseCsvFile(req.file.buffer);
+        } else {
+          throw new Error('지원하지 않는 파일 형식입니다.');
+        }
+      } catch (parseError) {
+        return res.status(400).json({
+          success: false,
+          message: "파일 파싱에 실패했습니다: " + (parseError as Error).message,
+          results: []
+        });
+      }
+
+      if (!rawData || rawData.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "파일에 유효한 데이터가 없습니다.",
+          results: []
+        });
+      }
+
+      // 결과 추적
+      const results = {
+        total: rawData.length,
+        success: 0,
+        failed: 0,
+        duplicates: 0,
+        details: [] as Array<{
+          line: number;
+          name: string;
+          status: 'success' | 'failed' | 'duplicate';
+          message: string;
+        }>
+      };
+
+      // 기존 강사 목록 조회 (중복 검사용)
+      const existingInstructors = await storage.getAllInstructors();
+      const existingNames = new Set(existingInstructors.map(i => i.name.toLowerCase().trim()));
+
+      // 카테고리 목록 조회 (유효성 검사용)
+      const categories = await storage.getAllCategories();
+      const validCategories = new Set(categories.map(c => c.name.toLowerCase().trim()));
+
+      // 각 행 처리
+      for (let i = 0; i < rawData.length; i++) {
+        const lineNumber = i + 2; // 헤더를 고려하여 +2
+        const row = rawData[i];
+
+        try {
+          // 데이터 검증 및 변환
+          const validation = validateAndTransformInstructorData(row, lineNumber);
+          
+          if (!validation.success) {
+            results.failed++;
+            results.details.push({
+              line: lineNumber,
+              name: row.name || '이름 없음',
+              status: 'failed',
+              message: validation.errors?.join(', ') || '검증 실패'
+            });
+            continue;
+          }
+
+          const instructorData = validation.data!;
+
+          // 중복 검사
+          if (existingNames.has(instructorData.name.toLowerCase().trim())) {
+            results.duplicates++;
+            results.details.push({
+              line: lineNumber,
+              name: instructorData.name,
+              status: 'duplicate',
+              message: '이미 존재하는 강사입니다.'
+            });
+            continue;
+          }
+
+          // 카테고리 유효성 검사
+          if (!validCategories.has(instructorData.category.toLowerCase().trim())) {
+            results.failed++;
+            results.details.push({
+              line: lineNumber,
+              name: instructorData.name,
+              status: 'failed',
+              message: `유효하지 않은 카테고리: ${instructorData.category}`
+            });
+            continue;
+          }
+
+          // Zod 스키마 검증
+          const schemaValidation = insertInstructorSchema.safeParse(instructorData);
+          if (!schemaValidation.success) {
+            const error = fromZodError(schemaValidation.error);
+            results.failed++;
+            results.details.push({
+              line: lineNumber,
+              name: instructorData.name,
+              status: 'failed',
+              message: error.message
+            });
+            continue;
+          }
+
+          // 데이터베이스 저장
+          await storage.createInstructor(schemaValidation.data);
+          
+          // 중복 검사용 세트에 추가
+          existingNames.add(instructorData.name.toLowerCase().trim());
+          
+          results.success++;
+          results.details.push({
+            line: lineNumber,
+            name: instructorData.name,
+            status: 'success',
+            message: '성공적으로 추가되었습니다.'
+          });
+
+        } catch (error) {
+          results.failed++;
+          results.details.push({
+            line: lineNumber,
+            name: row.name || '이름 없음',
+            status: 'failed',
+            message: '저장 중 오류가 발생했습니다: ' + (error as Error).message
+          });
+        }
+      }
+
+      // 응답 생성
+      const isSuccess = results.success > 0;
+      const statusCode = isSuccess ? 200 : 400;
+
+      res.status(statusCode).json({
+        success: isSuccess,
+        message: `총 ${results.total}개 중 ${results.success}개 성공, ${results.failed}개 실패, ${results.duplicates}개 중복`,
+        results
+      });
+
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "일괄 업로드 처리 중 오류가 발생했습니다: " + (error as Error).message,
+        results: {
+          total: 0,
+          success: 0,
+          failed: 0,
+          duplicates: 0,
+          details: []
+        }
+      });
     }
   });
 

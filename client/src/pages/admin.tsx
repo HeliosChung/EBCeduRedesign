@@ -123,6 +123,9 @@ export default function AdminPage() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadResults, setUploadResults] = useState<any>(null);
 
   const { data: instructors, isLoading } = useQuery<Instructor[]>({
     queryKey: ['/api/instructors'],
@@ -328,7 +331,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       await handleImageUpload(file);
@@ -399,6 +402,63 @@ export default function AdminPage() {
     categoryForm.reset();
   };
 
+  const bulkUploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await fetch('/api/admin/instructors/bulk-upload', {
+        method: 'POST',
+        body: formData
+      });
+
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.message || 'Upload failed');
+      }
+      
+      return result;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/instructors'] });
+      setUploadResults(data);
+      setUploadFile(null);
+      toast({ 
+        title: data.success ? "업로드 완료" : "업로드 중 일부 오류 발생",
+        description: data.message,
+        variant: data.success ? "default" : "destructive"
+      });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: "업로드 실패", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const handleBulkFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setUploadFile(file);
+      setUploadResults(null);
+    }
+  };
+
+  const handleBulkUpload = () => {
+    if (uploadFile) {
+      bulkUploadMutation.mutate(uploadFile);
+    }
+  };
+
+  const closeUploadDialog = () => {
+    setIsUploadDialogOpen(false);
+    setUploadFile(null);
+    setUploadResults(null);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -423,6 +483,149 @@ export default function AdminPage() {
               </div>
             </div>
             <div className="flex space-x-3">
+              <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" data-testid="button-bulk-upload">
+                    <Upload className="w-4 h-4 mr-2" />
+                    엑셀 일괄 업로드
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>강사 정보 일괄 업로드</DialogTitle>
+                    <p className="text-sm text-muted-foreground">
+                      Excel(.xlsx, .xls) 또는 CSV 파일로 여러 강사를 한번에 추가할 수 있습니다.
+                    </p>
+                  </DialogHeader>
+                  
+                  <div className="space-y-6">
+                    {/* 파일 업로드 영역 */}
+                    <div className="space-y-4">
+                      <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6">
+                        <div className="text-center">
+                          <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <div className="space-y-2">
+                            <label htmlFor="bulk-file" className="block">
+                              <Button type="button" variant="outline" className="cursor-pointer" data-testid="button-select-file">
+                                파일 선택
+                              </Button>
+                              <input
+                                id="bulk-file"
+                                type="file"
+                                accept=".xlsx,.xls,.csv"
+                                onChange={handleBulkFileSelect}
+                                className="hidden"
+                                data-testid="input-bulk-file"
+                              />
+                            </label>
+                            <p className="text-sm text-muted-foreground">
+                              또는 여기로 파일을 끌어다 놓으세요
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              지원 형식: .xlsx, .xls, .csv (최대 10MB)
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {uploadFile && (
+                        <div className="flex items-center space-x-2 p-3 bg-muted rounded-lg">
+                          <FileImage className="w-4 h-4" />
+                          <span className="text-sm font-medium">{uploadFile.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            ({(uploadFile.size / 1024 / 1024).toFixed(2)} MB)
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 필드 매핑 가이드 */}
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <h4 className="font-medium mb-2">Excel/CSV 파일 형식 가이드</h4>
+                      <div className="text-sm text-muted-foreground space-y-1">
+                        <p><strong>필수 컬럼:</strong> name(이름), title(직책), category(카테고리)</p>
+                        <p><strong>선택 컬럼:</strong> imageUrl(사진링크), skills(기술스택), experience(경력), education(학력), 
+                        teachingHistory(강의이력), publications(저서), papers(논문), biography(소개), specializations(전문분야)</p>
+                        <p><strong>참고:</strong> 배열 데이터는 쉼표(,) 또는 세미콜론(;)으로 구분하여 입력하세요.</p>
+                      </div>
+                    </div>
+
+                    {/* 업로드 결과 */}
+                    {uploadResults && (
+                      <div className="space-y-3">
+                        <h4 className="font-medium">업로드 결과</h4>
+                        <div className="grid grid-cols-4 gap-4 text-center">
+                          <div className="p-3 bg-muted rounded-lg">
+                            <div className="text-lg font-bold">{uploadResults.results.total}</div>
+                            <div className="text-xs text-muted-foreground">총 항목</div>
+                          </div>
+                          <div className="p-3 bg-green-50 text-green-700 rounded-lg">
+                            <div className="text-lg font-bold">{uploadResults.results.success}</div>
+                            <div className="text-xs">성공</div>
+                          </div>
+                          <div className="p-3 bg-red-50 text-red-700 rounded-lg">
+                            <div className="text-lg font-bold">{uploadResults.results.failed}</div>
+                            <div className="text-xs">실패</div>
+                          </div>
+                          <div className="p-3 bg-yellow-50 text-yellow-700 rounded-lg">
+                            <div className="text-lg font-bold">{uploadResults.results.duplicates}</div>
+                            <div className="text-xs">중복</div>
+                          </div>
+                        </div>
+                        
+                        {uploadResults.results.details && uploadResults.results.details.length > 0 && (
+                          <div className="max-h-40 overflow-y-auto border rounded-lg">
+                            <table className="w-full text-sm">
+                              <thead className="bg-muted">
+                                <tr>
+                                  <th className="text-left p-2">행</th>
+                                  <th className="text-left p-2">이름</th>
+                                  <th className="text-left p-2">상태</th>
+                                  <th className="text-left p-2">메시지</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {uploadResults.results.details.map((detail: any, index: number) => (
+                                  <tr key={index} className="border-t">
+                                    <td className="p-2">{detail.line}</td>
+                                    <td className="p-2">{detail.name}</td>
+                                    <td className="p-2">
+                                      <Badge 
+                                        variant={detail.status === 'success' ? 'default' : 
+                                                detail.status === 'duplicate' ? 'secondary' : 'destructive'}
+                                      >
+                                        {detail.status === 'success' ? '성공' : 
+                                         detail.status === 'duplicate' ? '중복' : '실패'}
+                                      </Badge>
+                                    </td>
+                                    <td className="p-2 text-xs text-muted-foreground">{detail.message}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button type="button" variant="outline" onClick={closeUploadDialog} data-testid="button-upload-cancel">
+                        {uploadResults ? '닫기' : '취소'}
+                      </Button>
+                      {!uploadResults && (
+                        <Button 
+                          onClick={handleBulkUpload}
+                          disabled={!uploadFile || bulkUploadMutation.isPending}
+                          data-testid="button-upload-submit"
+                        >
+                          {bulkUploadMutation.isPending ? '업로드 중...' : '업로드 시작'}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
               <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" data-testid="button-add-category">
@@ -673,7 +876,7 @@ export default function AdminPage() {
                                         <input
                                           type="file"
                                           accept="image/*"
-                                          onChange={handleFileSelect}
+                                          onChange={handleImageFileSelect}
                                           className="hidden"
                                           id="image-upload"
                                           data-testid="input-image-upload"
