@@ -71,5 +71,6 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    log("🚀 EBC Edu Platform started with RBAC system");
   });
 })();

@@ -2,6 +2,7 @@ import { type User, type InsertUser, type Instructor, type InsertInstructor, typ
 import { randomUUID } from "crypto";
 import session from "express-session";
 import createMemoryStore from "memorystore";
+import { scryptSync, randomBytes } from "crypto";
 
 export interface IStorage {
   sessionStore: session.Store;
@@ -165,6 +166,7 @@ export class MemStorage implements IStorage {
     this.seedTestimonials();
     this.seedNotices();
     this.seedRBAC(); // RBAC 데이터 초기화
+    this.seedAdmin(); // 관리자 계정 자동 생성
   }
 
   private seedCategories() {
@@ -1117,6 +1119,62 @@ export class MemStorage implements IStorage {
     };
     this.uploadBatches.set(id, uploadBatch);
     return uploadBatch;
+  }
+
+  // 관리자 계정 자동 생성 (동기적 - auth.ts 호환)
+  private seedAdmin() {
+    try {
+      // admin 계정이 이미 있는지 확인
+      const existingAdminId = Array.from(this.users.values()).find(u => u.username === "admin")?.id;
+      if (existingAdminId) {
+        console.log("🔐 Admin account already exists, skipping creation");
+        return;
+      }
+      
+      // admin 계정 생성 (auth.ts와 호환되는 scrypt 해시)
+      const adminPassword = process.env.ADMIN_PASSWORD || "admin123!";
+      
+      // 🔐 보안: production에서는 ADMIN_PASSWORD 필수
+      if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
+        throw new Error('ADMIN_PASSWORD environment variable is required in production');
+      }
+      
+      // auth.ts와 동일한 해시 방식: salt 생성 → scrypt → hash.salt 포맷
+      const salt = randomBytes(16).toString("hex");
+      const hashBuffer = scryptSync(adminPassword, salt, 64);
+      const hashedPassword = `${hashBuffer.toString("hex")}.${salt}`;
+      
+      const adminId = randomUUID();
+      const adminUser: User = {
+        id: adminId,
+        username: "admin",
+        password: hashedPassword
+      };
+      
+      this.users.set(adminId, adminUser);
+      console.log("🔐 Admin account created successfully");
+      
+      // super_admin 역할 할당
+      const superAdminRole = Array.from(this.roles.values()).find(r => r.name === "super_admin");
+      if (superAdminRole) {
+        const userRoleId = randomUUID();
+        const userRole: UserRole = {
+          id: userRoleId,
+          userId: adminId,
+          roleId: superAdminRole.id,
+          assignedBy: adminId,
+          assignedAt: new Date().toISOString()
+        };
+        this.userRoles.set(userRoleId, userRole);
+        console.log("🔑 Super admin role assigned to admin user");
+      }
+      
+      console.log("✅ Admin setup completed!");
+      console.log("🔐 Admin login credentials configured (check ADMIN_PASSWORD env var)");
+      
+    } catch (error) {
+      console.error("❌ Failed to create admin account:", error);
+    }
   }
 
   // RBAC 시스템 초기 데이터 설정

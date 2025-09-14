@@ -144,7 +144,7 @@ export function requireOwnership(resourceType: "instructor" | "instructor_reques
 }
 
 // 관리자 권한 확인 미들웨어
-export const requireAdmin = requireRole("admin");
+export const requireAdmin = requireAnyRole(["admin", "super_admin"]);
 
 // 강사 권한 확인 미들웨어
 export const requireInstructor = requireRole("instructor");
