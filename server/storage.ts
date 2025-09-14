@@ -230,7 +230,7 @@ export class MemStorage implements IStorage {
         name: "이수진",
         title: "AI/ML 엔지니어",
         category: "IT",
-        imageUrl: "https://pixabay.com/get/g95f3ae1a5fe2b99742f8651e4e0254c5344d3e3878901d67fa529c17f97148e82b74899b002bbfc71d79b30432000f5f93d939d9380e095e3533ae9d59359e3a_1280.jpg",
+        imageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b830?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=400",
         experience: ["전 카카오 AI 연구원", "Python, TensorFlow 전문", "AI 논문 20편 발표"],
         skills: ["Python", "AI/ML"],
         education: ["스탠포드 대학교 컴퓨터과학과 박사", "연세대학교 수학과 학사"],
