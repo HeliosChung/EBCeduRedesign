@@ -76,13 +76,15 @@ interface TestimonialsSectionProps {
   description?: string;
   showOnlyFeatured?: boolean;
   className?: string;
+  id?: string;
 }
 
 export default function TestimonialsSection({ 
   title = "수강생 후기", 
   description = "실제 수강생들의 생생한 후기를 확인해보세요",
   showOnlyFeatured = true,
-  className = ""
+  className = "",
+  id
 }: TestimonialsSectionProps) {
   const endpoint = showOnlyFeatured ? "/api/testimonials/featured" : "/api/testimonials";
   
@@ -107,7 +109,7 @@ export default function TestimonialsSection({
   }
 
   return (
-    <section className={`py-16 bg-muted/30 ${className}`} data-testid="section-testimonials">
+    <section className={`py-16 bg-muted/30 ${className}`} data-testid="section-testimonials" id={id}>
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-12">
@@ -150,6 +152,7 @@ export function FeaturedTestimonials() {
       title="수강생들의 성공 스토리"
       description="실무 중심의 교육으로 꿈을 이룬 수강생들의 생생한 후기를 확인해보세요"
       showOnlyFeatured={true}
+      id="testimonials"
     />
   );
 }
