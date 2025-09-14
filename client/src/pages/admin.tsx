@@ -1102,17 +1102,36 @@ export function AdminPage() {
                       )}
                     />
 
-                    <div>
-                      <FormLabel className="text-sm font-medium">프로필 이미지</FormLabel>
-                      <ProfileImageUpload
-                        currentImageUrl={form.getValues("imageUrl")}
-                        instructorId={editingInstructor?.id || "admin-temp-id"}
-                        onImageUpdate={(newImageUrl) => {
-                          form.setValue("imageUrl", newImageUrl);
-                        }}
-                        className="mt-2"
+                    {editingInstructor ? (
+                      <div>
+                        <FormLabel className="text-sm font-medium">프로필 이미지</FormLabel>
+                        <ProfileImageUpload
+                          currentImageUrl={form.getValues("imageUrl")}
+                          instructorId={editingInstructor.id}
+                          onImageUpdate={(newImageUrl) => {
+                            form.setValue("imageUrl", newImageUrl);
+                          }}
+                          className="mt-2"
+                        />
+                      </div>
+                    ) : (
+                      <FormField
+                        control={form.control}
+                        name="imageUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>프로필 이미지 URL</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="이미지 URL을 입력하세요" data-testid="input-instructor-image-url" />
+                            </FormControl>
+                            <FormMessage />
+                            <p className="text-xs text-muted-foreground mt-1">
+                              파일 업로드 기능은 강사 생성 후 편집 모드에서 사용 가능합니다.
+                            </p>
+                          </FormItem>
+                        )}
                       />
-                    </div>
+                    )}
                   </div>
 
                   {/* Professional Information */}
