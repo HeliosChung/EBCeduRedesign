@@ -197,6 +197,7 @@ export function AdminPage() {
   // Mutations
   const createMutation = useMutation({
     mutationFn: async (formData: AdminInstructorForm) => {
+      console.log('강사 생성 API 호출 시작:', formData);
       const instructorData = {
         name: formData.name,
         title: formData.title,
@@ -212,25 +213,34 @@ export function AdminPage() {
         specializations: formData.specializations ? formData.specializations.split(',').map(s => s.trim()).filter(Boolean) : []
       };
 
+      console.log('API 요청 데이터:', instructorData);
+
       const response = await fetch('/api/admin/instructors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(instructorData),
       });
 
+      console.log('API 응답:', response.status, response.statusText);
+
       if (!response.ok) {
         const error = await response.text();
+        console.error('API 오류:', error);
         throw new Error(error || 'Failed to create instructor');
       }
 
-      return response.json();
+      const result = await response.json();
+      console.log('API 성공:', result);
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('강사 생성 성공, 캐시 무효화 중...');
       queryClient.invalidateQueries({ queryKey: ['/api/admin/instructors'] });
       toast({ title: "강사가 성공적으로 추가되었습니다." });
       closeDialog();
     },
     onError: (error: any) => {
+      console.error('강사 생성 실패:', error);
       toast({ title: "강사 추가에 실패했습니다.", description: error.message, variant: "destructive" });
     },
   });
@@ -541,6 +551,7 @@ export function AdminPage() {
   };
 
   const onSubmit = (formData: AdminInstructorForm) => {
+    console.log('강사 폼 제출:', formData, '편집 중:', !!editingInstructor);
     if (editingInstructor) {
       updateMutation.mutate({ id: editingInstructor.id, formData });
     } else {
@@ -1283,6 +1294,12 @@ export function AdminPage() {
                     type="submit" 
                     disabled={createMutation.isPending || updateMutation.isPending}
                     data-testid="button-submit-instructor"
+                    onClick={(e) => {
+                      console.log('Submit 버튼 클릭됨');
+                      // form.handleSubmit이 호출되도록 하기 위해 명시적으로 트리거
+                      e.preventDefault();
+                      form.handleSubmit(onSubmit)(e);
+                    }}
                   >
                     {createMutation.isPending || updateMutation.isPending ? (
                       "저장 중..."

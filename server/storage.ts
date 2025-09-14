@@ -1,7 +1,10 @@
 import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch, type Role, type InsertRole, type Permission, type InsertPermission, type RolePermission, type InsertRolePermission, type UserRole, type InsertUserRole } from "@shared/schema";
 import { randomUUID } from "crypto";
+import session from "express-session";
+import createMemoryStore from "memorystore";
 
 export interface IStorage {
+  sessionStore: session.Store;
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
@@ -94,7 +97,10 @@ interface TransactionState {
   createdAt: Date;
 }
 
+const MemoryStore = createMemoryStore(session);
+
 export class MemStorage implements IStorage {
+  public sessionStore: session.SessionStore;
   private users: Map<string, User>;
   private instructors: Map<string, Instructor>;
   private inquiries: Map<string, Inquiry>;
@@ -112,6 +118,9 @@ export class MemStorage implements IStorage {
   private userRoles: Map<string, UserRole>;
 
   constructor() {
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000, // 24 hours
+    });
     this.users = new Map();
     this.instructors = new Map();
     this.inquiries = new Map();

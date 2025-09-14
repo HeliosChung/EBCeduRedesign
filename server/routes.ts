@@ -9,6 +9,7 @@ import { fromZodError } from "zod-validation-error";
 import * as XLSX from 'xlsx';
 import { parse } from 'csv-parse';
 import type { Readable } from 'stream';
+import { setupAuth } from "./auth";
 
 // 파일 업로드 설정
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -145,6 +146,10 @@ function parseArrayField(value: string): string[] {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication routes - /api/register, /api/login, /api/logout, /api/user
+  // Blueprint reference: javascript_auth_all_persistance
+  setupAuth(app);
+
   // Get all instructors
   app.get("/api/instructors", async (req, res) => {
     try {
