@@ -99,9 +99,28 @@ export function setupAuth(app: Express) {
         password: await hashPassword(password),
       });
 
-      req.login(user, (err) => {
+      req.login(user, async (err) => {
         if (err) return next(err);
-        res.status(201).json({ id: user.id, username: user.username }); // 비밀번호 제외하고 반환
+        
+        try {
+          // 사용자 역할 정보 조회
+          const userRoles = await storage.getUserRoles(user.id);
+          const primaryRole = userRoles.length > 0 ? userRoles[0].name : 'user';
+          
+          res.status(201).json({ 
+            id: user.id, 
+            username: user.username,
+            role: primaryRole
+          }); // 비밀번호 제외, 역할 포함하여 반환
+        } catch (error) {
+          console.error('Get user roles error on registration:', error);
+          // 역할 조회 실패 시에도 기본 사용자 정보는 반환
+          res.status(201).json({ 
+            id: user.id, 
+            username: user.username,
+            role: 'user'
+          });
+        }
       });
     } catch (error) {
       console.error('Registration error:', error);
@@ -123,9 +142,28 @@ export function setupAuth(app: Express) {
         return res.status(401).json({ message: "사용자명 또는 비밀번호가 올바르지 않습니다." });
       }
 
-      req.login(user, (err) => {
+      req.login(user, async (err) => {
         if (err) return next(err);
-        res.status(200).json({ id: user.id, username: user.username }); // 비밀번호 제외하고 반환
+        
+        try {
+          // 사용자 역할 정보 조회
+          const userRoles = await storage.getUserRoles(user.id);
+          const primaryRole = userRoles.length > 0 ? userRoles[0].name : 'user';
+          
+          res.status(200).json({ 
+            id: user.id, 
+            username: user.username,
+            role: primaryRole
+          }); // 비밀번호 제외, 역할 포함하여 반환
+        } catch (error) {
+          console.error('Get user roles error on login:', error);
+          // 역할 조회 실패 시에도 기본 사용자 정보는 반환
+          res.status(200).json({ 
+            id: user.id, 
+            username: user.username,
+            role: 'user'
+          });
+        }
       });
     })(req, res, next);
   });
@@ -137,9 +175,28 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.get("/api/user", (req, res) => {
+  app.get("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as SelectUser;
-    res.json({ id: user.id, username: user.username }); // 비밀번호 제외하고 반환
+    
+    try {
+      // 사용자 역할 정보 조회
+      const userRoles = await storage.getUserRoles(user.id);
+      const primaryRole = userRoles.length > 0 ? userRoles[0].name : 'user';
+      
+      res.json({ 
+        id: user.id, 
+        username: user.username,
+        role: primaryRole
+      }); // 비밀번호 제외, 역할 포함하여 반환
+    } catch (error) {
+      console.error('Get user roles error:', error);
+      // 역할 조회 실패 시에도 기본 사용자 정보는 반환
+      res.json({ 
+        id: user.id, 
+        username: user.username,
+        role: 'user'
+      });
+    }
   });
 }

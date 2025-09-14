@@ -15,11 +15,13 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { navigationConfig } from "./nav.config";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const { user } = useAuth();
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
@@ -132,11 +134,43 @@ export default function Header() {
           
           {/* CTA Button */}
           <div className="hidden lg:flex items-center space-x-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/admin" data-testid="button-admin">
-                관리자
-              </Link>
-            </Button>
+            {user ? (
+              <>
+                {/* Show admin link for admin users */}
+                {(user.role === 'admin' || user.role === 'super_admin') && (
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/admin" data-testid="button-admin">
+                      관리자
+                    </Link>
+                  </Button>
+                )}
+                
+                {/* Show instructor profile link for instructor users */}
+                {user.role === 'instructor' && (
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/instructor-profile" data-testid="button-instructor-profile">
+                      강사 프로필
+                    </Link>
+                  </Button>
+                )}
+                
+                {/* Show login/logout based on auth status */}
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/auth" data-testid="button-account">
+                    내 계정
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/auth" data-testid="button-login">
+                    로그인
+                  </Link>
+                </Button>
+              </>
+            )}
+            
             <Button asChild className="font-semibold">
               <Link to="/programs" data-testid="button-enroll">
                 수강신청

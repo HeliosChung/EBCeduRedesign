@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteHistoryProvider } from "@/hooks/use-route-history";
 import { AuthProvider } from "@/hooks/use-auth";
-import { ProtectedRoute } from "@/lib/protected-route";
+import { ProtectedRoute, InstructorProtectedRoute } from "@/lib/protected-route";
 import Home from "@/pages/home";
 import InstructorDetail from "@/pages/instructor-detail";
 import InstructorsCategory from "@/pages/instructors-category";
@@ -18,6 +18,7 @@ import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import FAQ from "@/pages/faq";
 import AuthPage from "@/pages/auth-page";
+import InstructorProfile from "@/pages/instructor-profile";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/notices" component={Notices} />
       <Route path="/inquiry" component={Inquiry} />
       <ProtectedRoute path="/admin" component={Admin} />
+      <InstructorProtectedRoute path="/instructor-profile" component={InstructorProfile} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       <Route path="/faq" component={FAQ} />

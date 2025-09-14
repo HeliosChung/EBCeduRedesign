@@ -248,6 +248,13 @@ export const insertInstructorProfileRequestSchema = createInsertSchema(instructo
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// API로부터 반환되는 확장된 사용자 정보 (역할 포함)
+export interface UserWithRole {
+  id: string;
+  username: string;
+  role: string;
+}
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
 export type Instructor = typeof instructors.$inferSelect;
 export type InsertInquiry = z.infer<typeof insertInquirySchema>;

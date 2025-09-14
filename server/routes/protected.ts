@@ -19,7 +19,7 @@ const router = Router();
  * GET /api/me/instructors
  * 현재 사용자의 모든 강사 프로필 조회
  */
-router.get("/me/instructors", requireAuth, async (req, res) => {
+router.get("/me/instructors", requireAuth, requireInstructor, async (req, res) => {
   try {
     const userInstructors = await storage.getUserInstructors(req.user!.id);
     res.json(userInstructors);
@@ -36,7 +36,7 @@ router.get("/me/instructors", requireAuth, async (req, res) => {
  * GET /api/me/instructors/:category
  * 현재 사용자의 특정 카테고리 강사 프로필 조회
  */
-router.get("/me/instructors/:category", requireAuth, async (req, res) => {
+router.get("/me/instructors/:category", requireAuth, requireInstructor, async (req, res) => {
   try {
     const instructor = await storage.getUserInstructorInCategory(
       req.user!.id, 
@@ -66,6 +66,7 @@ router.get("/me/instructors/:category", requireAuth, async (req, res) => {
  */
 router.post("/me/instructors", 
   requireAuth,
+  requireInstructor, // 🔒 SECURITY: Instructor role required
   enforceUserIdFromSession, // 🔒 SECURITY: userId를 세션에서 강제 설정
   async (req, res) => {
     try {
@@ -110,6 +111,7 @@ router.post("/me/instructors",
  */
 router.put("/me/instructors/:id",
   requireAuth,
+  requireInstructor, // 🔒 SECURITY: Instructor role required
   requireOwnership("instructor"), // 🔒 SECURITY: 소유권 확인
   async (req, res) => {
     try {
@@ -147,7 +149,7 @@ router.put("/me/instructors/:id",
  * GET /api/me/instructor-requests
  * 현재 사용자의 강사 프로필 변경 요청들 조회
  */
-router.get("/me/instructor-requests", requireAuth, async (req, res) => {
+router.get("/me/instructor-requests", requireAuth, requireInstructor, async (req, res) => {
   try {
     const requests = await storage.getInstructorProfileRequestsByUser(req.user!.id);
     res.json(requests);
@@ -166,6 +168,7 @@ router.get("/me/instructor-requests", requireAuth, async (req, res) => {
  */
 router.post("/me/instructor-requests",
   requireAuth,
+  requireInstructor, // 🔒 SECURITY: Instructor role required
   enforceUserIdFromSession, // 🔒 SECURITY: requestedBy를 세션에서 강제 설정
   async (req, res) => {
     try {
