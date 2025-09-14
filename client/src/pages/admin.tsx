@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
+import ProfileImageUpload from "@/components/ProfileImageUpload";
 import type { Instructor, Category, Role, InsertInstructor, InsertCategory, InsertRole } from "@shared/schema";
 
 // Form schemas
@@ -23,7 +24,7 @@ const instructorFormSchema = z.object({
   name: z.string().min(1, "이름을 입력해주세요"),
   title: z.string().min(1, "직책을 입력해주세요"),
   category: z.string().min(1, "카테고리를 선택해주세요"),
-  imageUrl: z.string().min(1, "이미지 URL을 입력해주세요"),
+  imageUrl: z.string().optional(),
   biography: z.string().optional(),
   experience: z.string().optional(),
   skills: z.string().optional(),
@@ -1101,19 +1102,17 @@ export function AdminPage() {
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="imageUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>프로필 이미지 URL</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="이미지 URL을 입력하세요" data-testid="input-instructor-image-url" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div>
+                      <FormLabel className="text-sm font-medium">프로필 이미지</FormLabel>
+                      <ProfileImageUpload
+                        currentImageUrl={form.getValues("imageUrl")}
+                        instructorId={editingInstructor?.id || "admin-temp-id"}
+                        onImageUpdate={(newImageUrl) => {
+                          form.setValue("imageUrl", newImageUrl);
+                        }}
+                        className="mt-2"
+                      />
+                    </div>
                   </div>
 
                   {/* Professional Information */}
