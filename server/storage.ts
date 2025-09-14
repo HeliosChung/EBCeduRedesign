@@ -14,6 +14,11 @@ export interface IStorage {
   createInstructor(instructor: InsertInstructor): Promise<Instructor>;
   updateInstructor(id: string, instructor: Partial<InsertInstructor>): Promise<Instructor | null>;
   deleteInstructor(id: string): Promise<boolean>;
+  
+  // 🔗 User-Instructor relationship methods
+  getUserInstructors(userId: string): Promise<Instructor[]>;
+  getInstructorsByUser(userId: string, category?: string): Promise<Instructor[]>;
+  getUserInstructorInCategory(userId: string, category: string): Promise<Instructor | undefined>;
   createInquiry(inquiry: InsertInquiry): Promise<Inquiry>;
   getAllInquiries(): Promise<Inquiry[]>;
   getInquiryById(id: string): Promise<Inquiry | undefined>;
@@ -1484,6 +1489,28 @@ export class MemStorage implements IStorage {
 
   async deleteInstructorProfileRequest(id: string): Promise<boolean> {
     return this.instructorProfileRequests.delete(id);
+  }
+
+  // 🔗 User-Instructor Relationship Methods
+  async getUserInstructors(userId: string): Promise<Instructor[]> {
+    return Array.from(this.instructors.values())
+      .filter(instructor => instructor.userId === userId);
+  }
+
+  async getInstructorsByUser(userId: string, category?: string): Promise<Instructor[]> {
+    let userInstructors = Array.from(this.instructors.values())
+      .filter(instructor => instructor.userId === userId);
+    
+    if (category) {
+      userInstructors = userInstructors.filter(instructor => instructor.category === category);
+    }
+    
+    return userInstructors;
+  }
+
+  async getUserInstructorInCategory(userId: string, category: string): Promise<Instructor | undefined> {
+    return Array.from(this.instructors.values())
+      .find(instructor => instructor.userId === userId && instructor.category === category);
   }
 }
 

@@ -22,6 +22,7 @@ export const categories = pgTable("categories", {
 
 export const instructors = pgTable("instructors", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id), // 🔗 강사-사용자 연결 (nullable for existing data compatibility)
   name: text("name").notNull(),
   title: text("title").notNull(),
   category: text("category").notNull(), // Reference to categories.name
@@ -161,6 +162,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export const insertInstructorSchema = createInsertSchema(instructors).omit({
   id: true,
 }).extend({
+  userId: z.string().optional(), // 🔗 사용자 연결 (선택사항 - 기존 데이터 호환성)
   experience: z.array(z.string()).default([]),
   skills: z.array(z.string()).default([]),
   education: z.array(z.string()).default([]),
