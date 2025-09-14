@@ -17,7 +17,7 @@ export const categories = pgTable("categories", {
   icon: text("icon"), // Icon name for UI
   color: text("color"), // Color class for UI
   isActive: text("is_active", { enum: ["true", "false"] }).notNull().default("true"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const instructors = pgTable("instructors", {
@@ -47,7 +47,7 @@ export const inquiries = pgTable("inquiries", {
   instructorId: varchar("instructor_id").references(() => instructors.id),
   inquiryType: text("inquiry_type", { enum: ["general", "consultation", "reservation"] }).notNull(),
   status: text("status", { enum: ["pending", "responded", "closed"] }).notNull().default("pending"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const programs = pgTable("programs", {
@@ -76,7 +76,7 @@ export const testimonials = pgTable("testimonials", {
   programId: varchar("program_id").references(() => programs.id),
   instructorId: varchar("instructor_id").references(() => instructors.id),
   isFeatured: text("is_featured", { enum: ["true", "false"] }).notNull().default("false"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const notices = pgTable("notices", {
@@ -86,13 +86,13 @@ export const notices = pgTable("notices", {
   category: text("category", { enum: ["general", "course", "event", "system"] }).notNull(),
   isImportant: text("is_important", { enum: ["true", "false"] }).notNull().default("false"),
   isPublished: text("is_published", { enum: ["true", "false"] }).notNull().default("true"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
+  updatedAt: text("updated_at").notNull().default(sql`(now())`),
 });
 
 export const uploadBatches = pgTable("upload_batches", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
   fileName: text("file_name").notNull(),
   admin: text("admin"), // optional admin identifier
   status: text("status", { enum: ["pending", "committed", "rolled_back"] }).notNull().default("pending"),
@@ -110,7 +110,7 @@ export const roles = pgTable("roles", {
   displayName: text("display_name").notNull(),
   description: text("description"),
   isActive: text("is_active", { enum: ["true", "false"] }).notNull().default("true"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const permissions = pgTable("permissions", {
@@ -120,14 +120,14 @@ export const permissions = pgTable("permissions", {
   description: text("description"),
   category: text("category").notNull(), // 권한 카테고리 (예: 'instructor', 'upload', 'statistics', 'admin')
   isActive: text("is_active", { enum: ["true", "false"] }).notNull().default("true"),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const rolePermissions = pgTable("role_permissions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   roleId: varchar("role_id").notNull().references(() => roles.id, { onDelete: "cascade" }),
   permissionId: varchar("permission_id").notNull().references(() => permissions.id, { onDelete: "cascade" }),
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
 });
 
 export const userRoles = pgTable("user_roles", {
@@ -135,7 +135,7 @@ export const userRoles = pgTable("user_roles", {
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   roleId: varchar("role_id").notNull().references(() => roles.id, { onDelete: "cascade" }),
   assignedBy: varchar("assigned_by").references(() => users.id),
-  assignedAt: text("assigned_at").notNull().default(sql`(datetime('now'))`),
+  assignedAt: text("assigned_at").notNull().default(sql`(now())`),
 });
 
 // 강사 프로필 변경 요청 테이블
@@ -150,8 +150,8 @@ export const instructorProfileRequests = pgTable("instructor_profile_requests", 
   rejectionReason: text("rejection_reason"), // Optional reason for rejection
   reviewedBy: varchar("reviewed_by").references(() => users.id), // Admin who reviewed
   reviewedAt: text("reviewed_at"), // Review timestamp
-  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
-  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(sql`(now())`),
+  updatedAt: text("updated_at").notNull().default(sql`(now())`),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
