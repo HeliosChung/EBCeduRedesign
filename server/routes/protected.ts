@@ -10,6 +10,69 @@ import {
 } from "../middleware/rbac";
 import { insertInstructorSchema, insertInstructorProfileRequestSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
+import { ObjectStorageService, ObjectNotFoundError } from "../objectStorage";
+import { ObjectPermission } from "../objectAcl";
+
+// 🔒 외부 이미지 URL 보안 검증 함수
+function validateExternalImageUrl(url: string): { isValid: boolean; error?: string } {
+  try {
+    const parsedUrl = new URL(url);
+    
+    // HTTPS 프로토콜만 허용
+    if (parsedUrl.protocol !== 'https:') {
+      return { isValid: false, error: "HTTPS 프로토콜만 허용됩니다." };
+    }
+    
+    // 허용된 도메인 패턴 확인 (선택적)
+    const allowedDomains = [
+      'imgur.com', 'i.imgur.com',
+      'cloudinary.com', 'res.cloudinary.com',
+      'amazonaws.com', 's3.amazonaws.com',
+      'googleusercontent.com',
+      'unsplash.com', 'images.unsplash.com'
+    ];
+    
+    const hostname = parsedUrl.hostname.toLowerCase();
+    const isAllowedDomain = allowedDomains.some(domain => 
+      hostname === domain || hostname.endsWith('.' + domain)
+    );
+    
+    if (!isAllowedDomain) {
+      console.warn(`External URL from unverified domain: ${hostname}`);
+    }
+    
+    return { isValid: true };
+  } catch (error) {
+    return { isValid: false, error: "유효하지 않은 URL 형식입니다." };
+  }
+}
+
+// 📄 업로드된 파일 서버측 검증 함수
+async function validateUploadedFile(objectPath: string, objectStorageService: ObjectStorageService): Promise<void> {
+  try {
+    // Object Storage에서 파일 정보 조회
+    const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+    const [metadata] = await objectFile.getMetadata();
+    
+    // 파일 크기 검증 (5MB 제한)
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (metadata.size && parseInt(metadata.size) > maxSize) {
+      throw new Error("파일 검증 실패: 파일 크기가 5MB를 초과합니다.");
+    }
+    
+    // 파일 타입 검증
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (metadata.contentType && !allowedTypes.includes(metadata.contentType)) {
+      throw new Error("파일 검증 실패: 지원되지 않는 파일 형식입니다.");
+    }
+    
+  } catch (error: any) {
+    if (error instanceof ObjectNotFoundError) {
+      throw new Error("파일 검증 실패: 업로드된 파일을 찾을 수 없습니다.");
+    }
+    throw error;
+  }
+}
 
 const router = Router();
 
@@ -291,5 +354,154 @@ router.put("/admin/instructor-requests/:id/reject",
     }
   }
 );
+
+// 🖼️ 강사 프로필 이미지 업로드 관련 API
+
+/**
+ * POST /api/me/profile-image/upload-url
+ * 강사 프로필 이미지 업로드를 위한 Presigned URL 생성
+ */
+router.post("/me/profile-image/upload-url", requireAuth, requireInstructor, async (req, res) => {
+  try {
+    const objectStorageService = new ObjectStorageService();
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    
+    res.json({ uploadURL });
+  } catch (error) {
+    console.error("Profile image upload URL generation error:", error);
+    res.status(500).json({ 
+      message: "업로드 URL 생성 중 오류가 발생했습니다.",
+      code: "UPLOAD_URL_ERROR" 
+    });
+  }
+});
+
+/**
+ * PUT /api/me/profile-image
+ * 업로드된 프로필 이미지 경로 저장 및 ACL 설정
+ */
+router.put("/me/profile-image", requireAuth, requireInstructor, async (req, res) => {
+  try {
+    const { imageUrl, instructorId, isExternalUrl = false } = req.body;
+    
+    if (!imageUrl || !instructorId) {
+      return res.status(400).json({ 
+        message: "이미지 URL과 강사 ID가 필요합니다.",
+        code: "MISSING_PARAMETERS" 
+      });
+    }
+
+    // 🔒 외부 URL 보안 검증
+    if (isExternalUrl) {
+      const urlValidationResult = validateExternalImageUrl(imageUrl);
+      if (!urlValidationResult.isValid) {
+        return res.status(400).json({ 
+          message: urlValidationResult.error,
+          code: "INVALID_EXTERNAL_URL" 
+        });
+      }
+    }
+
+    // 강사 프로필 소유권 확인
+    const instructor = await storage.getInstructor(instructorId);
+    if (!instructor || instructor.userId !== req.user!.id) {
+      return res.status(403).json({ 
+        message: "해당 강사 프로필에 대한 권한이 없습니다.",
+        code: "FORBIDDEN" 
+      });
+    }
+
+    const objectStorageService = new ObjectStorageService();
+    let objectPath: string;
+    
+    if (isExternalUrl) {
+      // 외부 URL의 경우 ACL 정책 없이 직접 저장
+      objectPath = imageUrl;
+    } else {
+      // 업로드된 파일의 경우 ACL 정책 설정 (공개 읽기 권한)
+      objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        imageUrl,
+        {
+          owner: req.user!.id,
+          visibility: "public" // 프로필 이미지는 공개
+        }
+      );
+
+      // 🔒 서버측 파일 검증 (업로드된 파일만)
+      await validateUploadedFile(objectPath, objectStorageService);
+    }
+
+    // 강사 프로필 이미지 URL 업데이트
+    await storage.updateInstructor(instructorId, { imageUrl: objectPath });
+
+    res.json({ 
+      objectPath,
+      message: "프로필 이미지가 성공적으로 업로드되었습니다." 
+    });
+    
+  } catch (error: any) {
+    console.error("Profile image update error:", error);
+    
+    // 환경변수 누락 오류 처리
+    if (error.message?.includes('not set')) {
+      return res.status(500).json({ 
+        message: "Object Storage 설정이 필요합니다. 관리자에게 문의하세요.",
+        code: "STORAGE_CONFIG_ERROR" 
+      });
+    }
+    
+    // 파일 검증 오류 처리
+    if (error.message?.includes('파일 검증')) {
+      return res.status(400).json({ 
+        message: error.message,
+        code: "FILE_VALIDATION_ERROR" 
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "프로필 이미지 업데이트 중 오류가 발생했습니다.",
+      code: "UPDATE_ERROR" 
+    });
+  }
+});
+
+/**
+ * GET /objects/*
+ * 업로드된 프로필 이미지 제공 (공개 접근)
+ */
+router.get("/objects/:objectPath(*)", async (req, res) => {
+  try {
+    const objectStorageService = new ObjectStorageService();
+    const objectFile = await objectStorageService.getObjectEntityFile(`/objects/${req.params.objectPath}`);
+    
+    // ACL 확인 (공개 이미지는 인증 없이 접근 가능)
+    const canAccess = await objectStorageService.canAccessObjectEntity({
+      objectFile,
+      requestedPermission: ObjectPermission.READ
+    });
+    
+    if (!canAccess) {
+      return res.status(403).json({ 
+        message: "이미지 접근 권한이 없습니다.",
+        code: "FORBIDDEN" 
+      });
+    }
+    
+    await objectStorageService.downloadObject(objectFile, res);
+    
+  } catch (error) {
+    console.error("Object download error:", error);
+    if (error instanceof ObjectNotFoundError) {
+      return res.status(404).json({ 
+        message: "이미지를 찾을 수 없습니다.",
+        code: "IMAGE_NOT_FOUND" 
+      });
+    }
+    res.status(500).json({ 
+      message: "이미지 로드 중 오류가 발생했습니다.",
+      code: "DOWNLOAD_ERROR" 
+    });
+  }
+});
 
 export default router;

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
@@ -20,6 +21,7 @@ import { useDocumentHead } from "@/hooks/use-document-head";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
+import ProfileImageUpload from "@/components/ProfileImageUpload";
 import { User, Edit3, Save, AlertCircle, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { Instructor, InsertInstructor } from "@shared/schema";
 
@@ -371,22 +373,17 @@ export default function InstructorProfile() {
                           )}
                         />
                         
-                        <FormField
-                          control={form.control}
-                          name="imageUrl"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>프로필 이미지 URL</FormLabel>
-                              <FormControl>
-                                <Input {...field} type="url" data-testid="input-image-url" />
-                              </FormControl>
-                              <FormDescription>
-                                강사 프로필에 표시될 이미지 URL을 입력하세요
-                              </FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div>
+                          <Label className="text-sm font-medium">프로필 이미지</Label>
+                          <ProfileImageUpload
+                            currentImageUrl={form.getValues("imageUrl")}
+                            instructorId={currentInstructor?.id}
+                            onImageUpdate={(newImageUrl) => {
+                              form.setValue("imageUrl", newImageUrl);
+                            }}
+                            className="mt-2"
+                          />
+                        </div>
                       </TabsContent>
                       
                       <TabsContent value="professional" className="space-y-4">
