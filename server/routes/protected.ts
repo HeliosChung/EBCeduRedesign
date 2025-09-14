@@ -56,7 +56,8 @@ async function validateUploadedFile(objectPath: string, objectStorageService: Ob
     
     // 파일 크기 검증 (5MB 제한)
     const maxSize = 5 * 1024 * 1024; // 5MB
-    if (metadata.size && parseInt(metadata.size) > maxSize) {
+    const fileSize = typeof metadata.size === 'string' ? parseInt(metadata.size) : metadata.size;
+    if (fileSize && fileSize > maxSize) {
       throw new Error("파일 검증 실패: 파일 크기가 5MB를 초과합니다.");
     }
     
@@ -403,7 +404,8 @@ router.put("/me/profile-image", requireAuth, requireInstructor, async (req, res)
     }
 
     // 강사 프로필 소유권 확인
-    const instructor = await storage.getInstructor(instructorId);
+    const instructors = await storage.getAllInstructors();
+    const instructor = instructors.find(inst => inst.id === instructorId);
     if (!instructor || instructor.userId !== req.user!.id) {
       return res.status(403).json({ 
         message: "해당 강사 프로필에 대한 권한이 없습니다.",

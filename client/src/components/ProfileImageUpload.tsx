@@ -77,8 +77,8 @@ export default function ProfileImageUpload({
 
     try {
       // 1. Presigned URL 요청
-      const response = await apiRequest('POST', '/api/me/profile-image/upload-url');
-      const { uploadURL } = response as { uploadURL: string };
+      const response = await apiRequest('POST', '/api/me/profile-image/upload-url') as unknown as { uploadURL: string };
+      const { uploadURL } = response;
 
       // 2. 파일을 Object Storage에 직접 업로드
       const uploadResponse = await fetch(uploadURL, {
@@ -97,8 +97,8 @@ export default function ProfileImageUpload({
       const updateResponse = await apiRequest('PUT', '/api/me/profile-image', {
         imageUrl: uploadURL,
         instructorId: instructorId
-      });
-      const { objectPath } = updateResponse as { objectPath: string };
+      }) as unknown as { objectPath: string };
+      const { objectPath } = updateResponse;
 
       // 4. 성공 처리 - URL 스키마 통일
       const finalUrl = objectPath.startsWith('/objects/') ? `/api${objectPath}` : objectPath;
@@ -137,8 +137,8 @@ export default function ProfileImageUpload({
         imageUrl: imageUrl.trim(),
         instructorId: instructorId,
         isExternalUrl: true
-      });
-      const { objectPath } = response as { objectPath: string };
+      }) as unknown as { objectPath: string };
+      const { objectPath } = response;
 
       // 성공 처리
       const finalUrl = objectPath.startsWith('/objects/') ? `/api${objectPath}` : objectPath;
