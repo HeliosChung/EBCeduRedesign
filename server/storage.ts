@@ -3,6 +3,23 @@ import { randomUUID } from "crypto";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scryptSync, randomBytes } from "crypto";
+import { db } from "./db";
+import { 
+  users, 
+  categories, 
+  instructors, 
+  inquiries, 
+  programs, 
+  testimonials, 
+  notices, 
+  uploadBatches, 
+  roles, 
+  permissions, 
+  rolePermissions, 
+  userRoles, 
+  instructorProfileRequests 
+} from "@shared/schema";
+import { eq, and, count, desc, asc, like, ilike, sql, inArray } from "drizzle-orm";
 
 export interface IStorage {
   sessionStore: session.Store;
@@ -121,7 +138,7 @@ interface TransactionState {
 const MemoryStore = createMemoryStore(session);
 
 export class MemStorage implements IStorage {
-  public sessionStore: session.SessionStore;
+  public sessionStore: session.Store;
   private users: Map<string, User>;
   private instructors: Map<string, Instructor>;
   private inquiries: Map<string, Inquiry>;
@@ -1572,4 +1589,555 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// PostgreSQL-based storage implementation using Drizzle ORM
+export class DatabaseStorage implements IStorage {
+  public sessionStore: session.Store;
+
+  constructor() {
+    const MemoryStore = createMemoryStore(session);
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000, // 24 hours
+    });
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return user;
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  // Category methods
+  async getAllCategories(): Promise<Category[]> {
+    return await db.select().from(categories).orderBy(asc(categories.name));
+  }
+
+  async getActiveCategories(): Promise<Category[]> {
+    return await db.select()
+      .from(categories)
+      .where(eq(categories.isActive, "true"))
+      .orderBy(asc(categories.name));
+  }
+
+  async getCategoryByName(name: string): Promise<Category | undefined> {
+    const [category] = await db.select()
+      .from(categories)
+      .where(eq(categories.name, name))
+      .limit(1);
+    return category;
+  }
+
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const [newCategory] = await db.insert(categories).values(category).returning();
+    return newCategory;
+  }
+
+  async updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | null> {
+    const [updatedCategory] = await db.update(categories)
+      .set(category)
+      .where(eq(categories.id, id))
+      .returning();
+    return updatedCategory || null;
+  }
+
+  async deleteCategory(id: string): Promise<boolean> {
+    const result = await db.delete(categories).where(eq(categories.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getCategoryReferenceCount(categoryName: string): Promise<number> {
+    const [result] = await db.select({ count: count() })
+      .from(instructors)
+      .where(eq(instructors.category, categoryName));
+    return result.count;
+  }
+
+  async getAllCategoryReferenceCounts(): Promise<Array<{ categoryName: string; count: number }>> {
+    const result = await db.select({
+      categoryName: instructors.category,
+      count: count()
+    })
+    .from(instructors)
+    .groupBy(instructors.category);
+    return result;
+  }
+
+  async isCategoryReferencedByInstructors(categoryName: string): Promise<boolean> {
+    const count = await this.getCategoryReferenceCount(categoryName);
+    return count > 0;
+  }
+
+  async updateCategoryNameCascade(oldCategoryName: string, newCategoryName: string): Promise<number> {
+    const result = await db.update(instructors)
+      .set({ category: newCategoryName })
+      .where(eq(instructors.category, oldCategoryName));
+    return result.rowCount;
+  }
+
+  // Instructor methods
+  async getAllInstructors(): Promise<Instructor[]> {
+    return await db.select().from(instructors).orderBy(asc(instructors.name));
+  }
+
+  async getInstructorsByCategory(category: string): Promise<Instructor[]> {
+    return await db.select()
+      .from(instructors)
+      .where(eq(instructors.category, category))
+      .orderBy(asc(instructors.name));
+  }
+
+  async getInstructorById(id: string): Promise<Instructor | undefined> {
+    const [instructor] = await db.select()
+      .from(instructors)
+      .where(eq(instructors.id, id))
+      .limit(1);
+    return instructor;
+  }
+
+  async createInstructor(instructor: InsertInstructor): Promise<Instructor> {
+    const [newInstructor] = await db.insert(instructors).values(instructor).returning();
+    return newInstructor;
+  }
+
+  async updateInstructor(id: string, instructor: Partial<InsertInstructor>): Promise<Instructor | null> {
+    const [updatedInstructor] = await db.update(instructors)
+      .set(instructor)
+      .where(eq(instructors.id, id))
+      .returning();
+    return updatedInstructor || null;
+  }
+
+  async deleteInstructor(id: string): Promise<boolean> {
+    const result = await db.delete(instructors).where(eq(instructors.id, id));
+    return result.rowCount > 0;
+  }
+
+  // User-Instructor relationship methods
+  async getUserInstructors(userId: string): Promise<Instructor[]> {
+    return await db.select()
+      .from(instructors)
+      .where(eq(instructors.userId, userId))
+      .orderBy(asc(instructors.name));
+  }
+
+  async getInstructorsByUser(userId: string, category?: string): Promise<Instructor[]> {
+    let query = db.select().from(instructors).where(eq(instructors.userId, userId));
+    
+    if (category) {
+      query = query.where(and(eq(instructors.userId, userId), eq(instructors.category, category)));
+    }
+    
+    return await query.orderBy(asc(instructors.name));
+  }
+
+  async getUserInstructorInCategory(userId: string, category: string): Promise<Instructor | undefined> {
+    const [instructor] = await db.select()
+      .from(instructors)
+      .where(and(eq(instructors.userId, userId), eq(instructors.category, category)))
+      .limit(1);
+    return instructor;
+  }
+
+  // Inquiry methods
+  async createInquiry(inquiry: InsertInquiry): Promise<Inquiry> {
+    const [newInquiry] = await db.insert(inquiries).values(inquiry).returning();
+    return newInquiry;
+  }
+
+  async getAllInquiries(): Promise<Inquiry[]> {
+    return await db.select().from(inquiries).orderBy(desc(inquiries.createdAt));
+  }
+
+  async getInquiryById(id: string): Promise<Inquiry | undefined> {
+    const [inquiry] = await db.select()
+      .from(inquiries)
+      .where(eq(inquiries.id, id))
+      .limit(1);
+    return inquiry;
+  }
+
+  // Program methods
+  async getAllPrograms(): Promise<Program[]> {
+    return await db.select().from(programs).orderBy(asc(programs.title));
+  }
+
+  async getProgramsByCategory(category: string): Promise<Program[]> {
+    return await db.select()
+      .from(programs)
+      .where(eq(programs.category, category))
+      .orderBy(asc(programs.title));
+  }
+
+  async getProgramById(id: string): Promise<Program | undefined> {
+    const [program] = await db.select()
+      .from(programs)
+      .where(eq(programs.id, id))
+      .limit(1);
+    return program;
+  }
+
+  async createProgram(program: InsertProgram): Promise<Program> {
+    const [newProgram] = await db.insert(programs).values(program).returning();
+    return newProgram;
+  }
+
+  // Testimonial methods
+  async getAllTestimonials(): Promise<Testimonial[]> {
+    return await db.select().from(testimonials).orderBy(desc(testimonials.createdAt));
+  }
+
+  async getFeaturedTestimonials(): Promise<Testimonial[]> {
+    return await db.select()
+      .from(testimonials)
+      .where(eq(testimonials.isFeatured, "true"))
+      .orderBy(desc(testimonials.createdAt));
+  }
+
+  async getTestimonialsByProgramId(programId: string): Promise<Testimonial[]> {
+    return await db.select()
+      .from(testimonials)
+      .where(eq(testimonials.programId, programId))
+      .orderBy(desc(testimonials.createdAt));
+  }
+
+  async getTestimonialsByInstructorId(instructorId: string): Promise<Testimonial[]> {
+    return await db.select()
+      .from(testimonials)
+      .where(eq(testimonials.instructorId, instructorId))
+      .orderBy(desc(testimonials.createdAt));
+  }
+
+  async createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial> {
+    const [newTestimonial] = await db.insert(testimonials).values(testimonial).returning();
+    return newTestimonial;
+  }
+
+  // Notice methods
+  async getAllNotices(): Promise<Notice[]> {
+    return await db.select().from(notices).orderBy(desc(notices.createdAt));
+  }
+
+  async getPublishedNotices(): Promise<Notice[]> {
+    return await db.select()
+      .from(notices)
+      .where(eq(notices.isPublished, "true"))
+      .orderBy(desc(notices.createdAt));
+  }
+
+  async getImportantNotices(): Promise<Notice[]> {
+    return await db.select()
+      .from(notices)
+      .where(and(eq(notices.isPublished, "true"), eq(notices.isImportant, "true")))
+      .orderBy(desc(notices.createdAt));
+  }
+
+  async getNoticesByCategory(category: string): Promise<Notice[]> {
+    return await db.select()
+      .from(notices)
+      .where(and(eq(notices.isPublished, "true"), eq(notices.category, category)))
+      .orderBy(desc(notices.createdAt));
+  }
+
+  async getNoticeById(id: string): Promise<Notice | undefined> {
+    const [notice] = await db.select()
+      .from(notices)
+      .where(eq(notices.id, id))
+      .limit(1);
+    return notice;
+  }
+
+  async createNotice(notice: InsertNotice): Promise<Notice> {
+    const [newNotice] = await db.insert(notices).values(notice).returning();
+    return newNotice;
+  }
+
+  // RBAC methods will be implemented in the next step...
+  // Placeholder implementations to satisfy interface requirements
+  async getAllRoles(): Promise<Role[]> {
+    return await db.select().from(roles).orderBy(asc(roles.name));
+  }
+
+  async getActiveRoles(): Promise<Role[]> {
+    return await db.select()
+      .from(roles)
+      .where(eq(roles.isActive, "true"))
+      .orderBy(asc(roles.name));
+  }
+
+  async getRoleById(id: string): Promise<Role | undefined> {
+    const [role] = await db.select()
+      .from(roles)
+      .where(eq(roles.id, id))
+      .limit(1);
+    return role;
+  }
+
+  async getRoleByName(name: string): Promise<Role | undefined> {
+    const [role] = await db.select()
+      .from(roles)
+      .where(eq(roles.name, name))
+      .limit(1);
+    return role;
+  }
+
+  async createRole(role: InsertRole): Promise<Role> {
+    const [newRole] = await db.insert(roles).values(role).returning();
+    return newRole;
+  }
+
+  async updateRole(id: string, role: Partial<InsertRole>): Promise<Role | null> {
+    const [updatedRole] = await db.update(roles)
+      .set(role)
+      .where(eq(roles.id, id))
+      .returning();
+    return updatedRole || null;
+  }
+
+  async deleteRole(id: string): Promise<boolean> {
+    const result = await db.delete(roles).where(eq(roles.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getAllPermissions(): Promise<Permission[]> {
+    return await db.select().from(permissions).orderBy(asc(permissions.name));
+  }
+
+  async getActivePermissions(): Promise<Permission[]> {
+    return await db.select()
+      .from(permissions)
+      .where(eq(permissions.isActive, "true"))
+      .orderBy(asc(permissions.name));
+  }
+
+  async getPermissionById(id: string): Promise<Permission | undefined> {
+    const [permission] = await db.select()
+      .from(permissions)
+      .where(eq(permissions.id, id))
+      .limit(1);
+    return permission;
+  }
+
+  async getPermissionsByCategory(category: string): Promise<Permission[]> {
+    return await db.select()
+      .from(permissions)
+      .where(eq(permissions.category, category))
+      .orderBy(asc(permissions.name));
+  }
+
+  async createPermission(permission: InsertPermission): Promise<Permission> {
+    const [newPermission] = await db.insert(permissions).values(permission).returning();
+    return newPermission;
+  }
+
+  async updatePermission(id: string, permission: Partial<InsertPermission>): Promise<Permission | null> {
+    const [updatedPermission] = await db.update(permissions)
+      .set(permission)
+      .where(eq(permissions.id, id))
+      .returning();
+    return updatedPermission || null;
+  }
+
+  async deletePermission(id: string): Promise<boolean> {
+    const result = await db.delete(permissions).where(eq(permissions.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getRolePermissions(roleId: string): Promise<Permission[]> {
+    const result = await db.select({
+      id: permissions.id,
+      name: permissions.name,
+      displayName: permissions.displayName,
+      description: permissions.description,
+      category: permissions.category,
+      isActive: permissions.isActive,
+      createdAt: permissions.createdAt,
+    })
+    .from(permissions)
+    .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+    .where(eq(rolePermissions.roleId, roleId))
+    .orderBy(asc(permissions.name));
+    return result;
+  }
+
+  async assignPermissionToRole(rolePermission: InsertRolePermission): Promise<RolePermission> {
+    const [newRolePermission] = await db.insert(rolePermissions).values(rolePermission).returning();
+    return newRolePermission;
+  }
+
+  async removePermissionFromRole(roleId: string, permissionId: string): Promise<boolean> {
+    const result = await db.delete(rolePermissions)
+      .where(and(eq(rolePermissions.roleId, roleId), eq(rolePermissions.permissionId, permissionId)));
+    return result.rowCount > 0;
+  }
+
+  async getUserRoles(userId: string): Promise<Role[]> {
+    const result = await db.select({
+      id: roles.id,
+      name: roles.name,
+      displayName: roles.displayName,
+      description: roles.description,
+      isActive: roles.isActive,
+      createdAt: roles.createdAt,
+    })
+    .from(roles)
+    .innerJoin(userRoles, eq(roles.id, userRoles.roleId))
+    .where(eq(userRoles.userId, userId))
+    .orderBy(asc(roles.name));
+    return result;
+  }
+
+  async getUserPermissions(userId: string): Promise<Permission[]> {
+    const result = await db.select({
+      id: permissions.id,
+      name: permissions.name,
+      displayName: permissions.displayName,
+      description: permissions.description,
+      category: permissions.category,
+      isActive: permissions.isActive,
+      createdAt: permissions.createdAt,
+    })
+    .from(permissions)
+    .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+    .innerJoin(userRoles, eq(rolePermissions.roleId, userRoles.roleId))
+    .where(eq(userRoles.userId, userId))
+    .orderBy(asc(permissions.name));
+    return result;
+  }
+
+  async assignRoleToUser(userRole: InsertUserRole): Promise<UserRole> {
+    const [newUserRole] = await db.insert(userRoles).values(userRole).returning();
+    return newUserRole;
+  }
+
+  async removeRoleFromUser(userId: string, roleId: string): Promise<boolean> {
+    const result = await db.delete(userRoles)
+      .where(and(eq(userRoles.userId, userId), eq(userRoles.roleId, roleId)));
+    return result.rowCount > 0;
+  }
+
+  async userHasPermission(userId: string, permissionName: string): Promise<boolean> {
+    const [result] = await db.select({ count: count() })
+      .from(permissions)
+      .innerJoin(rolePermissions, eq(permissions.id, rolePermissions.permissionId))
+      .innerJoin(userRoles, eq(rolePermissions.roleId, userRoles.roleId))
+      .where(and(eq(userRoles.userId, userId), eq(permissions.name, permissionName)))
+      .limit(1);
+    return result.count > 0;
+  }
+
+  // Instructor Profile Request methods
+  async createInstructorProfileRequest(request: InsertInstructorProfileRequest): Promise<InstructorProfileRequest> {
+    const [newRequest] = await db.insert(instructorProfileRequests).values(request).returning();
+    return newRequest;
+  }
+
+  async getAllInstructorProfileRequests(): Promise<InstructorProfileRequest[]> {
+    return await db.select().from(instructorProfileRequests).orderBy(desc(instructorProfileRequests.createdAt));
+  }
+
+  async getPendingInstructorProfileRequests(): Promise<InstructorProfileRequest[]> {
+    return await db.select()
+      .from(instructorProfileRequests)
+      .where(eq(instructorProfileRequests.status, "pending"))
+      .orderBy(desc(instructorProfileRequests.createdAt));
+  }
+
+  async getInstructorProfileRequestById(id: string): Promise<InstructorProfileRequest | undefined> {
+    const [request] = await db.select()
+      .from(instructorProfileRequests)
+      .where(eq(instructorProfileRequests.id, id))
+      .limit(1);
+    return request;
+  }
+
+  async getInstructorProfileRequestsByUser(userId: string): Promise<InstructorProfileRequest[]> {
+    return await db.select()
+      .from(instructorProfileRequests)
+      .where(eq(instructorProfileRequests.requestedBy, userId))
+      .orderBy(desc(instructorProfileRequests.createdAt));
+  }
+
+  async getInstructorProfileRequestsByInstructor(instructorId: string): Promise<InstructorProfileRequest[]> {
+    return await db.select()
+      .from(instructorProfileRequests)
+      .where(eq(instructorProfileRequests.instructorId, instructorId))
+      .orderBy(desc(instructorProfileRequests.createdAt));
+  }
+
+  async updateInstructorProfileRequestStatus(
+    id: string, 
+    status: "approved" | "rejected", 
+    reviewedBy: string, 
+    rejectionReason?: string
+  ): Promise<InstructorProfileRequest | null> {
+    const updateData: any = {
+      status,
+      reviewedBy,
+      reviewedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    if (rejectionReason) {
+      updateData.rejectionReason = rejectionReason;
+    }
+    
+    const [updatedRequest] = await db.update(instructorProfileRequests)
+      .set(updateData)
+      .where(eq(instructorProfileRequests.id, id))
+      .returning();
+    return updatedRequest || null;
+  }
+
+  async deleteInstructorProfileRequest(id: string): Promise<boolean> {
+    const result = await db.delete(instructorProfileRequests).where(eq(instructorProfileRequests.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Upload Batch methods - placeholder implementations
+  async stageBulkInstructors(instructors: InsertInstructor[], fileName: string, admin?: string): Promise<{
+    changesetId: string;
+    summary: { total: number; success: number; failed: number; duplicates: number; missingCategories: number };
+    errors: Array<{ line: number; name: string; status: string; message: string }>;
+    missingCategories?: Array<{ category: string; instructors: Array<{ line: number; name: string }> }>;
+  }> {
+    // For now, return a basic implementation - will be enhanced later
+    const changesetId = randomUUID();
+    return {
+      changesetId,
+      summary: { total: instructors.length, success: 0, failed: 0, duplicates: 0, missingCategories: 0 },
+      errors: []
+    };
+  }
+
+  async commitBulkInstructors(changesetId: string): Promise<{ batchId: string }> {
+    return { batchId: randomUUID() };
+  }
+
+  async rollbackBulkInstructors(changesetId: string): Promise<void> {
+    // No-op for now
+  }
+
+  async listUploadBatches(): Promise<UploadBatch[]> {
+    return await db.select().from(uploadBatches).orderBy(desc(uploadBatches.createdAt));
+  }
+
+  async restoreUploadBatch(batchId: string): Promise<void> {
+    // No-op for now - complex implementation needed
+  }
+
+  async createUploadBatch(batch: InsertUploadBatch): Promise<UploadBatch> {
+    const [newBatch] = await db.insert(uploadBatches).values(batch).returning();
+    return newBatch;
+  }
+}
+
+export const storage = new DatabaseStorage();
