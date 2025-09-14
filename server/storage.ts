@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch, type Role, type InsertRole, type Permission, type InsertPermission, type RolePermission, type InsertRolePermission, type UserRole, type InsertUserRole } from "@shared/schema";
+import { type User, type InsertUser, type Instructor, type InsertInstructor, type Inquiry, type InsertInquiry, type Program, type InsertProgram, type Testimonial, type InsertTestimonial, type Notice, type InsertNotice, type Category, type InsertCategory, type UploadBatch, type InsertUploadBatch, type Role, type InsertRole, type Permission, type InsertPermission, type RolePermission, type InsertRolePermission, type UserRole, type InsertUserRole, type InstructorProfileRequest, type InsertInstructorProfileRequest } from "@shared/schema";
 import { randomUUID } from "crypto";
 import session from "express-session";
 import createMemoryStore from "memorystore";
@@ -83,6 +83,21 @@ export interface IStorage {
   removeRoleFromUser(userId: string, roleId: string): Promise<boolean>;
   
   userHasPermission(userId: string, permissionName: string): Promise<boolean>;
+  
+  // Instructor Profile Request methods
+  createInstructorProfileRequest(request: InsertInstructorProfileRequest): Promise<InstructorProfileRequest>;
+  getAllInstructorProfileRequests(): Promise<InstructorProfileRequest[]>;
+  getPendingInstructorProfileRequests(): Promise<InstructorProfileRequest[]>;
+  getInstructorProfileRequestById(id: string): Promise<InstructorProfileRequest | undefined>;
+  getInstructorProfileRequestsByUser(userId: string): Promise<InstructorProfileRequest[]>;
+  getInstructorProfileRequestsByInstructor(instructorId: string): Promise<InstructorProfileRequest[]>;
+  updateInstructorProfileRequestStatus(
+    id: string, 
+    status: "approved" | "rejected", 
+    reviewedBy: string, 
+    rejectionReason?: string
+  ): Promise<InstructorProfileRequest | null>;
+  deleteInstructorProfileRequest(id: string): Promise<boolean>;
 }
 
 // Transaction state for staged bulk operations
@@ -116,6 +131,9 @@ export class MemStorage implements IStorage {
   private permissions: Map<string, Permission>;
   private rolePermissions: Map<string, RolePermission>;
   private userRoles: Map<string, UserRole>;
+  
+  // Instructor Profile Request Map
+  private instructorProfileRequests: Map<string, InstructorProfileRequest>;
 
   constructor() {
     this.sessionStore = new MemoryStore({
@@ -134,6 +152,7 @@ export class MemStorage implements IStorage {
     this.permissions = new Map();
     this.rolePermissions = new Map();
     this.userRoles = new Map();
+    this.instructorProfileRequests = new Map();
     
     this.seedCategories();
     this.seedInstructors();
@@ -1389,6 +1408,82 @@ export class MemStorage implements IStorage {
   async userHasPermission(userId: string, permissionName: string): Promise<boolean> {
     const userPermissions = await this.getUserPermissions(userId);
     return userPermissions.some(permission => permission.name === permissionName);
+  }
+
+  // Instructor Profile Request Methods
+  async createInstructorProfileRequest(insertRequest: InsertInstructorProfileRequest): Promise<InstructorProfileRequest> {
+    const id = randomUUID();
+    const createdAt = new Date().toISOString();
+    const updatedAt = createdAt;
+    
+    const request: InstructorProfileRequest = {
+      instructorId: insertRequest.instructorId || null, // 🔒 SECURITY: null 정규화
+      requestedBy: insertRequest.requestedBy,
+      requestType: insertRequest.requestType,
+      requestedDataJson: insertRequest.requestedDataJson,
+      currentDataJson: insertRequest.currentDataJson || null, // 🔒 SECURITY: null 정규화
+      id,
+      status: "pending", // 🔒 SECURITY: 강제로 pending 상태 설정 - 클라이언트 조작 불가
+      createdAt,
+      updatedAt,
+      reviewedBy: null,
+      reviewedAt: null,
+      rejectionReason: null,
+    };
+    
+    this.instructorProfileRequests.set(id, request);
+    return request;
+  }
+
+  async getAllInstructorProfileRequests(): Promise<InstructorProfileRequest[]> {
+    return Array.from(this.instructorProfileRequests.values());
+  }
+
+  async getPendingInstructorProfileRequests(): Promise<InstructorProfileRequest[]> {
+    return Array.from(this.instructorProfileRequests.values())
+      .filter(request => request.status === "pending");
+  }
+
+  async getInstructorProfileRequestById(id: string): Promise<InstructorProfileRequest | undefined> {
+    return this.instructorProfileRequests.get(id);
+  }
+
+  async getInstructorProfileRequestsByUser(userId: string): Promise<InstructorProfileRequest[]> {
+    return Array.from(this.instructorProfileRequests.values())
+      .filter(request => request.requestedBy === userId);
+  }
+
+  async getInstructorProfileRequestsByInstructor(instructorId: string): Promise<InstructorProfileRequest[]> {
+    return Array.from(this.instructorProfileRequests.values())
+      .filter(request => request.instructorId === instructorId);
+  }
+
+  async updateInstructorProfileRequestStatus(
+    id: string, 
+    status: "approved" | "rejected", 
+    reviewedBy: string, 
+    rejectionReason?: string
+  ): Promise<InstructorProfileRequest | null> {
+    const request = this.instructorProfileRequests.get(id);
+    if (!request) {
+      return null;
+    }
+
+    const updatedRequest: InstructorProfileRequest = {
+      ...request,
+      status,
+      reviewedBy,
+      reviewedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      rejectionReason: rejectionReason || null,
+    };
+
+    this.instructorProfileRequests.set(id, updatedRequest);
+    return updatedRequest;
+  }
+
+  async deleteInstructorProfileRequest(id: string): Promise<boolean> {
+    return this.instructorProfileRequests.delete(id);
   }
 }
 

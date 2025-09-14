@@ -137,6 +137,22 @@ export const userRoles = pgTable("user_roles", {
   assignedAt: text("assigned_at").notNull().default(sql`(datetime('now'))`),
 });
 
+// 강사 프로필 변경 요청 테이블
+export const instructorProfileRequests = pgTable("instructor_profile_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  instructorId: varchar("instructor_id").references(() => instructors.id), // nullable - 새 강사 생성 요청의 경우
+  requestedBy: varchar("requested_by").notNull().references(() => users.id),
+  requestType: text("request_type", { enum: ["create_new", "update_existing"] }).notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  requestedDataJson: text("requested_data_json").notNull(), // JSON string with requested changes
+  currentDataJson: text("current_data_json"), // JSON string with current data snapshot (for updates)
+  rejectionReason: text("rejection_reason"), // Optional reason for rejection
+  reviewedBy: varchar("reviewed_by").references(() => users.id), // Admin who reviewed
+  reviewedAt: text("reviewed_at"), // Review timestamp
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -205,6 +221,29 @@ export const insertUserRoleSchema = createInsertSchema(userRoles).omit({
   assignedAt: true,
 });
 
+export const insertInstructorProfileRequestSchema = createInsertSchema(instructorProfileRequests).omit({
+  id: true,
+  status: true, // 🔒 SECURITY: status는 서버에서만 설정 - 클라이언트 조작 방지
+  createdAt: true,
+  updatedAt: true,
+  reviewedBy: true,
+  reviewedAt: true,
+  rejectionReason: true,
+}).extend({
+  requestedDataJson: z.string(), // JSON string validation
+  currentDataJson: z.string().optional(), // Optional for new instructor requests
+}).refine((data) => {
+  // 🔒 SECURITY: requestType에 따른 조건부 검증
+  if (data.requestType === "update_existing") {
+    return data.instructorId != null && data.currentDataJson != null;
+  } else if (data.requestType === "create_new") {
+    return data.instructorId == null; // 새 강사 생성시 instructorId는 null이어야 함
+  }
+  return true;
+}, {
+  message: "Invalid request data for the specified request type",
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertInstructor = z.infer<typeof insertInstructorSchema>;
@@ -229,3 +268,5 @@ export type InsertRolePermission = z.infer<typeof insertRolePermissionSchema>;
 export type RolePermission = typeof rolePermissions.$inferSelect;
 export type InsertUserRole = z.infer<typeof insertUserRoleSchema>;
 export type UserRole = typeof userRoles.$inferSelect;
+export type InsertInstructorProfileRequest = z.infer<typeof insertInstructorProfileRequestSchema>;
+export type InstructorProfileRequest = typeof instructorProfileRequests.$inferSelect;
