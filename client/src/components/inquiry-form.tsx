@@ -16,7 +16,7 @@ import { Send, CheckCircle, AlertCircle, Check } from "lucide-react";
 import type { InsertInquiry, Instructor, Program } from "@shared/schema";
 
 // 전화번호 형식 검증 함수
-const phoneRegex = /^(010|011|016|017|018|019)-?\d{3,4}-?\d{4}$/;
+const phoneRegex = /^010-?\d{3,4}-?\d{4}$/;
 const formatPhoneNumber = (value: string) => {
   // 숫자만 추출
   const numbers = value.replace(/[^\d]/g, '');
@@ -29,15 +29,8 @@ const formatPhoneNumber = (value: string) => {
     return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7, 11)}`;
   }
   
-  // 레거시 번호 (011, 016, 017, 018, 019)는 10자리: 011-123-4567 (3-3-4)
-  if (numbers.match(/^(011|016|017|018|019)/) && numbers.length <= 10) {
-    if (numbers.length <= 6) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
-    return `${numbers.slice(0, 3)}-${numbers.slice(3, 6)}-${numbers.slice(6, 10)}`;
-  }
-  
-  // 기본 케이스 (예상치 못한 형식의 경우)
-  if (numbers.length <= 7) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
-  return `${numbers.slice(0, 3)}-${numbers.slice(3, 6)}-${numbers.slice(6, 10)}`;
+  // 010이 아닌 번호는 지원하지 않음
+  return numbers;
 };
 
 const inquiryFormSchema = insertInquirySchema.extend({
@@ -347,7 +340,7 @@ export default function InquiryForm({
                       </div>
                     </FormControl>
                     <FormDescription className="text-sm text-muted-foreground">
-                      010, 011, 016, 017, 018, 019로 시작하는 휴대폰 번호를 입력하세요.
+                      010으로 시작하는 휴대폰 번호를 입력하세요.
                     </FormDescription>
                     <FormMessage className="text-red-600 text-sm flex items-center gap-1">
                       {form.formState.errors.phone && (
