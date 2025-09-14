@@ -10,6 +10,8 @@ import * as XLSX from 'xlsx';
 import { parse } from 'csv-parse';
 import type { Readable } from 'stream';
 import { setupAuth } from "./auth";
+import protectedRoutes from "./routes/protected";
+import { requireAuth, requireAdmin } from "./middleware/rbac";
 
 // 파일 업로드 설정
 const uploadsDir = path.join(process.cwd(), 'uploads');
@@ -314,7 +316,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // 관리자 전용 API
   // 관리자 전용 강사 목록 조회 API
-  app.get("/api/admin/instructors", async (req, res) => {
+  app.get("/api/admin/instructors", requireAuth, requireAdmin, async (req, res) => {
     try {
       const instructors = await storage.getAllInstructors();
       res.json(instructors);
@@ -324,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 파일 업로드 API
-  app.post("/api/admin/upload", upload.single('image'), async (req, res) => {
+  app.post("/api/admin/upload", requireAuth, requireAdmin, upload.single('image'), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "파일이 업로드되지 않았습니다." });
@@ -338,7 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 강사 추가 API
-  app.post("/api/admin/instructors", async (req, res) => {
+  app.post("/api/admin/instructors", requireAuth, requireAdmin, async (req, res) => {
     try {
       const validation = insertInstructorSchema.safeParse(req.body);
       if (!validation.success) {
@@ -354,7 +356,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 강사 수정 API
-  app.put("/api/admin/instructors/:id", async (req, res) => {
+  app.put("/api/admin/instructors/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const validation = insertInstructorSchema.partial().safeParse(req.body);
@@ -375,7 +377,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 강사 삭제 API
-  app.delete("/api/admin/instructors/:id", async (req, res) => {
+  app.delete("/api/admin/instructors/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteInstructor(id);
@@ -401,7 +403,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 모든 카테고리 조회 API (관리자용)
-  app.get("/api/admin/categories", async (req, res) => {
+  app.get("/api/admin/categories", requireAuth, requireAdmin, async (req, res) => {
     try {
       const categories = await storage.getAllCategories();
       res.json(categories);
@@ -411,7 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 카테고리 참조 카운트 조회 API (관리자용)
-  app.get("/api/admin/categories/reference-counts", async (req, res) => {
+  app.get("/api/admin/categories/reference-counts", requireAuth, requireAdmin, async (req, res) => {
     try {
       const referenceCounts = await storage.getAllCategoryReferenceCounts();
       res.json(referenceCounts);
@@ -421,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 카테고리 추가 API
-  app.post("/api/admin/categories", async (req, res) => {
+  app.post("/api/admin/categories", requireAuth, requireAdmin, async (req, res) => {
     try {
       const validation = insertCategorySchema.safeParse(req.body);
       if (!validation.success) {
@@ -443,7 +445,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 카테고리 수정 API
-  app.put("/api/admin/categories/:id", async (req, res) => {
+  app.put("/api/admin/categories/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const validation = insertCategorySchema.partial().safeParse(req.body);
@@ -484,7 +486,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 카테고리 삭제 API
-  app.delete("/api/admin/categories/:id", async (req, res) => {
+  app.delete("/api/admin/categories/:id", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -526,7 +528,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 강사 정보 일괄 업로드 API (2단계 프로세스 지원)
-  app.post("/api/admin/instructors/bulk-upload", bulkUpload.single('file'), async (req, res) => {
+  app.post("/api/admin/instructors/bulk-upload", requireAuth, requireAdmin, bulkUpload.single('file'), async (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ 
@@ -642,7 +644,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 일괄 업로드 커밋 API
-  app.post("/api/admin/instructors/bulk-upload/commit", async (req, res) => {
+  app.post("/api/admin/instructors/bulk-upload/commit", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { changesetId } = req.body;
       
@@ -670,7 +672,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 일괄 업로드 롤백 API
-  app.post("/api/admin/instructors/bulk-upload/rollback", async (req, res) => {
+  app.post("/api/admin/instructors/bulk-upload/rollback", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { changesetId } = req.body;
       
@@ -697,7 +699,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 업로드 이력 조회 API
-  app.get("/api/admin/uploads", async (req, res) => {
+  app.get("/api/admin/uploads", requireAuth, requireAdmin, async (req, res) => {
     try {
       const uploads = await storage.listUploadBatches();
       res.json(uploads);
@@ -710,7 +712,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 업로드 배치 복구 API
-  app.post("/api/admin/uploads/:id/restore", async (req, res) => {
+  app.post("/api/admin/uploads/:id/restore", requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -730,7 +732,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 엑셀/CSV 양식 다운로드 API
-  app.get("/api/admin/instructors/template/:format", (req, res) => {
+  app.get("/api/admin/instructors/template/:format", requireAuth, requireAdmin, (req, res) => {
     try {
       const { format } = req.params;
       
@@ -816,7 +818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 등록된 모든 강사 데이터를 CSV/XLSX로 다운로드
-  app.get('/api/admin/instructors/export/:format', async (req, res) => {
+  app.get('/api/admin/instructors/export/:format', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { format } = req.params;
       
@@ -905,7 +907,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // RBAC API 엔드포인트들
   
   // 역할 관리 API
-  app.get('/api/admin/roles', async (req, res) => {
+  app.get('/api/admin/roles', requireAuth, requireAdmin, async (req, res) => {
     try {
       const roles = await storage.getActiveRoles();
       res.json(roles);
@@ -915,7 +917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/roles', async (req, res) => {
+  app.post('/api/admin/roles', requireAuth, requireAdmin, async (req, res) => {
     try {
       const roleData = insertRoleSchema.parse(req.body);
       const role = await storage.createRole(roleData);
@@ -926,7 +928,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/admin/roles/:id', async (req, res) => {
+  app.put('/api/admin/roles/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const roleData = insertRoleSchema.partial().parse(req.body);
@@ -941,7 +943,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/roles/:id', async (req, res) => {
+  app.delete('/api/admin/roles/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       const deleted = await storage.deleteRole(id);
@@ -956,7 +958,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 권한 관리 API
-  app.get('/api/admin/permissions', async (req, res) => {
+  app.get('/api/admin/permissions', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { category } = req.query;
       let permissions;
@@ -974,7 +976,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/permissions', async (req, res) => {
+  app.post('/api/admin/permissions', requireAuth, requireAdmin, async (req, res) => {
     try {
       const permissionData = insertPermissionSchema.parse(req.body);
       const permission = await storage.createPermission(permissionData);
@@ -986,7 +988,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 역할-권한 매핑 API
-  app.get('/api/admin/roles/:roleId/permissions', async (req, res) => {
+  app.get('/api/admin/roles/:roleId/permissions', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { roleId } = req.params;
       const permissions = await storage.getRolePermissions(roleId);
@@ -997,7 +999,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/roles/:roleId/permissions', async (req, res) => {
+  app.post('/api/admin/roles/:roleId/permissions', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { roleId } = req.params;
       const { permissionId } = req.body;
@@ -1014,7 +1016,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/roles/:roleId/permissions/:permissionId', async (req, res) => {
+  app.delete('/api/admin/roles/:roleId/permissions/:permissionId', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { roleId, permissionId } = req.params;
       const removed = await storage.removePermissionFromRole(roleId, permissionId);
@@ -1031,7 +1033,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 사용자-역할 매핑 API
-  app.get('/api/admin/users/:userId/roles', async (req, res) => {
+  app.get('/api/admin/users/:userId/roles', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { userId } = req.params;
       const roles = await storage.getUserRoles(userId);
@@ -1042,7 +1044,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/admin/users/:userId/roles', async (req, res) => {
+  app.post('/api/admin/users/:userId/roles', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { userId } = req.params;
       const { roleId, assignedBy } = req.body;
@@ -1060,7 +1062,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/admin/users/:userId/roles/:roleId', async (req, res) => {
+  app.delete('/api/admin/users/:userId/roles/:roleId', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { userId, roleId } = req.params;
       const removed = await storage.removeRoleFromUser(userId, roleId);
@@ -1077,7 +1079,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // 권한 체크 API
-  app.get('/api/admin/users/:userId/permissions', async (req, res) => {
+  app.get('/api/admin/users/:userId/permissions', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { userId } = req.params;
       const permissions = await storage.getUserPermissions(userId);
@@ -1088,7 +1090,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/users/:userId/has-permission/:permissionName', async (req, res) => {
+  app.get('/api/admin/users/:userId/has-permission/:permissionName', requireAuth, requireAdmin, async (req, res) => {
     try {
       const { userId, permissionName } = req.params;
       const hasPermission = await storage.userHasPermission(userId, permissionName);
@@ -1098,6 +1100,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ success: false, message: "사용자 권한 체크 중 오류가 발생했습니다." });
     }
   });
+
+  // 🔒 Protected Routes: RBAC 미들웨어가 적용된 보호된 라우트
+  app.use('/api', protectedRoutes);
 
   const httpServer = createServer(app);
   return httpServer;
