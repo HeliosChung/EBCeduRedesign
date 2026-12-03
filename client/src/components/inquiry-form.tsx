@@ -140,44 +140,69 @@ export default function InquiryForm({
     form.setValue("phone", formatted, { shouldValidate: true });
   };
 
+  const inquiryTypeLabelMap: Record<InquiryFormData["inquiryType"], string> = {
+    general: "일반 문의",
+    consultation: "무료 상담",
+    reservation: "강의 예약",
+  };
+
   const onSubmit = async (data: InquiryFormData) => {
     setIsSubmitting(true);
     try {
-      const params = new URLSearchParams();
-      params.append("form-name", "inquiry");
-      params.append("bot-field", botField);
-      params.append("name", data.name);
-      params.append("email", data.email);
-      params.append("phone", data.phone || "");
-      params.append("inquiryType", data.inquiryType);
-      params.append("programTitle", program?.title || "");
-      params.append("instructorName", instructor?.name || "");
-      params.append("subject", data.subject);
-      params.append("message", data.message);
+      const isNetlifyHost = window.location.hostname.endsWith(".netlify.app");
+      const customEndpoint = import.meta.env.VITE_INQUIRY_ENDPOINT as string | undefined;
 
-      const response = await fetch("/__forms.html", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: params.toString(),
-      });
+      if (isNetlifyHost && !customEndpoint) {
+        const params = new URLSearchParams();
+        params.append("form-name", "inquiry");
+        params.append("bot-field", botField);
+        params.append("name", data.name);
+        params.append("email", data.email);
+        params.append("phone", data.phone || "");
+        params.append("inquiryType", data.inquiryType);
+        params.append("programTitle", program?.title || "");
+        params.append("instructorName", instructor?.name || "");
+        params.append("subject", data.subject);
+        params.append("message", data.message);
 
-      if (!response.ok) {
-        const isLocalhost =
-          window.location.hostname === "localhost" ||
-          window.location.hostname === "127.0.0.1";
-        if (isLocalhost && (response.status === 404 || response.status === 405)) {
-          toast({
-            title: "로컬 미리보기 안내",
-            description:
-              "Netlify Forms 실제 접수는 Netlify 배포 환경에서 동작합니다.",
-          });
-          setIsSubmitted(true);
-          onSuccess?.();
-          return;
+        const response = await fetch("/__forms.html", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: params.toString(),
+        });
+
+        if (!response.ok) {
+          throw new Error("문의 전송 중 오류가 발생했습니다.");
         }
-        throw new Error("문의 전송 중 오류가 발생했습니다.");
+      } else {
+        const endpoint = customEndpoint || "https://formsubmit.co/ajax/sdhankr@gmail.com";
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            _subject: `[이비씨에듀 ${inquiryTypeLabelMap[data.inquiryType]}] ${data.subject}`,
+            _template: "table",
+            _captcha: "false",
+            _honey: botField,
+            이름: data.name,
+            email: data.email,
+            연락처: data.phone || "미입력",
+            문의유형: inquiryTypeLabelMap[data.inquiryType],
+            희망과정: program?.title || "해당 없음",
+            문의강사: instructor?.name || "해당 없음",
+            제목: data.subject,
+            문의내용: data.message,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("문의 전송 중 오류가 발생했습니다. 이메일(sdhankr@gmail.com)로 직접 문의해 주세요.");
+        }
       }
 
       setIsSubmitted(true);
@@ -189,7 +214,7 @@ export default function InquiryForm({
     } catch (error: any) {
       toast({
         title: "문의 전송 실패",
-        description: error?.message || "잠시 후 다시 시도해주세요.",
+        description: error?.message || "잠시 후 다시 시도하거나 sdhankr@gmail.com으로 문의해주세요.",
         variant: "destructive",
       });
     } finally {

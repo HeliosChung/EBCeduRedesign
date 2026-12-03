@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteHistoryProvider } from "@/hooks/use-route-history";
@@ -14,6 +14,8 @@ import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import FAQ from "@/pages/faq";
 import NotFound from "@/pages/not-found";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -33,7 +35,7 @@ function ScrollToTop() {
   return null;
 }
 
-function Router() {
+function AppRoutes() {
   return (
     <>
       <ScrollToTop />
@@ -58,10 +60,12 @@ function Router() {
 function App() {
   return (
     <TooltipProvider>
-      <RouteHistoryProvider>
-        <Toaster />
-        <Router />
-      </RouteHistoryProvider>
+      <WouterRouter base={basePath}>
+        <RouteHistoryProvider>
+          <Toaster />
+          <AppRoutes />
+        </RouteHistoryProvider>
+      </WouterRouter>
     </TooltipProvider>
   );
 }
