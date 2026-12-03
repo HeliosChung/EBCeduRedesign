@@ -1,19 +1,25 @@
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link } from "wouter";
+import { useDocumentHead } from "@/hooks/use-document-head";
+import Header from "@/components/header";
+import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
 
 export default function PrivacyPage() {
+  useDocumentHead({
+    title: "개인정보처리방침 | 이비씨에듀",
+    description: "이비씨에듀 개인정보처리방침 안내 페이지입니다.",
+  });
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
+      <Header />
       {/* Header */}
-      <div className="bg-primary text-primary-foreground py-8">
+      <div className="bg-muted/30 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6">
             <PageUtilityLinks />
           </div>
-          <h1 className="text-3xl font-bold">개인정보처리방침</h1>
+          <h1 className="text-3xl font-bold text-foreground">개인정보처리방침</h1>
         </div>
       </div>
 
@@ -127,6 +133,7 @@ export default function PrivacyPage() {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
   );
 }

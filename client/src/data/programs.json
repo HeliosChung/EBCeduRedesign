@@ -1,0 +1,158 @@
+[
+  {
+    "id": "fullstack-web-master",
+    "title": "풀스택 웹개발 마스터",
+    "category": "IT",
+    "description": "React와 Node.js를 활용한 현대적 웹 애플리케이션 개발의 모든 것을 배웁니다.",
+    "duration": "16주",
+    "level": "Intermediate",
+    "price": "1,200,000원",
+    "features": [
+      "실습 중심 커리큘럼",
+      "1:1 멘토링",
+      "포트폴리오 제작",
+      "취업 지원"
+    ],
+    "curriculum": [
+      "HTML/CSS/JavaScript 심화",
+      "React 개발",
+      "Node.js & Express",
+      "데이터베이스 설계",
+      "API 개발",
+      "배포 및 운영"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "kim-taehyun",
+    "isPopular": "true"
+  },
+  {
+    "id": "ai-ml-practice",
+    "title": "AI/ML 실무 과정",
+    "category": "IT",
+    "description": "Python을 활용한 머신러닝과 딥러닝 기술을 실무 프로젝트로 학습합니다.",
+    "duration": "12주",
+    "level": "Advanced",
+    "price": "1,500,000원",
+    "features": [
+      "최신 AI 기술",
+      "실제 데이터 활용",
+      "논문 리뷰",
+      "프로젝트 경진대회"
+    ],
+    "curriculum": [
+      "Python 기초",
+      "데이터 분석",
+      "머신러닝 알고리즘",
+      "딥러닝",
+      "컴퓨터 비전",
+      "자연어 처리"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "lee-sujin",
+    "isPopular": "false"
+  },
+  {
+    "id": "digital-marketing-pro",
+    "title": "디지털 마케팅 전문가",
+    "category": "Business",
+    "description": "SNS, SEO, 광고 운영까지 디지털 마케팅의 핵심을 마스터합니다.",
+    "duration": "8주",
+    "level": "Beginner",
+    "price": "800,000원",
+    "features": [
+      "실제 광고 계정 실습",
+      "마케팅 툴 활용",
+      "캠페인 기획",
+      "성과 분석"
+    ],
+    "curriculum": [
+      "디지털 마케팅 개요",
+      "SNS 마케팅",
+      "구글/네이버 광고",
+      "콘텐츠 마케팅",
+      "데이터 분석",
+      "전략 수립"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "choi-younghee",
+    "isPopular": "true"
+  },
+  {
+    "id": "startup-strategy",
+    "title": "스타트업 경영 전략",
+    "category": "Business",
+    "description": "성공하는 스타트업의 경영 전략과 실행 방법을 배웁니다.",
+    "duration": "10주",
+    "level": "Advanced",
+    "price": "1,000,000원",
+    "features": [
+      "현직 CEO 멘토링",
+      "실제 사례 분석",
+      "투자 유치 가이드",
+      "네트워킹"
+    ],
+    "curriculum": [
+      "비즈니스 모델 설계",
+      "시장 분석",
+      "팀 빌딩",
+      "자금 조달",
+      "성장 전략",
+      "Exit 전략"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "jung-dohyun",
+    "isPopular": "false"
+  },
+  {
+    "id": "ux-ui-design-practice",
+    "title": "UX/UI 디자인 실무",
+    "category": "Design",
+    "description": "사용자 중심 디자인 사고와 실무 도구 활용법을 익힙니다.",
+    "duration": "14주",
+    "level": "Intermediate",
+    "price": "1,100,000원",
+    "features": [
+      "Figma 실무 활용",
+      "실제 프로젝트 경험",
+      "포트폴리오 완성",
+      "디자인 시스템"
+    ],
+    "curriculum": [
+      "디자인 씽킹",
+      "사용자 리서치",
+      "와이어프레임",
+      "프로토타이핑",
+      "Visual Design",
+      "Design Handoff"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "kim-haeun",
+    "isPopular": "true"
+  },
+  {
+    "id": "motion-graphics-master",
+    "title": "모션 그래픽스 마스터",
+    "category": "Design",
+    "description": "After Effects를 활용한 전문적인 모션 그래픽스 제작 기술을 배웁니다.",
+    "duration": "12주",
+    "level": "Advanced",
+    "price": "1,300,000원",
+    "features": [
+      "After Effects 마스터",
+      "Cinema 4D 기초",
+      "실무 프로젝트",
+      "쇼릴 제작"
+    ],
+    "curriculum": [
+      "After Effects 기초",
+      "키프레임 애니메이션",
+      "이펙트 활용",
+      "3D 모션",
+      "캐릭터 애니메이션",
+      "최종 프로젝트"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "park-jisu",
+    "isPopular": "false"
+  }
+]

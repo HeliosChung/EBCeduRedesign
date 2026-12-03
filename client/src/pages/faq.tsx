@@ -2,6 +2,7 @@ import { useDocumentHead } from "@/hooks/use-document-head";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, Phone, Mail, Clock } from "lucide-react";
+import Header from "@/components/header";
 import PageUtilityLinks from "@/components/page-utility-links";
 import Footer from "@/components/footer";
 
@@ -74,7 +75,8 @@ export default function FAQ() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
+      <Header />
       {/* Header */}
       <div className="bg-muted/30 py-12">
         <div className="max-w-4xl mx-auto px-4">
