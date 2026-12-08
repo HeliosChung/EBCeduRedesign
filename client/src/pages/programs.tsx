@@ -4,35 +4,43 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Clock, Users, Star, BookOpen, CheckCircle, ArrowRight, X } from "lucide-react";
+import {
+  Clock,
+  Users,
+  Briefcase,
+  TrendingUp,
+  BookHeart,
+  Cpu,
+  CheckCircle,
+  ArrowRight,
+  Monitor,
+  Star,
+} from "lucide-react";
 import { Link, useSearch, useLocation } from "wouter";
 import Header from "@/components/header";
 import PageUtilityLinks from "@/components/page-utility-links";
 import Footer from "@/components/footer";
-import { programs, getProgramFallbackUrl, type Program } from "@/data";
+import {
+  company,
+  programs,
+  businessPillars,
+  getProgramFallbackUrl,
+  type Program,
+  type PillarKey,
+} from "@/data";
 
-const categoryIcons = {
-  IT: BookOpen,
-  Business: Users,
-  Design: Star,
+const pillarIcons: Record<PillarKey, typeof Briefcase> = {
+  hrd: Briefcase,
+  "ax-consulting": TrendingUp,
+  "kgab-senior": BookHeart,
+  "publishing-sw": Cpu,
 };
 
-const categoryNames = {
-  IT: "IT & 프로그래밍",
-  Business: "비즈니스 & 마케팅",
-  Design: "디자인 & 크리에이티브",
-};
-
-const levelNames: Record<Program["level"], string> = {
-  Beginner: "입문",
-  Intermediate: "중급",
-  Advanced: "고급",
-};
-
-const levelColors = {
-  Beginner: "bg-green-100 text-green-800 border-green-200",
-  Intermediate: "bg-blue-100 text-blue-800 border-blue-200",
-  Advanced: "bg-purple-100 text-purple-800 border-purple-200",
+const pillarBadgeColors: Record<PillarKey, string> = {
+  hrd: "bg-blue-100 text-blue-800 border-blue-200",
+  "ax-consulting": "bg-emerald-100 text-emerald-800 border-emerald-200",
+  "kgab-senior": "bg-amber-100 text-amber-900 border-amber-200",
+  "publishing-sw": "bg-purple-100 text-purple-800 border-purple-200",
 };
 
 function ProgramCard({ program }: { program: Program }) {
@@ -55,27 +63,26 @@ function ProgramCard({ program }: { program: Program }) {
       </div>
 
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <h3 className="text-xl font-semibold mb-2" data-testid={`title-${program.id}`}>
-              {program.title}
-            </h3>
-            {program.isPopular === "true" && (
-              <Badge variant="secondary" className="bg-accent text-accent-foreground mb-2">
-                인기 과정
-              </Badge>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-2 mb-2">
           <Badge
-            className={`${levelColors[program.level]} border flex-shrink-0`}
-            data-testid={`level-${program.id}`}
+            className={`${pillarBadgeColors[program.category]} border text-xs`}
+            data-testid={`badge-category-${program.id}`}
           >
-            {levelNames[program.level]}
+            {program.categoryLabel}
           </Badge>
+          {program.isPopular === "true" && (
+            <Badge variant="secondary" className="bg-accent text-accent-foreground text-xs">
+              핵심 대표 과정
+            </Badge>
+          )}
         </div>
 
+        <h3 className="text-xl font-bold text-foreground leading-snug" data-testid={`title-${program.id}`}>
+          {program.title}
+        </h3>
+
         <p
-          className="text-muted-foreground text-sm leading-relaxed"
+          className="text-muted-foreground text-sm leading-relaxed mt-1"
           data-testid={`description-${program.id}`}
         >
           {program.description}
@@ -84,32 +91,51 @@ function ProgramCard({ program }: { program: Program }) {
 
       <CardContent className="pt-0 flex flex-col flex-1">
         <div className="space-y-4 flex-1">
-          <div className="flex items-center justify-between text-sm">
-            <div className="flex items-center text-muted-foreground">
-              <Clock className="w-4 h-4 mr-1" />
+          <div className="space-y-1.5 text-xs sm:text-sm bg-muted/50 rounded-lg p-3">
+            <div className="flex items-center text-foreground">
+              <Clock className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
               <span data-testid={`duration-${program.id}`}>{program.duration}</span>
             </div>
-            <div className="text-lg font-bold text-primary" data-testid={`price-${program.id}`}>
-              {program.price}
+            <div className="flex items-center text-muted-foreground">
+              <Users className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
+              <span>{program.target}</span>
+            </div>
+            <div className="flex items-center text-muted-foreground">
+              <Monitor className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
+              <span>{program.delivery}</span>
             </div>
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-medium text-sm">주요 특징:</h4>
-            <ul className="space-y-1">
-              {program.features.slice(0, 3).map((feature, index) => (
-                <li key={index} className="flex items-center text-xs text-muted-foreground">
-                  <CheckCircle className="w-3 h-3 mr-2 text-green-500 flex-shrink-0" />
+            <h4 className="font-semibold text-xs text-foreground">핵심 특징</h4>
+            <ul className="space-y-1.5">
+              {program.features.map((feature, index) => (
+                <li key={index} className="flex items-start text-xs text-muted-foreground">
+                  <CheckCircle className="w-3.5 h-3.5 mr-2 mt-0.5 text-green-600 flex-shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
           </div>
+
+          <div className="space-y-1.5 pt-2 border-t border-border">
+            <h4 className="font-semibold text-xs text-foreground">주요 모듈</h4>
+            <div className="flex flex-wrap gap-1.5">
+              {program.curriculum.map((mod, idx) => (
+                <span
+                  key={idx}
+                  className="text-[11px] px-2 py-0.5 bg-muted rounded text-muted-foreground"
+                >
+                  {mod}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
         <Button asChild className="w-full mt-6" data-testid={`button-apply-${program.id}`}>
-          <Link to={`/inquiry?programId=${program.id}`}>
-            수강신청
+          <Link to={`/inquiry?programId=${program.id}&type=${program.category}`}>
+            맞춤 제안 · 출강 문의
             <ArrowRight className="w-4 h-4 ml-2" />
           </Link>
         </Button>
@@ -119,52 +145,40 @@ function ProgramCard({ program }: { program: Program }) {
 }
 
 export default function Programs() {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const searchString = useSearch();
   const [, setLocation] = useLocation();
-
   const urlParams = new URLSearchParams(searchString);
-  const levelFilter = urlParams.get("level")?.toLowerCase() || null;
-  const popularOnly = urlParams.get("popular") === "true";
+  const pillarParam = urlParams.get("pillar");
+
+  const validPillars = businessPillars.map((p) => p.id);
+  const initialTab =
+    pillarParam && validPillars.includes(pillarParam as PillarKey) ? pillarParam : "all";
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialTab);
 
   useEffect(() => {
-    if (levelFilter || popularOnly) {
+    if (pillarParam && validPillars.includes(pillarParam as PillarKey)) {
+      setSelectedCategory(pillarParam);
+    } else if (!pillarParam) {
       setSelectedCategory("all");
     }
-  }, [levelFilter, popularOnly]);
+  }, [pillarParam]);
 
-  useDocumentHead({
-    title: "교육 프로그램 | 이비씨에듀",
-    description:
-      "IT, 비즈니스, 디자인 분야의 전문 교육 프로그램을 만나보세요. 실무 중심의 커리큘럼과 최고의 강사진이 함께합니다.",
-  });
-
-  const applyQueryFilters = (list: Program[]) => {
-    return list.filter((program) => {
-      if (levelFilter && program.level.toLowerCase() !== levelFilter) {
-        return false;
-      }
-      if (popularOnly && program.isPopular !== "true") {
-        return false;
-      }
-      return true;
-    });
+  const handleTabChange = (val: string) => {
+    setSelectedCategory(val);
+    if (val === "all") {
+      setLocation("/programs");
+    } else {
+      setLocation(`/programs?pillar=${val}`);
+    }
   };
 
-  const basePrograms = applyQueryFilters(programs);
-  const categories = Array.from(new Set(programs.map((p) => p.category)));
-  const popularPrograms = programs.filter((p) => p.isPopular === "true");
-  const hasQueryFilter = Boolean(levelFilter || popularOnly);
+  useDocumentHead({
+    title: `사업영역 및 프로그램 | ${company.brandName}`,
+    description:
+      "기업교육·HRD(리더십·조직활성화·산업안전보건교육), 경영·소상공인·지역 서점 AX 컨설팅, 시니어 K-GAB 평생교육, 출판 및 AI·SW 개발 프로그램을 확인하세요.",
+  });
 
-  const activeFilterLabel = popularOnly
-    ? "인기 과정"
-    : levelFilter === "beginner"
-      ? "입문 과정"
-      : levelFilter === "intermediate"
-        ? "중급 과정"
-        : levelFilter === "advanced"
-          ? "고급 과정"
-          : null;
+  const popularPrograms = programs.filter((p) => p.isPopular === "true");
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -178,12 +192,12 @@ export default function Programs() {
           </div>
 
           <div className="text-center">
-            <h1 className="text-4xl lg:text-5xl font-bold text-foreground mb-4">
-              교육 프로그램
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4">
+              4대 핵심 사업 · 프로그램
             </h1>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              실무 중심의 체계적인 커리큘럼으로 전문성을 키워보세요. 각 분야의 전문가와 함께하는
-              특별한 학습 경험을 제공합니다.
+            <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
+              기업·공공기관·소상공인·시니어 현장의 필요에 맞춰 설계된
+              {company.brandName}의 교육·컨설팅·출판·SW 솔루션 라인업입니다.
             </p>
           </div>
         </div>
@@ -191,52 +205,34 @@ export default function Programs() {
 
       {/* Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {hasQueryFilter && activeFilterLabel && (
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
-            <Badge variant="secondary" className="px-4 py-1.5 text-sm">
-              선택된 필터: {activeFilterLabel} ({basePrograms.length}개)
-            </Badge>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setLocation("/programs")}
-              data-testid="button-clear-filter"
-            >
-              <X className="w-4 h-4 mr-1" />
-              전체 과정 보기
-            </Button>
-          </div>
-        )}
-
-        <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-2 sm:grid-cols-4 h-auto gap-1 p-1 mb-8">
+        <Tabs value={selectedCategory} onValueChange={handleTabChange}>
+          <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1 mb-10">
             <TabsTrigger
               value="all"
-              className="py-2 px-3 text-xs sm:text-sm whitespace-nowrap"
+              className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap"
               data-testid="tab-all"
             >
-              전체
+              전체 ({programs.length})
             </TabsTrigger>
-            {categories.map((category) => (
+            {businessPillars.map((pillar) => (
               <TabsTrigger
-                key={category}
-                value={category}
-                className="py-2 px-3 text-xs sm:text-sm whitespace-nowrap"
-                data-testid={`tab-${category.toLowerCase()}`}
+                key={pillar.id}
+                value={pillar.id}
+                className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap"
+                data-testid={`tab-${pillar.id}`}
               >
-                {categoryNames[category] || category}
+                {pillar.shortTitle}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          {/* Popular Programs */}
-          {selectedCategory === "all" && !hasQueryFilter && popularPrograms.length > 0 && (
-            <div className="mb-12">
+          {selectedCategory === "all" && popularPrograms.length > 0 && (
+            <div className="mb-14">
               <div className="flex items-center mb-6">
                 <Star className="w-6 h-6 text-accent mr-3" />
-                <h2 className="text-2xl font-bold text-foreground">인기 과정</h2>
+                <h2 className="text-2xl font-bold text-foreground">핵심 대표 프로그램</h2>
               </div>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="section-popular">
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6" data-testid="section-popular">
                 {popularPrograms.map((program) => (
                   <ProgramCard key={program.id} program={program} />
                 ))}
@@ -245,43 +241,34 @@ export default function Programs() {
           )}
 
           <TabsContent value="all">
-            {!hasQueryFilter && (
-              <h2 className="text-2xl font-bold text-foreground mb-6">전체 교육 과정</h2>
-            )}
+            <h2 className="text-2xl font-bold text-foreground mb-6">전체 사업 프로그램</h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="section-all">
-              {basePrograms.map((program) => (
+              {programs.map((program) => (
                 <ProgramCard key={program.id} program={program} />
               ))}
             </div>
           </TabsContent>
 
-          {categories.map((category) => {
-            const categoryList = basePrograms.filter((program) => program.category === category);
-            const Icon = categoryIcons[category];
+          {businessPillars.map((pillar) => {
+            const categoryList = programs.filter((program) => program.category === pillar.id);
+            const Icon = pillarIcons[pillar.id];
             return (
-              <TabsContent key={category} value={category}>
-                <div className="mb-6">
-                  <div className="flex items-center mb-4">
-                    <Icon className="w-6 h-6 text-primary mr-3" />
-                    <h2 className="text-2xl font-bold text-foreground">
-                      {categoryNames[category]}
-                    </h2>
+              <TabsContent key={pillar.id} value={pillar.id}>
+                <div className="bg-muted/40 rounded-xl p-6 mb-8 border border-border">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Icon className="w-6 h-6 text-primary" />
+                    <h2 className="text-2xl font-bold text-foreground">{pillar.title}</h2>
                   </div>
+                  <p className="text-muted-foreground text-sm sm:text-base">{pillar.description}</p>
                 </div>
-                {categoryList.length > 0 ? (
-                  <div
-                    className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
-                    data-testid={`section-${category.toLowerCase()}`}
-                  >
-                    {categoryList.map((program) => (
-                      <ProgramCard key={program.id} program={program} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12 text-muted-foreground">
-                    선택하신 조건에 해당하는 과정이 없습니다.
-                  </div>
-                )}
+                <div
+                  className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+                  data-testid={`section-${pillar.id}`}
+                >
+                  {categoryList.map((program) => (
+                    <ProgramCard key={program.id} program={program} />
+                  ))}
+                </div>
               </TabsContent>
             );
           })}

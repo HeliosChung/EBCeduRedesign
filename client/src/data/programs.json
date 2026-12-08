@@ -1,158 +1,194 @@
 [
   {
-    "id": "fullstack-web-master",
-    "title": "풀스택 웹개발 마스터",
-    "category": "IT",
-    "description": "React와 Node.js를 활용한 현대적 웹 애플리케이션 개발의 모든 것을 배웁니다.",
-    "duration": "16주",
-    "level": "Intermediate",
-    "price": "1,200,000원",
+    "id": "hrd-leadership-coaching",
+    "title": "성과중심 리더십 & 코칭 과정",
+    "category": "hrd",
+    "categoryLabel": "기업교육 · HRD",
+    "description": "팀장·중간관리자·전 사원을 대상으로 변화관리 리더십, 목표관리, 갈등관리와 커뮤니케이션, 성과주의 코칭 역량을 체계적으로 육성합니다.",
+    "duration": "1일(8H) ~ 20H 맞춤형",
+    "target": "임원 · 팀장 · 중간관리자 · 전 임직원",
+    "delivery": "기업 출강 · 워크숍 · 실시간 온라인",
     "features": [
-      "실습 중심 커리큘럼",
-      "1:1 멘토링",
-      "포트폴리오 제작",
-      "취업 지원"
+      "웅진·금융권 등에서 검증된 팀장 리더십·코칭 커리큘럼",
+      "사전 진단(ECAT/설문) 기반 조직 이슈 맞춤형 설계",
+      "사례연구·롤플레이·액션플랜 중심의 현업 적용 훈련"
     ],
     "curriculum": [
-      "HTML/CSS/JavaScript 심화",
-      "React 개발",
-      "Node.js & Express",
-      "데이터베이스 설계",
-      "API 개발",
-      "배포 및 운영"
+      "변화 환경 속 리더의 역할과 셀프리더십(Self Leadership)",
+      "전략적 목표관리(MBO)와 성과주의 코칭(EMCC)",
+      "갈등관리와 공감적 커뮤니케이션·멘토링 스킬",
+      "현업 과제 도출 및 실행 계획(Action Plan) 수립"
     ],
-    "imageUrl": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "kim-taehyun",
+    "imageUrl": "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "network-hrd",
     "isPopular": "true"
   },
   {
-    "id": "ai-ml-practice",
-    "title": "AI/ML 실무 과정",
-    "category": "IT",
-    "description": "Python을 활용한 머신러닝과 딥러닝 기술을 실무 프로젝트로 학습합니다.",
-    "duration": "12주",
-    "level": "Advanced",
-    "price": "1,500,000원",
+    "id": "hrd-team-activation",
+    "title": "조직활성화 & 변화혁신 워크숍",
+    "category": "hrd",
+    "categoryLabel": "기업교육 · HRD",
+    "description": "부서 간 벽 허물기, 신뢰와 공감 형성, 변화와 혁신 마인드셋 내재화를 통해 조직의 실행 에너지와 협업 문화를 끌어올립니다.",
+    "duration": "4H ~ 16H 맞춤형",
+    "target": "전 임직원 · 프로젝트 팀 · 신규 조직",
+    "delivery": "현장 참여형 워크숍 · 팀빌딩",
     "features": [
-      "최신 AI 기술",
-      "실제 데이터 활용",
-      "논문 리뷰",
-      "프로젝트 경진대회"
+      "참여·체험형 과제해결 프로그램(변화혁신·팀빌딩)",
+      "세대·직급 간 소통 촉진 및 심리적 안전감 구축",
+      "교육 직후 현업 실천 선언 및 사후 팔로업 지원"
     ],
     "curriculum": [
-      "Python 기초",
-      "데이터 분석",
-      "머신러닝 알고리즘",
-      "딥러닝",
-      "컴퓨터 비전",
-      "자연어 처리"
+      "환경 변화 조망과 조직 현상 진단",
+      "신뢰와 공감을 만드는 팀 협업 시뮬레이션",
+      "문제해결(Problem Solving) 및 창의적 기획 워크숍",
+      "우리 팀의 핵심가치·실행 약속 도출"
     ],
-    "imageUrl": "https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "lee-sujin",
+    "imageUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "network-hrd",
     "isPopular": "false"
   },
   {
-    "id": "digital-marketing-pro",
-    "title": "디지털 마케팅 전문가",
-    "category": "Business",
-    "description": "SNS, SEO, 광고 운영까지 디지털 마케팅의 핵심을 마스터합니다.",
-    "duration": "8주",
-    "level": "Beginner",
-    "price": "800,000원",
+    "id": "hrd-industrial-safety",
+    "title": "산업안전보건교육 (법정·현장 안전 리더십)",
+    "category": "hrd",
+    "categoryLabel": "기업교육 · HRD",
+    "description": "산업안전보건법 및 중대재해 예방 기조에 맞춘 관리감독자·근로자 대상 실효성 있는 현장 안전보건교육과 안전문화 정착 과정을 운영합니다.",
+    "duration": "2H ~ 16H (법정·맞춤형)",
+    "target": "관리감독자 · 현장 근로자 · 안전보건 담당자",
+    "delivery": "사업장 출강 · 집체 교육",
     "features": [
-      "실제 광고 계정 실습",
-      "마케팅 툴 활용",
-      "캠페인 기획",
-      "성과 분석"
+      "형식적 주입식을 탈피한 사례·참여 중심 안전의식 교육",
+      "업종별 위험성 평가 이해 및 현장 유해·위험요인 발굴 실습",
+      "관리감독자의 안전 리더십과 작업 전 안전점검(TBM) 소통 훈련"
     ],
     "curriculum": [
-      "디지털 마케팅 개요",
-      "SNS 마케팅",
-      "구글/네이버 광고",
-      "콘텐츠 마케팅",
-      "데이터 분석",
-      "전략 수립"
+      "산업안전보건법 핵심 이해 및 중대재해 예방 원칙",
+      "업종별 사고 사례 분석과 위험성 평가 실무",
+      "근로자 건강보호·직무스트레스 관리 및 응급대응",
+      "관리감독자 안전 소통(TBM) 및 현장 안전문화 구축"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "network-hrd",
+    "isPopular": "true"
+  },
+  {
+    "id": "ax-bookstore-smb",
+    "title": "소상공인 · 지역 서점 AX(디지털 전환) 컨설팅",
+    "category": "ax-consulting",
+    "categoryLabel": "경영 · AX 컨설팅",
+    "description": "소상공인과 지역 서점이 생성형 AI와 디지털 도구를 활용해 홍보·고객관리·재고/업무 효율을 혁신하고 지속 가능한 수익모델을 만들도록 밀착 코칭합니다.",
+    "duration": "진단 1회 ~ 8주 밀착 컨설팅",
+    "target": "지역 서점 · 소상공인 · 자영업 · 협동조합",
+    "delivery": "현장 방문 컨설팅 · 1:1 실습 코칭",
+    "features": [
+      "지역 서점·오프라인 매장 특화 AI 콘텐츠/홍보 자동화",
+      "복잡한 IT 용어 없이 바로 써먹는 실전 AX 워크플로우 구축",
+      "단골 고객 관리(CRM)·문화 프로그램 연계 수익 다각화 설계"
+    ],
+    "curriculum": [
+      "매장·사업 현황 진단 및 디지털 전환(AX) 우선순위 도출",
+      "생성형 AI를 활용한 상세페이지·SNS·큐레이션 콘텐츠 제작",
+      "노코드·웹 도구를 활용한 예약·문의·고객관리 자동화",
+      "지역 커뮤니티·교육/독서모임 결합형 매출 확장 모델 실행"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "network-ax",
+    "isPopular": "true"
+  },
+  {
+    "id": "ax-management-assessment",
+    "title": "경영전략 · 영업조직 진단 및 역량 평가 컨설팅",
+    "category": "ax-consulting",
+    "categoryLabel": "경영 · AX 컨설팅",
+    "description": "교보문고 임원 평가센터와 KOTRA 아카데미 표준화 수행 경험을 바탕으로 중소·중견기업의 경영전략, 영업조직 육성체계, 역량진단(ECAT)을 설계합니다.",
+    "duration": "프로젝트별 4주 ~ 12주",
+    "target": "기업 경영진 · HRD/기획부서 · 영업조직",
+    "delivery": "프로젝트 컨설팅 · 경영진 보고",
+    "features": [
+      "핵심 역량 모델링 및 객관적 역량 진단(Assessment) 설계",
+      "영업조직 활동관리·성과관리(PIP) 및 관리자 육성체계 수립",
+      "사내강사 육성 및 교육과정 운영 매뉴얼 표준화"
+    ],
+    "curriculum": [
+      "경영 환경 분석 및 조직·직무 핵심 이슈 인터뷰",
+      "역량사전·역량모델링 및 평가 기준 설계",
+      "맞춤형 교육·코칭 체계 및 영업 프로세스 개선안 수립",
+      "시범 운영, 결과 리포트 및 내부 정착 가이드 이관"
     ],
     "imageUrl": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "choi-younghee",
-    "isPopular": "true"
-  },
-  {
-    "id": "startup-strategy",
-    "title": "스타트업 경영 전략",
-    "category": "Business",
-    "description": "성공하는 스타트업의 경영 전략과 실행 방법을 배웁니다.",
-    "duration": "10주",
-    "level": "Advanced",
-    "price": "1,000,000원",
-    "features": [
-      "현직 CEO 멘토링",
-      "실제 사례 분석",
-      "투자 유치 가이드",
-      "네트워킹"
-    ],
-    "curriculum": [
-      "비즈니스 모델 설계",
-      "시장 분석",
-      "팀 빌딩",
-      "자금 조달",
-      "성장 전략",
-      "Exit 전략"
-    ],
-    "imageUrl": "https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "jung-dohyun",
+    "instructorId": "jung-seungil",
     "isPopular": "false"
   },
   {
-    "id": "ux-ui-design-practice",
-    "title": "UX/UI 디자인 실무",
-    "category": "Design",
-    "description": "사용자 중심 디자인 사고와 실무 도구 활용법을 익힙니다.",
-    "duration": "14주",
-    "level": "Intermediate",
-    "price": "1,100,000원",
+    "id": "kgab-senior-autobiography",
+    "title": "K-GAB 시니어 AI 자서전 10주 교육 & 강사 양성과정",
+    "category": "kgab-senior",
+    "categoryLabel": "시니어 · K-GAB",
+    "description": "제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 스마트폰 음성 구술·AI 필사 기술을 결합해 10주 만에 실물 자서전을 완성하는 평생교육 및 전문 강사 양성과정입니다.",
+    "duration": "10주 정규(주 1회 120분) / 강사과정 별도",
+    "target": "공공도서관 · 노인복지관 · 평생학습관 · 시니어 · 예비 강사",
+    "delivery": "기관 출강(B2G) · 워크숍 · 출판기념회 연계",
     "features": [
-      "Figma 실무 활용",
-      "실제 프로젝트 경험",
-      "포트폴리오 완성",
-      "디자인 시스템"
+      "디지털·글쓰기 장벽을 낮춘 스마트폰 음성 구술 + 지능형 필사 비서 방식",
+      "3:7 황금률(설명 35분·실습 70분) 및 3불 원칙 기반 심리적 안전감 운영",
+      "수료생 전원 실물 종이책(POD) 발간·출판기념회 및 강사 양성과정 연계"
     ],
     "curriculum": [
-      "디자인 씽킹",
-      "사용자 리서치",
-      "와이어프레임",
-      "프로토타이핑",
-      "Visual Design",
-      "Design Handoff"
+      "제임스 비렌 지시적 자서전(GAB) 이해와 생애 분기점 탐색",
+      "10대 생애 주제별 오감 회고·음성 구술 및 원석(Raw Stone) 낭독",
+      "빨간 펜 3단어 수술을 통한 저자 주체적 원고 다듬기",
+      "단행본 편집·POD 출판 완성 및 강사 양성과정 현장 코칭 실습"
     ],
-    "imageUrl": "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "kim-haeun",
+    "imageUrl": "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "jung-seungil",
     "isPopular": "true"
   },
   {
-    "id": "motion-graphics-master",
-    "title": "모션 그래픽스 마스터",
-    "category": "Design",
-    "description": "After Effects를 활용한 전문적인 모션 그래픽스 제작 기술을 배웁니다.",
-    "duration": "12주",
-    "level": "Advanced",
-    "price": "1,300,000원",
+    "id": "publishing-pod-series",
+    "title": "전문서적 · 교육교재 기획 및 POD 출판 지원",
+    "category": "publishing-sw",
+    "categoryLabel": "출판 · AI/SW 개발",
+    "description": "기업교육·경영·생애설계 전문서적 출판 노하우를 바탕으로 기관·기업 맞춤형 교재, 시리즈 도서, 소량 다품종 POD(주문형 인쇄) 및 전자책 출간을 원스톱으로 지원합니다.",
+    "duration": "기획~출간 4주 ~ 10주",
+    "target": "공공기관 · 교육기관 · 기업 · 전문 강사 및 저자",
+    "delivery": "기획·편집·조판·ISBN 등록·POD/전자책 유통",
     "features": [
-      "After Effects 마스터",
-      "Cinema 4D 기초",
-      "실무 프로젝트",
-      "쇼릴 제작"
+      "『누구나 쉽게 쓰는 AI 자서전 수업』 시리즈 등 실전 교육서 기획·출판",
+      "재고 부담 없는 POD(교보 퍼플·부크크 등) 및 정식 ISBN 유통 연계",
+      "기관 성과보고서·지역 생활사 아카이브·단체 문집 맞춤 제작"
     ],
     "curriculum": [
-      "After Effects 기초",
-      "키프레임 애니메이션",
-      "이펙트 활용",
-      "3D 모션",
-      "캐릭터 애니메이션",
-      "최종 프로젝트"
+      "출판 기획·목차 구조화 및 독자 타깃 설계",
+      "원고 윤문·교정교열 및 전문 내·표지 디자인 조판",
+      "ISBN 발급, 종이책(POD) 시생산 및 품질 검수",
+      "온·오프라인 서점 유통 등록 및 출판기념회 운영 지원"
     ],
-    "imageUrl": "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&h=450",
-    "instructorId": "park-jisu",
+    "imageUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "han-suna",
+    "isPopular": "false"
+  },
+  {
+    "id": "sw-ai-solution",
+    "title": "AI 교육 웹 플랫폼 · 업무 자동화 SW 개발",
+    "category": "publishing-sw",
+    "categoryLabel": "출판 · AI/SW 개발",
+    "description": "교육 현장의 실습용 웹앱(음성 구술·AI 첨삭·강의 대시보드)부터 중소기업·소상공인의 반복 업무를 줄이는 맞춤형 AI·웹 소프트웨어 시스템을 개발·구축합니다.",
+    "duration": "MVP 3주 ~ 맞춤 시스템 12주",
+    "target": "교육기관 · 지자체 · 중소기업 · 소상공인",
+    "delivery": "요구분석 · UI/UX 설계 · 개발 · 배포 및 유지보수",
+    "features": [
+      "시니어·비전문가도 쉽게 쓰는 고접근성(HCD) 웹 애플리케이션 설계",
+      "생성형 AI·음성인식(STT)·문서 자동화 워크플로우 실무 연동",
+      "유지비 부담을 낮춘 경량 클라우드·정적/서버리스 아키텍처 구축"
+    ],
+    "curriculum": [
+      "현업 프로세스 분석 및 기능 명세(PRD)·화면 설계",
+      "AI API·음성/문서 처리 엔진 및 반응형 프론트엔드 개발",
+      "실사용자(시니어·현업 담당자) 사용성 검증 및 품질 점검",
+      "클라우드 배포, 운영 매뉴얼 이관 및 고도화 지원"
+    ],
+    "imageUrl": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&h=450",
+    "instructorId": "network-sw",
     "isPopular": "false"
   }
 ]

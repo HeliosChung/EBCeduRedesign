@@ -1,0 +1,70 @@
+[
+  {
+    "id": "hrd",
+    "order": "01",
+    "title": "기업교육 · HRD",
+    "shortTitle": "기업교육·HRD",
+    "subtitle": "리더십 · 조직활성화 · 산업안전보건교육",
+    "description": "1997년 EBC 출범 이래 삼성·금융권·공공기관에서 검증된 성과중심 기업교육과 역량진단(ECAT), 법정·현장 산업안전보건교육을 맞춤형으로 설계·운영합니다.",
+    "highlights": [
+      "계층별 리더십(팀장·중간관리자·셀프리더십) 및 코칭",
+      "조직활성화·변화관리 워크숍 및 갈등관리·커뮤니케이션",
+      "산업안전보건교육(관리감독자·현장 안전의식·법정 의무교육)",
+      "역량평가(Assessment Center) 및 분야별 검증 강사 매칭"
+    ],
+    "targetAudience": "대기업 · 중견/중소기업 · 금융기관 · 공공기관",
+    "accentColor": "primary",
+    "inquiryType": "hrd"
+  },
+  {
+    "id": "ax-consulting",
+    "order": "02",
+    "title": "경영 · 소상공인 · 지역 서점 AX 컨설팅",
+    "shortTitle": "경영·AX 컨설팅",
+    "subtitle": "경영전략 진단 · AI 기반 디지털 전환(AX)",
+    "description": "기업 경영진단과 성과체계 구축부터 소상공인·지역 서점의 AI 활용 업무자동화, 온라인 판로 확장, 콘텐츠 마케팅까지 현장에 바로 적용되는 AX 컨설팅을 제공합니다.",
+    "highlights": [
+      "중소기업·영업조직 진단 및 성과창출형 육성체계 컨설팅",
+      "지역 서점·소상공인 맞춤형 AX(AI 전환) 현장 코칭",
+      "생성형 AI 기반 홍보·고객관리·운영 자동화 워크플로우 구축",
+      "오프라인 매장·문화공간 브랜딩 및 수익모델 다각화 자문"
+    ],
+    "targetAudience": "중소기업 · 소상공인 · 지역 서점 · 협회/조합",
+    "accentColor": "emerald",
+    "inquiryType": "ax-consulting"
+  },
+  {
+    "id": "kgab-senior",
+    "order": "03",
+    "title": "시니어 평생교육 및 K-GAB 자서전",
+    "shortTitle": "시니어·K-GAB",
+    "subtitle": "지시적 자서전(K-GAB) 교육 · 강사 양성과정 · 플랫폼",
+    "description": "제임스 비렌(James E. Birren)의 지시적 자서전(GAB) 이론과 스마트폰 음성 구술·AI 기술을 결합한 한국형 K-GAB 생애사 교육, 전문 강사 양성과정 및 아카이빙 플랫폼을 운영합니다.",
+    "highlights": [
+      "지자체·공공도서관·노인복지관 대상 10주 AI 자서전 수업 출강",
+      "시니어·신중년 생애 회고를 통한 심리적 치유 및 자아통합 지원",
+      "K-GAB 전문 강사 양성과정(3:7 황금률 실습·수료 평가 기준)",
+      "음성 구술 기반 자서전 집필·출판 연계 디지털 플랫폼 기획·운영"
+    ],
+    "targetAudience": "지자체 · 공공도서관 · 노인복지관 · 평생학습관 · 시니어",
+    "accentColor": "amber",
+    "inquiryType": "kgab-senior"
+  },
+  {
+    "id": "publishing-sw",
+    "order": "04",
+    "title": "출판 및 AI 교육·업무 솔루션 개발",
+    "shortTitle": "출판·AI/SW 개발",
+    "subtitle": "전문서적·POD 출판 · AI 교육 웹앱 및 업무 SW 구축",
+    "description": "기업교육·경영 전문서적 및 시리즈 교재 출판(POD 포함) 역량과 실무형 AI 교육 웹 플랫폼·업무 자동화 소프트웨어 개발 역량을 결합해 지식의 제품화를 실현합니다.",
+    "highlights": [
+      "『누구나 쉽게 쓰는 AI 자서전 수업』 시리즈 등 교육·경영 전문서 출판",
+      "기관·기업 맞춤형 교재 개발, ISBN 등록 및 무재고 POD 출판 지원",
+      "AI 음성 구술·문서 정제·학습 관리용 교육 웹 애플리케이션 개발",
+      "소상공인·교육기관 맞춤형 업무 자동화 SW 및 웹 시스템 구축"
+    ],
+    "targetAudience": "공공기관 · 교육기관 · 기업 · 저자/출판 파트너",
+    "accentColor": "purple",
+    "inquiryType": "publishing-sw"
+  }
+]

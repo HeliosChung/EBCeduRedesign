@@ -3,17 +3,18 @@ import { useDocumentHead } from "@/hooks/use-document-head";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
+import { company, businessPillars } from "@/data";
 
 export default function TermsPage() {
   useDocumentHead({
-    title: "이용약관 | 이비씨에듀",
-    description: "이비씨에듀 서비스 이용약관 안내 페이지입니다.",
+    title: `이용약관 | ${company.brandName}`,
+    description: `${company.legalName} 홈페이지 및 서비스 이용약관 안내 페이지입니다.`,
   });
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      {/* Header */}
+
       <div className="bg-muted/30 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6">
@@ -23,161 +24,87 @@ export default function TermsPage() {
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Card>
-          <CardContent className="p-8">
+          <CardContent className="p-6 sm:p-8">
             <div className="space-y-8">
               <section>
                 <h2 className="text-xl font-semibold mb-4 text-foreground">제1조 (목적)</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  본 약관은 이비씨에듀(이하 "회사")가 제공하는 교육 서비스의 이용과 관련하여 회사와 이용자간의 권리, 의무 및 
-                  책임사항, 기타 필요한 사항을 규정함을 목적으로 합니다.
+                  본 약관은 {company.legalName}(이하 &ldquo;사업자&rdquo;)가 운영하는 공식 웹사이트를
+                  통해 제공하는 교육컨설팅·출판·소프트웨어 개발 안내 및 상담 문의 서비스의 이용조건과
+                  절차, 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
                 </p>
               </section>
 
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제2조 (정의)</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  본 약관에서 사용하는 용어의 정의는 다음과 같습니다:
-                </p>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>• "서비스"라 함은 회사가 제공하는 모든 교육 관련 서비스를 말합니다.</li>
-                  <li>• "이용자"라 함은 본 약관에 따라 회사가 제공하는 서비스를 받는 자를 말합니다.</li>
-                  <li>• "강의"라 함은 회사가 제공하는 교육 프로그램을 말합니다.</li>
-                  <li>• "강사"라 함은 회사에서 교육을 담당하는 전문가를 말합니다.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제3조 (서비스의 제공)</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  회사는 다음과 같은 서비스를 제공합니다:
+                <h2 className="text-xl font-semibold mb-4 text-foreground">제2조 (제공 서비스의 범위)</h2>
+                <p className="text-muted-foreground leading-relaxed mb-3">
+                  {company.legalName}는 다음의 핵심 사업 영역에 관한 정보 제공, 맞춤 제안 및 상담
+                  접수 서비스를 제공합니다.
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li>• IT, Business, Design 분야의 전문 교육</li>
-                  <li>• 온라인 및 오프라인 강의 서비스</li>
-                  <li>• 전문 강사진을 통한 맞춤형 교육</li>
-                  <li>• 교육 상담 및 컨설팅 서비스</li>
-                  <li>• 기타 교육과 관련된 부대 서비스</li>
+                  {businessPillars.map((pillar) => (
+                    <li key={pillar.id}>
+                      • <strong>{pillar.title}</strong>: {pillar.subtitle}
+                    </li>
+                  ))}
                 </ul>
               </section>
 
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제4조 (서비스 이용 신청)</h2>
+                <h2 className="text-xl font-semibold mb-4 text-foreground">제3조 (계약 체결 및 비용 정산)</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  서비스 이용을 희망하는 자는 회사가 정한 방법에 따라 다음 사항을 기재하여 신청해야 합니다:
+                  구체적인 교육 출강, 컨설팅 용역, 도서 출판(POD) 및 소프트웨어 개발은 웹사이트 문의
+                  접수 이후 별도의 제안서·견적서 합의 및 개별 계약서에 따라 체결·정산됩니다.
+                  정식 전자세금계산서는 계약 조건에 따라 발행됩니다.
                 </p>
-                <ul className="mt-4 space-y-2 text-muted-foreground">
-                  <li>• 성명</li>
-                  <li>• 연락처 (전화번호, 이메일주소)</li>
-                  <li>• 수강희망과목</li>
-                  <li>• 기타 회사가 필요하다고 인정하는 사항</li>
-                </ul>
               </section>
 
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제5조 (수강료 및 결제)</h2>
-                <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>1.</strong> 수강료는 각 강의별로 별도 책정되며, 홈페이지 또는 상담을 통해 안내됩니다.
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>2.</strong> 수강료 결제는 현금, 카드, 계좌이체 등 회사가 정한 방법으로 가능합니다.
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>3.</strong> 수강료는 강의 시작 전까지 완납하는 것을 원칙으로 합니다.
-                  </p>
-                </div>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제6조 (환불 정책)</h2>
-                <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>1.</strong> 강의 시작 7일 전: 전액 환불
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>2.</strong> 강의 시작 3일 전: 80% 환불
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>3.</strong> 강의 시작 후: 진행된 강의 횟수에 따라 차등 환불
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>4.</strong> 회사의 사정으로 강의가 취소되는 경우: 전액 환불
-                  </p>
-                </div>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제7조 (이용자의 의무)</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  이용자는 다음 행위를 하여서는 아니 됩니다:
-                </p>
-                <ul className="space-y-2 text-muted-foreground">
-                  <li>• 타인의 정보 도용</li>
-                  <li>• 허위 정보의 제공</li>
-                  <li>• 강의 중 타인에게 피해를 주는 행위</li>
-                  <li>• 강의 자료의 무단 복제 및 배포</li>
-                  <li>• 기타 관련 법령에 위배되는 행위</li>
-                </ul>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제8조 (회사의 의무)</h2>
-                <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>1.</strong> 회사는 안정적인 교육 서비스 제공을 위해 노력합니다.
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>2.</strong> 회사는 이용자의 개인정보를 보호하며, 관련 법령을 준수합니다.
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    <strong>3.</strong> 회사는 양질의 교육 콘텐츠 제공을 위해 지속적으로 개선에 노력합니다.
-                  </p>
-                </div>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제9조 (손해배상)</h2>
+                <h2 className="text-xl font-semibold mb-4 text-foreground">제4조 (지식재산권 및 저작권)</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  회사와 이용자는 본 약관을 위반하여 상대방에게 손해를 끼친 경우, 그 손해를 배상할 책임이 있습니다. 
-                  단, 천재지변 등 불가항력으로 인한 손해에 대해서는 배상 책임을 지지 않습니다.
+                  본 웹사이트에 게시된 커리큘럼, 교재, 출판물, 소프트웨어 설계 및 문안에 대한
+                  저작권과 지식재산권은 {company.legalName} 또는 정당한 권리자에게 귀속되며, 사전
+                  서면 동의 없이 무단 복제·배포·상업적 이용을 금합니다.
                 </p>
               </section>
 
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제10조 (분쟁 해결)</h2>
-                <p className="text-muted-foreground leading-relaxed">
-                  본 약관에 관한 분쟁은 대한민국 법률에 따라 해결하며, 관할 법원은 회사의 본사 소재지를 관할하는 법원으로 합니다.
-                </p>
-              </section>
-
-              <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">제11조 (연락처)</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
-                  서비스 이용 및 약관에 관한 문의사항은 아래로 연락주시기 바랍니다:
-                </p>
-                <div className="p-4 bg-muted rounded-lg">
-                  <div className="space-y-2 text-muted-foreground">
-                    <div><strong>회사명:</strong> 이비씨에듀</div>
-                    <div><strong>이메일:</strong> sdhankr@gmail.com</div>
-                    <div><strong>전화:</strong> 02-6263-0487</div>
-                    <div><strong>주소:</strong> 서울시 종로구 옥인6길32 고려빌라B02호</div>
+                <h2 className="text-xl font-semibold mb-4 text-foreground">제5조 (사업자 정보 및 연락처)</h2>
+                <div className="p-4 bg-muted rounded-lg space-y-1.5 text-sm text-muted-foreground">
+                  <div>
+                    <strong>상호:</strong> {company.legalName} ({company.businessTypeLabel})
+                  </div>
+                  <div>
+                    <strong>{company.representativeTitle}:</strong> {company.representativeName}
+                  </div>
+                  <div>
+                    <strong>사업자등록번호:</strong> {company.businessRegistrationNumber}
+                  </div>
+                  <div>
+                    <strong>대표전화 · FAX:</strong> {company.contact.phone}
+                  </div>
+                  <div>
+                    <strong>이메일:</strong> {company.contact.email}
+                  </div>
+                  <div>
+                    <strong>사업장 소재지:</strong> {company.address}
                   </div>
                 </div>
               </section>
 
               <section>
-                <h2 className="text-xl font-semibold mb-4 text-foreground">부칙</h2>
-                <p className="text-muted-foreground">
-                  본 약관은 2024년 1월 1일부터 적용됩니다.
+                <h2 className="text-xl font-semibold mb-3 text-foreground">부칙</h2>
+                <p className="text-muted-foreground text-sm">
+                  본 이용약관은 {company.policyEffectiveDate}부터 적용됩니다.
                 </p>
               </section>
             </div>
           </CardContent>
         </Card>
-      </div>
+      </main>
+
       <Footer />
     </div>
   );

@@ -14,6 +14,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { navigationConfig, type MenuItem } from "./nav.config";
+import { company } from "@/data";
 import { cn } from "@/lib/utils";
 
 export default function Header() {
@@ -52,14 +53,14 @@ export default function Header() {
         <Link
           to={item.to}
           className={cn(
-            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-muted focus:bg-muted",
             item.description ? "" : "font-medium",
           )}
           data-testid={`nav-link-${item.title}`}
         >
-          <div className="text-sm font-medium leading-none">{item.title}</div>
+          <div className="text-sm font-semibold text-foreground leading-none">{item.title}</div>
           {item.description && (
-            <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
+            <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1">
               {item.description}
             </p>
           )}
@@ -77,7 +78,7 @@ export default function Header() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Company Logo */}
+          {/* Brand Logo */}
           <Link
             to="/"
             className="flex items-center space-x-3 hover:opacity-90 transition-opacity"
@@ -86,12 +87,19 @@ export default function Header() {
             <div className="bg-primary text-primary-foreground w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg">
               EBC
             </div>
-            <div className="text-xl font-bold text-foreground">이비씨에듀</div>
+            <div>
+              <div className="text-lg font-bold text-foreground leading-tight">
+                {company.brandName}
+              </div>
+              <div className="text-[11px] text-muted-foreground hidden sm:block leading-tight">
+                {company.brandNameEn}
+              </div>
+            </div>
           </Link>
 
           {/* Desktop Navigation */}
           <NavigationMenu className="hidden lg:flex">
-            <NavigationMenuList className="space-x-2">
+            <NavigationMenuList className="space-x-1">
               {navigationConfig.map((item, index) => (
                 <NavigationMenuItem key={index}>
                   {item.children ? (
@@ -106,7 +114,7 @@ export default function Header() {
                         {item.title}
                       </NavigationMenuTrigger>
                       <NavigationMenuContent>
-                        <div className="grid gap-3 p-4 w-[400px] lg:w-[500px] lg:grid-cols-2">
+                        <div className="grid gap-2 p-4 w-[440px] lg:w-[540px] lg:grid-cols-2">
                           {item.children.map((child, childIndex) => (
                             <NavigationMenuLinkItem key={childIndex} item={child} />
                           ))}
@@ -139,14 +147,14 @@ export default function Header() {
           {/* CTA Buttons */}
           <div className="hidden lg:flex items-center space-x-3">
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/inquiry?type=consultation" data-testid="button-consultation">
-                무료 상담
+              <Link to="/programs" data-testid="button-programs-top">
+                프로그램 안내
               </Link>
             </Button>
 
             <Button asChild className="font-semibold">
-              <Link to="/programs" data-testid="button-enroll">
-                수강신청
+              <Link to="/inquiry" data-testid="button-inquiry-top">
+                맞춤 제안 · 문의
               </Link>
             </Button>
           </div>
@@ -164,9 +172,9 @@ export default function Header() {
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+            <SheetContent side="right" className="w-[300px] sm:w-[380px]">
               <SheetHeader>
-                <SheetTitle className="text-left">메뉴</SheetTitle>
+                <SheetTitle className="text-left">{company.brandName} 메뉴</SheetTitle>
               </SheetHeader>
               <div className="mt-6">
                 <Accordion type="single" collapsible className="w-full">
@@ -225,20 +233,20 @@ export default function Header() {
                 <div className="mt-6 space-y-3">
                   <Button variant="outline" className="w-full" asChild>
                     <Link
-                      to="/inquiry?type=consultation"
+                      to="/programs"
                       onClick={() => setIsMenuOpen(false)}
-                      data-testid="mobile-button-consultation"
+                      data-testid="mobile-button-programs"
                     >
-                      무료 상담
+                      프로그램 안내
                     </Link>
                   </Button>
                   <Button className="w-full font-semibold" asChild>
                     <Link
-                      to="/programs"
+                      to="/inquiry"
                       onClick={() => setIsMenuOpen(false)}
-                      data-testid="mobile-button-enroll"
+                      data-testid="mobile-button-inquiry"
                     >
-                      수강신청
+                      맞춤 제안 · 문의
                     </Link>
                   </Button>
                 </div>

@@ -1,22 +1,27 @@
 import Header from "@/components/header";
 import Hero from "@/components/hero";
+import BusinessPillarsSection from "@/components/business-pillars-section";
+import ClientsSection from "@/components/clients-section";
 import InstructorSection from "@/components/instructor-section";
-import { FeaturedTestimonials } from "@/components/testimonials-section";
 import Footer from "@/components/footer";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { company } from "@/data";
 
 export default function Home() {
   useDocumentHead({
-    title: "이비씨에듀 - 전문 교육의 새로운 기준",
-    description: "최고의 강사진과 체계적인 커리큘럼으로 여러분의 성공을 이끌어가는 전문 교육기관 이비씨에듀입니다."
+    title: `${company.brandName}(${company.brandNameEn}) - ${company.tagline}`,
+    description: company.description,
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <Hero />
-      <InstructorSection />
-      <FeaturedTestimonials />
+      <main className="flex-1">
+        <Hero />
+        <BusinessPillarsSection />
+        <ClientsSection />
+        <InstructorSection />
+      </main>
       <Footer />
     </div>
   );

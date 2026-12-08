@@ -1,0 +1,122 @@
+{
+  "clients": [
+    {
+      "id": "samsung-cio",
+      "sector": "대기업",
+      "clientName": "삼성그룹 · 삼성SDS",
+      "projectTitle": "CIO 양성과정 · 미래전략가 · Six Sigma · Stanford 영재과정",
+      "summary": "1999년부터 삼성그룹 CIO·미래기획가 양성과정, Six Sigma 및 SCM 해외 벤치마킹, 삼성SDS IT꿈나무(스탠포드대 제휴) 프로그램을 다년간 수행했습니다."
+    },
+    {
+      "id": "woongjin",
+      "sector": "대기업",
+      "clientName": "웅진그룹",
+      "projectTitle": "전 팀장 성과주의 코칭과정 (7차수)",
+      "summary": "그룹사 전 팀장을 대상으로 현장 성과 창출과 구성원 동기부여를 결합한 맞춤형 성과주의 코칭 과정을 개발·운영했습니다."
+    },
+    {
+      "id": "kt-nongshim",
+      "sector": "대기업",
+      "clientName": "KT · 농심",
+      "projectTitle": "글로벌 전략 및 기업 벤치마킹 연수",
+      "summary": "기업별 핵심 경영 이슈에 맞춘 Action Learning 기반 해외 선진기업 벤치마킹과 현업 적용 워크숍을 기획·운영했습니다."
+    },
+    {
+      "id": "kyobo-life",
+      "sector": "금융권",
+      "clientName": "교보생명 · 알리안츠 · PCA · 대한생명",
+      "projectTitle": "전사 영업관리자(BM·RM) 육성 (AMTC · ROS)",
+      "summary": "미국 LIMRA 제휴 기반 영업관리자 리크루팅(EMRC)·코칭(EMCC)·리더십(EMLC) 프로그램과 전사 영업관리자 육성과정을 수행했습니다."
+    },
+    {
+      "id": "banks",
+      "sector": "금융권",
+      "clientName": "신한은행 · 하나은행",
+      "projectTitle": "금융권 핵심인재 역량강화 및 글로벌 연수",
+      "summary": "금융 환경 변화에 대응하는 영업·마케팅·리더십 실무 교육과 해외 선진 금융기관 벤치마킹 과정을 지원했습니다."
+    },
+    {
+      "id": "kyobo-book",
+      "sector": "공공·유통·대학",
+      "clientName": "교보문고",
+      "projectTitle": "임원선발 및 전 임원 역량 Assessment Center 컨설팅",
+      "summary": "객관적 역량 진단 도구(ECAT)를 기반으로 임원 선발 기준 수립 및 전 임원 대상 역량 평가센터(Assessment Center)를 구축·운영했습니다."
+    },
+    {
+      "id": "kotra",
+      "sector": "공공·유통·대학",
+      "clientName": "KOTRA 아카데미 · 정보통신부",
+      "projectTitle": "연수사업 표준화 컨설팅 및 정부 해외 벤치마킹",
+      "summary": "KOTRA 아카데미 연수사업·프로그램 운영 표준화 컨설팅과 정보통신부 Backup Center·SUN Microsystems 해외 전략 벤치마킹을 수행했습니다."
+    },
+    {
+      "id": "universities",
+      "sector": "공공·유통·대학",
+      "clientName": "한양대학교 · 대학 누리사업",
+      "projectTitle": "Global IT Expert Program 및 대학 연수과정",
+      "summary": "미국 주요 대학·기업 네트워크와 연계한 글로벌 IT 전문가 과정 및 대학 특성화 연수 프로그램을 기획·운영했습니다."
+    }
+  ],
+  "milestones": [
+    {
+      "period": "1997 ~ 2004",
+      "title": "EBC 출범 및 대기업 글로벌 HRD 기반 구축",
+      "titleEn": "Founding of EBC & Global Corporate HRD Foundation",
+      "details": [
+        "1997년 EBC(Executive Business Consulting) 출범",
+        "삼성그룹 CIO 양성과정(1999~), Six Sigma·Digital Management 벤치마킹 수행",
+        "정보통신부 Backup Center 구축 벤치마킹 및 KT·농심·신한/하나은행 연수 수행"
+      ],
+      "detailsEn": [
+        "Launched EBC (Executive Business Consulting) in 1997",
+        "Delivered Samsung Group CIO Program (1999~), Six Sigma & Digital Management benchmarking",
+        "Executed global executive benchmarking for MIC, KT, Nongshim, Shinhan & Hana Bank"
+      ]
+    },
+    {
+      "period": "2005 ~ 2014",
+      "title": "역량평가(ECAT)·영업교육·출판 및 강사 매칭 시스템 고도화",
+      "titleEn": "Assessment Center, Sales HRD, Publishing & Instructor Network",
+      "details": [
+        "교보문고 전 임원 역량 Assessment Center 컨설팅 · KOTRA 아카데미 운영 표준화 컨설팅",
+        "웅진그룹 전 팀장 코칭(7차수), 교보·알리안츠·PCA·대한생명 영업관리자(AMTC·ROS) 육성",
+        "자체 개발 EMRC·EMCC·EMLC 프로그램, 강사파견 시스템(강사랑) 및 전문서적 출판 전개"
+      ],
+      "detailsEn": [
+        "Delivered Kyobo Book Centre Executive Assessment Center & KOTRA Academy standardization",
+        "Operated Woongjin Team Leader Coaching (7 cohorts) & nationwide financial BM/RM programs",
+        "Built proprietary EMRC/EMCC/EMLC curricula, instructor matching portal, and business publications"
+      ]
+    },
+    {
+      "period": "2015 ~ 2023",
+      "title": "이비씨에듀 개업 및 출판·SW 개발·컨설팅 사업 다각화",
+      "titleEn": "EBC Edu Establishment & Expansion into Publishing and SW",
+      "details": [
+        "2015년 11월 30일 개인사업자 '이비씨에듀' 개업(기업교육컨설팅·출판·SW 개발·통신판매)",
+        "기업·기관 맞춤형 리더십·조직활성화·산업안전보건교육 및 직무역량 교육 확대",
+        "중소기업·소상공인·지역 서점 경영 컨설팅 및 디지털 전환(AX) 현장 지원 전개"
+      ],
+      "detailsEn": [
+        "Officially established EBC Edu (Nov 30, 2015) across HRD consulting, publishing & SW development",
+        "Expanded corporate leadership, team activation, and industrial safety & health training",
+        "Launched management & digital transformation (AX) consulting for SMBs and local bookstores"
+      ]
+    },
+    {
+      "period": "2024 ~ 현재",
+      "title": "4대 사업 축 완성: HRD · AX 컨설팅 · K-GAB 시니어 · AI/SW 솔루션",
+      "titleEn": "Four-Pillar Growth: HRD, AX Consulting, K-GAB Senior & AI/SW",
+      "details": [
+        "제임스 비렌(James E. Birren) 이론 기반 한국형 지시적 자서전(K-GAB) 교육·강사 양성과정 및 3부작 교재 체계 구축",
+        "생성형 AI·음성 구술 기반 자서전 웹앱 및 교육·업무 자동화 SW 솔루션 자체 개발",
+        "교육컨설팅·출판·SW 개발이 유기적으로 결합된 통합 성장 파트너로 도약"
+      ],
+      "detailsEn": [
+        "Developed Korean Guided Autobiography (K-GAB) senior curriculum, instructor training & 3-volume series",
+        "Engineered AI/voice-assisted education web apps and workflow automation software solutions",
+        "Advancing as an integrated partner uniting HRD consulting, publishing, and AI/SW development"
+      ]
+    }
+  ]
+}

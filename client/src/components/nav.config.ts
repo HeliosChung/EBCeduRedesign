@@ -11,59 +11,64 @@ export const navigationConfig: MenuItem[] = [
     to: "/",
   },
   {
-    title: "강사진",
+    title: "사업영역",
     children: [
       {
-        title: "IT & 프로그래밍",
-        to: "/instructors/it",
-        description: "웹개발, 앱개발, 데이터 분석 전문가"
+        title: "기업교육 · HRD",
+        to: "/programs?pillar=hrd",
+        description: "리더십, 조직활성화, 산업안전보건교육, 역량진단",
       },
       {
-        title: "비즈니스 & 마케팅",
-        to: "/instructors/business",
-        description: "마케팅, 경영, 창업 전문가"
+        title: "경영 · AX 컨설팅",
+        to: "/programs?pillar=ax-consulting",
+        description: "경영진단, 소상공인·지역 서점 디지털 전환(AX)",
       },
       {
-        title: "디자인 & 크리에이티브",
-        to: "/instructors/design",
-        description: "UI/UX, 그래픽, 브랜딩 전문가"
+        title: "시니어 · K-GAB",
+        to: "/programs?pillar=kgab-senior",
+        description: "지시적 자서전(K-GAB) 교육·강사 양성과정·플랫폼",
       },
       {
-        title: "전체 강사진",
-        to: "/instructors",
-        description: "모든 분야의 전문 강사진 보기"
-      }
-    ]
+        title: "출판 · AI/SW 개발",
+        to: "/programs?pillar=publishing-sw",
+        description: "전문서적·POD 출판, AI 교육·업무 자동화 SW",
+      },
+      {
+        title: "전체 프로그램 보기",
+        to: "/programs",
+        description: "이비씨에듀 4대 핵심 사업 전체 과정 둘러보기",
+      },
+    ],
   },
   {
-    title: "강의",
+    title: "전문가",
     children: [
       {
-        title: "입문 과정",
-        to: "/programs?level=beginner",
-        description: "처음 시작하는 분들을 위한 기초 과정"
+        title: "전체 리더 · 전문 네트워크",
+        to: "/instructors",
+        description: "핵심 리더 및 4대 분야 검증 전문가 네트워크",
       },
       {
-        title: "중급 과정", 
-        to: "/programs?level=intermediate",
-        description: "실무 능력 향상을 위한 심화 과정"
+        title: "기업교육 · HRD 교수진",
+        to: "/instructors/hrd",
+        description: "리더십·조직활성화·산업안전보건 전문 강사진",
       },
       {
-        title: "고급 과정",
-        to: "/programs?level=advanced", 
-        description: "전문가 수준의 고급 기술 습득"
+        title: "경영 · AX 컨설팅단",
+        to: "/instructors/ax-consulting",
+        description: "중소기업·소상공인·지역 서점 AX 전문가",
       },
       {
-        title: "인기 과정",
-        to: "/programs?popular=true",
-        description: "수강생들이 가장 많이 선택한 과정"
+        title: "시니어 · K-GAB 강사단",
+        to: "/instructors/kgab-senior",
+        description: "지시적 자서전(K-GAB) 퍼실리테이션 전문가",
       },
       {
-        title: "전체 과정",
-        to: "/programs",
-        description: "모든 교육 과정 둘러보기"
-      }
-    ]
+        title: "출판 · AI/SW 개발팀",
+        to: "/instructors/publishing-sw",
+        description: "편집·POD 출판 및 AI 웹앱·자동화 SW 개발",
+      },
+    ],
   },
   {
     title: "회사소개",
@@ -76,23 +81,5 @@ export const navigationConfig: MenuItem[] = [
   {
     title: "문의",
     to: "/inquiry",
-  }
+  },
 ];
-
-export const utilityLinks = [
-  {
-    title: "홈으로",
-    to: "/",
-    icon: "home"
-  },
-  {
-    title: "이전 페이지",
-    to: "back",
-    icon: "arrow-left"
-  },
-  {
-    title: "자주 묻는 질문",
-    to: "/faq",
-    icon: "help-circle"
-  }
-] as const;

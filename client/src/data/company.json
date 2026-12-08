@@ -1,0 +1,44 @@
+{
+  "entityType": "sole_proprietor",
+  "businessTypeLabel": "개인사업자 (일반과세자)",
+  "businessTypeLabelEn": "Sole Proprietorship (General Taxpayer)",
+  "brandName": "이비씨에듀",
+  "brandNameEn": "EBC Edu",
+  "fullEnglishName": "Executive Business Consulting & Education",
+  "legalName": "이비씨에듀",
+  "legalNameEn": "EBC Edu",
+  "representativeTitle": "대표",
+  "representativeTitleEn": "CEO",
+  "representativeName": "한수나",
+  "representativeNameEn": "Han Suna",
+  "businessRegistrationNumber": "483-26-00068",
+  "heritageYear": 1997,
+  "heritageLabel": "1997년 EBC 출범",
+  "openedDate": "2015-11-30",
+  "openedDateLabel": "2015년 11월 30일",
+  "openedYear": 2015,
+  "tagline": "교육컨설팅 · 출판 · AI·SW 솔루션 전문기업",
+  "taglineEn": "Corporate HRD Consulting, Publishing & AI/SW Solutions",
+  "description": "1997년 EBC 출범 이래 축적한 기업교육·HRD 컨설팅 노하우에 소상공인·지역 서점 AX, 시니어 K-GAB 평생교육, 출판 및 AI·SW 개발 역량을 결합해 조직과 개인의 실질적 성장을 지원합니다.",
+  "address": "서울특별시 종로구 옥인6길 32, B02호(누상동, 고려그린빌라)",
+  "addressEn": "B02, Goryeo Green Villa, 32 Ogin 6-gil, Jongno-gu, Seoul, Korea",
+  "contact": {
+    "phone": "02-6263-0487",
+    "fax": "02-6263-0487",
+    "email": "sdhankr@gmail.com",
+    "hours": "평일 09:00 - 18:00 (주말·공휴일 휴무)",
+    "hoursEn": "Mon-Fri 09:00 - 18:00 KST"
+  },
+  "businessScopes": [
+    { "type": "서비스", "item": "기업교육컨설팅 및 연구용역" },
+    { "type": "서비스", "item": "소프트웨어 개발 및 시스템 구축" },
+    { "type": "출판", "item": "정기간행물 발간, 인쇄" },
+    { "type": "도소매", "item": "서적·잡지·인쇄물·문구 도소매 및 통신판매" }
+  ],
+  "inquiry": {
+    "provider": "formsubmit",
+    "endpoint": "https://formsubmit.co/ajax/sdhankr@gmail.com"
+  },
+  "policyEffectiveDate": "2026년 1월 1일",
+  "copyrightStartYear": 2015
+}
