@@ -15,22 +15,54 @@ import {
   ChevronDown,
   ChevronUp,
   GraduationCap,
+  ShieldCheck,
+  CheckCircle2,
+  UserPlus,
 } from "lucide-react";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
-import { company, getInstructorsByCategory, type Instructor, type PillarKey } from "@/data";
+import {
+  company,
+  getInstructorsByCategory,
+  type Instructor,
+  type FocusTrackKey,
+} from "@/data";
 
 const categoryConfig = {
   all: {
-    title: "전체 리더 · 전문가 네트워크",
-    description: "핵심 리더십과 4대 사업 분야별 검증된 강사·컨설턴트·개발 네트워크를 소개합니다",
+    title: "전체 대표강사 · 검증 네트워크",
+    description: "7대 영역 21점 자체 검증을 통과한 대표 강사진과 주력 분야별 맞춤 섭외 네트워크입니다",
     icon: Users,
     color: "bg-primary text-primary-foreground",
   },
+  leadership: {
+    title: "① 리더십 · 소통 강사진",
+    description: "임원·팀장 코칭, 세대소통, 조직활성화, 비즈니스 협상 및 스피치 현역 전문가",
+    icon: Briefcase,
+    color: "bg-primary text-primary-foreground",
+  },
+  "hrd-job": {
+    title: "② 직무 · HRD · 안전 강사진",
+    description: "산업안전보건·중대재해, BEI 면접관·KPI, AI 결합 문제해결·보고서 및 법정의무 전문가",
+    icon: ShieldCheck,
+    color: "bg-indigo-600 text-white",
+  },
+  "ai-trend": {
+    title: "③ AI · 경영트렌드 컨설팅단",
+    description: "생성형 AI 실무, 기업·소상공인·지역 서점 AX, 경영전략·창의혁신 전문가",
+    icon: TrendingUp,
+    color: "bg-emerald-600 text-white",
+  },
+  special: {
+    title: "특화 · K-GAB · 출판/SW",
+    description: "지시적 자서전(K-GAB) 시니어 평생교육, POD 출판 및 AI 웹앱 개발 전문가",
+    icon: BookHeart,
+    color: "bg-amber-600 text-white",
+  },
   hrd: {
     title: "기업교육 · HRD 교수진",
-    description: "리더십, 조직활성화, 산업안전보건교육, 세일즈·CS 분야 실무 전문가",
+    description: "리더십, 조직활성화, 산업안전보건교육, HRD·직무 실무 전문가",
     icon: Briefcase,
     color: "bg-primary text-primary-foreground",
   },
@@ -54,17 +86,18 @@ const categoryConfig = {
   },
 } as const;
 
-const avatarGradients: Record<PillarKey, string> = {
-  hrd: "bg-gradient-to-br from-blue-600 to-blue-800 text-white",
-  "ax-consulting": "bg-gradient-to-br from-emerald-600 to-teal-800 text-white",
-  "kgab-senior": "bg-gradient-to-br from-amber-500 to-orange-700 text-white",
-  "publishing-sw": "bg-gradient-to-br from-purple-600 to-indigo-800 text-white",
+const avatarGradients: Record<FocusTrackKey, string> = {
+  leadership: "bg-gradient-to-br from-blue-600 to-blue-800 text-white",
+  "hrd-job": "bg-gradient-to-br from-indigo-600 to-slate-800 text-white",
+  "ai-trend": "bg-gradient-to-br from-emerald-600 to-teal-800 text-white",
+  special: "bg-gradient-to-br from-amber-500 to-orange-700 text-white",
 };
 
 function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const config = categoryConfig[instructor.category];
-  const Icon = config.icon;
+  const config = categoryConfig[instructor.focusTrack] || categoryConfig.leadership;
+  const Icon = instructor.category === "publishing-sw" ? Cpu : config.icon;
+  const isTier1 = instructor.tier === "tier1_verified";
 
   return (
     <Card
@@ -72,20 +105,31 @@ function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
       data-testid={`card-instructor-${instructor.id}`}
     >
       <CardHeader className="pb-4">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <Badge className={`${config.color} text-xs`} data-testid={`category-${instructor.id}`}>
+            {instructor.focusTrackLabel}
+          </Badge>
+          {instructor.ebcVerified && (
+            <Badge
+              variant="outline"
+              className="text-[11px] border-primary/40 text-primary bg-primary/5 inline-flex items-center gap-1"
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              {isTier1 ? "EBC-Match 검증 대표" : "검증 네트워크"}
+            </Badge>
+          )}
+        </div>
+
         <div className="flex flex-col items-center text-center">
           <div
-            className={`w-20 h-20 rounded-2xl ${avatarGradients[instructor.category]} flex items-center justify-center shadow-md mb-4`}
+            className={`w-20 h-20 rounded-2xl ${avatarGradients[instructor.focusTrack]} flex items-center justify-center shadow-md mb-4`}
           >
-            {instructor.roleType === "leader" ? (
+            {isTier1 ? (
               <span className="text-2xl font-bold">{instructor.monogram}</span>
             ) : (
               <Icon className="w-9 h-9" />
             )}
           </div>
-
-          <Badge className={`${config.color} mb-2 text-xs`} data-testid={`category-${instructor.id}`}>
-            {instructor.roleType === "leader" ? "핵심 리더" : "전문 네트워크"} · {instructor.categoryLabel}
-          </Badge>
 
           <h3 className="text-xl font-bold text-foreground mb-1" data-testid={`name-${instructor.id}`}>
             {instructor.name}
@@ -142,7 +186,7 @@ function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
               <div className="mb-3">
                 <h5 className="text-xs font-semibold text-foreground mb-1 flex items-center">
                   <GraduationCap className="w-3.5 h-3.5 mr-1" />
-                  학력 · 자격 배경
+                  학력 · 전문 배경
                 </h5>
                 <ul className="text-xs text-muted-foreground space-y-1">
                   {instructor.education.map((edu, index) => (
@@ -171,7 +215,7 @@ function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted min-h-[40px]"
+            className="w-full text-sm hover:bg-muted min-h-[38px]"
             data-testid={`button-toggle-${instructor.id}`}
             aria-expanded={isExpanded}
           >
@@ -186,9 +230,16 @@ function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
             )}
           </Button>
 
-          <Button className="w-full min-h-[42px]" data-testid={`button-detail-${instructor.id}`} asChild>
-            <Link to={`/instructor/${instructor.id}`}>전체 소개 보기</Link>
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="min-h-[40px]" data-testid={`button-detail-${instructor.id}`} asChild>
+              <Link to={`/instructor/${instructor.id}`}>전체 소개</Link>
+            </Button>
+            <Button className="min-h-[40px]" asChild>
+              <Link to={`/inquiry?instructorId=${instructor.id}&type=${instructor.category}`}>
+                {isTier1 ? "출강 문의" : "맞춤 섭외"}
+              </Link>
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -219,7 +270,7 @@ export default function InstructorsCategory() {
             요청하신 전문가 카테고리를 찾을 수 없습니다.
           </p>
           <Button asChild>
-            <Link to="/instructors">전체 전문가 보기</Link>
+            <Link to="/instructors">전체 강사진 보기</Link>
           </Button>
         </main>
         <Footer />
@@ -254,9 +305,9 @@ export default function InstructorsCategory() {
             </div>
           </div>
 
-          {/* Quick Category Switch */}
+          {/* Quick Track Switch */}
           <div className="flex flex-wrap justify-center gap-2">
-            {(["all", "hrd", "ax-consulting", "kgab-senior", "publishing-sw"] as const).map((key) => (
+            {(["all", "leadership", "hrd-job", "ai-trend", "special"] as const).map((key) => (
               <Button
                 key={key}
                 variant={categoryKey === key ? "default" : "outline"}
@@ -288,14 +339,17 @@ export default function InstructorsCategory() {
             우리 조직에 딱 맞는 강사·컨설턴트 매칭이 필요하신가요?
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground mb-6">
-            교육 주제, 대상, 일정만 알려주시면 검증된 전문가를 맞춤 추천해 드립니다.
+            교육 주제, 대상, 일정만 알려주시면 24시간 내 검증된 현역 강사 2~3인을 맞춤 추천해 드립니다.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" asChild data-testid="button-programs">
-              <Link to="/programs">4대 사업 프로그램 보기</Link>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Button size="lg" asChild data-testid="button-inquiry">
+              <Link to="/inquiry">24시간 맞춤 강사 섭외 문의</Link>
             </Button>
-            <Button variant="outline" size="lg" asChild data-testid="button-inquiry">
-              <Link to="/inquiry">맞춤 강사 · 컨설팅 문의</Link>
+            <Button variant="outline" size="lg" asChild data-testid="button-partner">
+              <Link to="/inquiry?type=partner">
+                <UserPlus className="w-4 h-4 mr-2" />
+                파트너 강사 등록 · 프로필 업데이트
+              </Link>
             </Button>
           </div>
         </div>

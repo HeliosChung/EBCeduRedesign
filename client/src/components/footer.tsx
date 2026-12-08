@@ -6,7 +6,7 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-foreground text-white py-14">
+    <footer className="bg-foreground text-white pt-14 pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid md:grid-cols-12 gap-8">
           {/* Company Info & Business Registration */}
@@ -48,44 +48,53 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* 4 Business Pillars Links */}
+          {/* Option B 3 Core Tracks + Special Links */}
           <div className="md:col-span-3">
-            <h4 className="font-semibold mb-4 text-white">핵심 사업 영역</h4>
+            <h4 className="font-semibold mb-4 text-white">주력 교육 · 강사파견</h4>
             <ul className="space-y-2.5 text-sm text-gray-300">
               <li>
                 <Link
-                  to="/programs?pillar=hrd"
+                  to="/programs?track=leadership"
                   className="hover:text-white transition-colors"
-                  data-testid="footer-link-hrd"
+                  data-testid="footer-link-leadership"
                 >
-                  기업교육 · HRD · 산업안전
+                  ① 리더십 · 소통 · 조직활성화
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/programs?pillar=ax-consulting"
+                  to="/programs?track=hrd-job"
                   className="hover:text-white transition-colors"
-                  data-testid="footer-link-ax"
+                  data-testid="footer-link-hrd-job"
                 >
-                  경영 · 소상공인 · 서점 AX 컨설팅
+                  ② 직무 · HRD · 산업안전 · 법정
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/programs?pillar=kgab-senior"
+                  to="/programs?track=ai-trend"
                   className="hover:text-white transition-colors"
-                  data-testid="footer-link-kgab"
+                  data-testid="footer-link-ai-trend"
                 >
-                  시니어 평생교육 · K-GAB
+                  ③ AI 실무 · 경영트렌드 · 서점 AX
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/programs?pillar=publishing-sw"
+                  to="/programs?track=special"
                   className="hover:text-white transition-colors"
-                  data-testid="footer-link-publishing"
+                  data-testid="footer-link-special"
                 >
-                  출판 및 AI 교육·업무 SW 개발
+                  특화 · K-GAB · 출판 · AI/SW
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/inquiry?type=partner"
+                  className="hover:text-white transition-colors text-accent"
+                  data-testid="footer-link-partner"
+                >
+                  파트너 강사 등록 (등록비 0원)
                 </Link>
               </li>
               <li className="pt-1 border-t border-gray-800">
@@ -116,7 +125,7 @@ export default function Footer() {
 
           {/* Contact Info */}
           <div className="md:col-span-4">
-            <h4 className="font-semibold mb-4 text-white">문의 및 오시는 길</h4>
+            <h4 className="font-semibold mb-4 text-white">섭외 문의 및 오시는 길</h4>
             <ul className="space-y-2.5 text-sm text-gray-300">
               <li className="flex items-center" data-testid="contact-phone">
                 <Phone className="w-4 h-4 mr-2.5 flex-shrink-0 text-primary" />

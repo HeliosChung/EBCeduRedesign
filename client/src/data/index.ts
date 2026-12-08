@@ -4,13 +4,18 @@ import clientsData from "./clients.json";
 import instructorsData from "./instructors.json";
 import programsData from "./programs.json";
 import noticesData from "./notices.json";
+import ebcMatchData from "./ebcMatch.json";
 import type {
   CompanyInfo,
   BusinessPillar,
+  FocusTrackMeta,
+  FocusTrackKey,
   ClientTrackRecord,
   HistoryMilestone,
   Instructor,
   Program,
+  QARubricDomain,
+  DispatchStep,
   Notice,
   PillarKey,
 } from "./types";
@@ -18,16 +23,28 @@ import type {
 export type {
   CompanyInfo,
   BusinessPillar,
+  FocusTrackMeta,
+  FocusTrackKey,
+  InstructorTier,
+  AudienceKey,
+  DurationTier,
   ClientTrackRecord,
   HistoryMilestone,
   Instructor,
   Program,
+  QARubricDomain,
+  DispatchStep,
   Notice,
   PillarKey,
 } from "./types";
 
 export const company: CompanyInfo = companyData as CompanyInfo;
 export const businessPillars: BusinessPillar[] = businessData as BusinessPillar[];
+export const focusTracks: FocusTrackMeta[] = ebcMatchData.focusTracks as FocusTrackMeta[];
+export const qaRubric: QARubricDomain[] = ebcMatchData.qaRubric as QARubricDomain[];
+export const dispatchSteps: DispatchStep[] = ebcMatchData.dispatchSteps as DispatchStep[];
+export const qaGuarantees: Array<{ title: string; description: string }> =
+  ebcMatchData.guarantees;
 export const clientRecords: ClientTrackRecord[] = clientsData.clients as ClientTrackRecord[];
 export const historyMilestones: HistoryMilestone[] = clientsData.milestones as HistoryMilestone[];
 export const instructors: Instructor[] = instructorsData as Instructor[];
@@ -41,8 +58,19 @@ export const pillarLabelMap: Record<PillarKey, string> = {
   "publishing-sw": "출판 · AI/SW 개발",
 };
 
+export const focusTrackLabelMap: Record<FocusTrackKey, string> = {
+  leadership: "리더십 · 소통",
+  "hrd-job": "직무 · HRD · 안전",
+  "ai-trend": "AI · 경영트렌드 (AX)",
+  special: "특화 · K-GAB · 출판/SW",
+};
+
 export function getBusinessPillarById(id: string): BusinessPillar | undefined {
   return businessPillars.find((item) => item.id === id);
+}
+
+export function getFocusTrackById(id: string): FocusTrackMeta | undefined {
+  return focusTracks.find((item) => item.id === id);
 }
 
 export function getInstructorById(id: string): Instructor | undefined {
@@ -53,13 +81,21 @@ export function getInstructorsByCategory(category: string): Instructor[] {
   if (!category || category.toLowerCase() === "all") {
     return instructors;
   }
+  const lower = category.toLowerCase();
   return instructors.filter(
-    (item) => item.category.toLowerCase() === category.toLowerCase(),
+    (item) =>
+      item.category.toLowerCase() === lower || item.focusTrack.toLowerCase() === lower,
   );
 }
 
 export function getProgramById(id: string): Program | undefined {
   return programs.find((item) => item.id === id);
+}
+
+export function getProgramsByIds(ids: string[]): Program[] {
+  return ids
+    .map((id) => getProgramById(id))
+    .filter((item): item is Program => Boolean(item));
 }
 
 export function getPublishedNotices(): Notice[] {

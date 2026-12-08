@@ -1,5 +1,13 @@
 export type PillarKey = "hrd" | "ax-consulting" | "kgab-senior" | "publishing-sw";
 
+export type FocusTrackKey = "leadership" | "hrd-job" | "ai-trend" | "special";
+
+export type InstructorTier = "tier1_verified" | "tier2_network";
+
+export type AudienceKey = "executive" | "manager" | "employee" | "public_smb";
+
+export type DurationTier = "short" | "standard" | "intensive";
+
 export interface CompanyInfo {
   entityType: "sole_proprietor" | "corporation";
   businessTypeLabel: string;
@@ -53,6 +61,16 @@ export interface BusinessPillar {
   inquiryType: PillarKey;
 }
 
+export interface FocusTrackMeta {
+  id: FocusTrackKey;
+  order: string;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  description: string;
+  pillar: PillarKey;
+}
+
 export interface ClientTrackRecord {
   id: string;
   sector: "대기업" | "금융권" | "공공·유통·대학";
@@ -72,11 +90,19 @@ export interface HistoryMilestone {
 export interface Instructor {
   id: string;
   roleType: "leader" | "network";
+  tier: InstructorTier;
+  consentStatus: "verified" | "not_applicable";
+  ebcVerified: boolean;
   name: string;
   title: string;
   category: PillarKey;
   categoryLabel: string;
+  focusTrack: FocusTrackKey;
+  focusTrackLabel: string;
   monogram: string;
+  photoUrl?: string;
+  programIds: string[];
+  representativeTopics: string[];
   experience: string[];
   skills: string[];
   education: string[];
@@ -89,9 +115,15 @@ export interface Instructor {
 
 export interface Program {
   id: string;
+  code: string;
   title: string;
   category: PillarKey;
   categoryLabel: string;
+  focusTrack: FocusTrackKey;
+  focusTrackLabel: string;
+  audienceTags: AudienceKey[];
+  durationTier: DurationTier;
+  assetGrade: "A" | "B";
   description: string;
   duration: string;
   target: string;
@@ -101,6 +133,19 @@ export interface Program {
   imageUrl: string;
   instructorId: string | null;
   isPopular: "true" | "false";
+}
+
+export interface QARubricDomain {
+  order: number;
+  title: string;
+  points: number;
+  description: string;
+}
+
+export interface DispatchStep {
+  step: string;
+  title: string;
+  summary: string;
 }
 
 export interface Notice {

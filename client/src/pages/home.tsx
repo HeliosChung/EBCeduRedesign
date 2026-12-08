@@ -1,8 +1,10 @@
 import Header from "@/components/header";
 import Hero from "@/components/hero";
+import EbcMatchWidget from "@/components/ebc-match-widget";
+import InstructorSection from "@/components/instructor-section";
+import QaGuaranteeSection from "@/components/qa-guarantee-section";
 import BusinessPillarsSection from "@/components/business-pillars-section";
 import ClientsSection from "@/components/clients-section";
-import InstructorSection from "@/components/instructor-section";
 import Footer from "@/components/footer";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { company } from "@/data";
@@ -18,9 +20,11 @@ export default function Home() {
       <Header />
       <main className="flex-1">
         <Hero />
+        <EbcMatchWidget />
+        <InstructorSection />
+        <QaGuaranteeSection />
         <BusinessPillarsSection />
         <ClientsSection />
-        <InstructorSection />
       </main>
       <Footer />
     </div>

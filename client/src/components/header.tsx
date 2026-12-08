@@ -147,14 +147,14 @@ export default function Header() {
           {/* CTA Buttons */}
           <div className="hidden lg:flex items-center space-x-3">
             <Button variant="ghost" size="sm" asChild>
-              <Link to="/programs" data-testid="button-programs-top">
-                프로그램 안내
+              <Link to="/inquiry?type=partner" data-testid="button-partner-top">
+                강사 등록
               </Link>
             </Button>
 
             <Button asChild className="font-semibold">
               <Link to="/inquiry" data-testid="button-inquiry-top">
-                맞춤 제안 · 문의
+                24시간 섭외 문의
               </Link>
             </Button>
           </div>
@@ -233,11 +233,11 @@ export default function Header() {
                 <div className="mt-6 space-y-3">
                   <Button variant="outline" className="w-full" asChild>
                     <Link
-                      to="/programs"
+                      to="/inquiry?type=partner"
                       onClick={() => setIsMenuOpen(false)}
-                      data-testid="mobile-button-programs"
+                      data-testid="mobile-button-partner"
                     >
-                      프로그램 안내
+                      파트너 강사 등록 (등록비 0원)
                     </Link>
                   </Button>
                   <Button className="w-full font-semibold" asChild>
@@ -246,7 +246,7 @@ export default function Header() {
                       onClick={() => setIsMenuOpen(false)}
                       data-testid="mobile-button-inquiry"
                     >
-                      맞춤 제안 · 문의
+                      24시간 빠른 섭외 · 문의
                     </Link>
                   </Button>
                 </div>

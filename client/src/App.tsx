@@ -3,6 +3,7 @@ import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteHistoryProvider } from "@/hooks/use-route-history";
+import StickyQuickBar from "@/components/sticky-quick-bar";
 import Home from "@/pages/home";
 import InstructorDetail from "@/pages/instructor-detail";
 import InstructorsCategory from "@/pages/instructors-category";
@@ -36,6 +37,9 @@ function ScrollToTop() {
 }
 
 function AppRoutes() {
+  const [location] = useLocation();
+  const showStickyBar = !location.startsWith("/inquiry");
+
   return (
     <>
       <ScrollToTop />
@@ -53,6 +57,7 @@ function AppRoutes() {
         <Route path="/faq" component={FAQ} />
         <Route component={NotFound} />
       </Switch>
+      {showStickyBar && <StickyQuickBar />}
     </>
   );
 }
