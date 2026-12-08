@@ -84,7 +84,7 @@ export default function Header() {
             className="flex items-center space-x-3 hover:opacity-90 transition-opacity"
             data-testid="logo"
           >
-            <div className="bg-primary text-primary-foreground w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg">
+            <div className="bg-[#0C4DA2] text-white w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg shadow-sm">
               EBC
             </div>
             <div>
@@ -145,16 +145,13 @@ export default function Header() {
           </NavigationMenu>
 
           {/* CTA Buttons */}
-          <div className="hidden lg:flex items-center space-x-3">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/inquiry?type=partner" data-testid="button-partner-top">
-                강사 등록
-              </Link>
-            </Button>
-
-            <Button asChild className="font-semibold">
+          <div className="hidden lg:flex items-center space-x-2">
+            <Button
+              asChild
+              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold shadow-sm px-5"
+            >
               <Link to="/inquiry" data-testid="button-inquiry-top">
-                24시간 섭외 문의
+                강의/강사 문의
               </Link>
             </Button>
           </div>
@@ -233,20 +230,23 @@ export default function Header() {
                 <div className="mt-6 space-y-3">
                   <Button variant="outline" className="w-full" asChild>
                     <Link
-                      to="/inquiry?type=partner"
+                      to="/apply"
                       onClick={() => setIsMenuOpen(false)}
                       data-testid="mobile-button-partner"
                     >
-                      파트너 강사 등록 (등록비 0원)
+                      강사 등록 신청 (등록비 0원)
                     </Link>
                   </Button>
-                  <Button className="w-full font-semibold" asChild>
+                  <Button
+                    className="w-full bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+                    asChild
+                  >
                     <Link
                       to="/inquiry"
                       onClick={() => setIsMenuOpen(false)}
                       data-testid="mobile-button-inquiry"
                     >
-                      24시간 빠른 섭외 · 문의
+                      강의/강사 문의
                     </Link>
                   </Button>
                 </div>

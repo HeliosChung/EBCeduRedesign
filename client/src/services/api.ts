@@ -1,0 +1,607 @@
+import { company } from "@/data";
+import type { PrimaryCategorySlug } from "@/data/taxonomy";
+
+/**
+ * 1,160명 정제 강사 데이터 모델 (client/src/data/instructors_cleaned.json & Supabase instructors 테이블 대응)
+ */
+export interface CleanedInstructor {
+  id: number;
+  legacyIdx: number;
+  name: string;
+  affiliation: string | null;
+  photoUrl: string;
+  hasOriginalPhoto: boolean;
+  legacyPhotoPath: string | null;
+  primaryCategories: PrimaryCategorySlug[];
+  subCategories: string[];
+  legacySpecialties: string[];
+  lectureTopics: string[];
+  education: string[];
+  career: string[];
+  externalActivities: string[];
+  publications: string[];
+  etc: string | null;
+  isFeatured: boolean;
+  isNew: boolean;
+  sourceUrl: string;
+}
+
+export interface InstructorQueryParams {
+  category?: PrimaryCategorySlug | "all";
+  subCategory?: string | "all";
+  search?: string;
+  sort?: "recommended" | "featured" | "new" | "name";
+  photoOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedInstructorsResult {
+  items: CleanedInstructor[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  categoryCounts: Record<string, number>;
+  subCategoryCounts: Record<string, number>;
+}
+
+/**
+ * Supabase `inquiries` 테이블 대응 페이로드
+ */
+export interface LectureInquiryPayload {
+  inquiryType: "instructor_booking" | "curriculum" | "unlisted_request" | "urgent" | "general" | "qna";
+  companyName: string;
+  department?: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  preferredInstructorIds: number[];
+  preferredInstructorNames?: string[];
+  unlistedInstructorName?: string;
+  programId?: string;
+  programTitle?: string;
+  topicOrCategory?: string;
+  targetAudience: string;
+  expectedHeadcount?: number;
+  preferredDate?: string;
+  locationOrFormat?: string;
+  budgetRange?: string;
+  message: string;
+  privacyAgreed: boolean;
+  sourcePage?: string;
+  /** Honeypot field: must remain empty for legitimate users */
+  botField?: string;
+}
+
+/**
+ * Supabase `instructor_applications` 테이블 대응 페이로드
+ */
+export interface InstructorApplicationPayload {
+  applicantName: string;
+  email: string;
+  phone: string;
+  affiliation?: string;
+  categoryIds: number[];
+  subcategoryIds: number[];
+  lectureTopics: string[];
+  education?: string;
+  career: string;
+  externalActivities?: string;
+  publications?: string;
+  sampleVideoUrl?: string;
+  expectedFeeNote?: string;
+  introduction?: string;
+  attachmentFileName?: string;
+  privacyAgreed: boolean;
+  botField?: string;
+}
+
+/**
+ * Supabase `resources` 테이블 대응 항목
+ */
+export type ResourceType = "gallery" | "material" | "video" | "press" | "notice";
+
+export interface ResourceItem {
+  id: string;
+  resourceType: ResourceType;
+  title: string;
+  summary: string;
+  content: string;
+  clientOrSource?: string;
+  categoryTag: string;
+  publishedAt: string;
+  thumbnailUrl?: string;
+  videoUrl?: string;
+  attachmentLabel?: string;
+  highlights?: string[];
+}
+
+export interface ApiSubmissionResult {
+  ok: boolean;
+  referenceId: string;
+  mode: "supabase" | "webhook" | "local_preview";
+  message: string;
+}
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+function hasSupabaseConfig(): boolean {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+}
+
+// ============================================================================
+// 1. Instructors Data Loader & Query Service (Code-split JSON + Supabase-ready)
+// ============================================================================
+let cachedInstructorsPromise: Promise<CleanedInstructor[]> | null = null;
+
+export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> {
+  if (!cachedInstructorsPromise) {
+    cachedInstructorsPromise = import("@/data/instructors_cleaned.json").then(
+      (mod) => (mod.default ?? mod) as CleanedInstructor[],
+    );
+  }
+  return cachedInstructorsPromise;
+}
+
+export async function getCleanedInstructorById(id: number): Promise<CleanedInstructor | undefined> {
+  const all = await loadAllCleanedInstructors();
+  return all.find((item) => item.id === id || item.legacyIdx === id);
+}
+
+export async function queryCleanedInstructors(
+  params: InstructorQueryParams = {},
+): Promise<PaginatedInstructorsResult> {
+  const {
+    category = "all",
+    subCategory = "all",
+    search = "",
+    sort = "recommended",
+    photoOnly = false,
+    page = 1,
+    pageSize = 16,
+  } = params;
+
+  const all = await loadAllCleanedInstructors();
+  const q = search.trim().toLowerCase();
+
+  // Base text + photo filter for dynamic facet counts
+  const baseMatched = all.filter((inst) => {
+    if (photoOnly && !inst.hasOriginalPhoto) return false;
+    if (!q) return true;
+    const haystack = [
+      inst.name,
+      inst.affiliation || "",
+      ...inst.lectureTopics,
+      ...inst.legacySpecialties,
+      ...inst.career.slice(0, 5),
+      ...inst.externalActivities.slice(0, 3),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return q.split(/\s+/).every((token) => haystack.includes(token));
+  });
+
+  // Compute category counts from text-matched pool
+  const categoryCounts: Record<string, number> = { all: baseMatched.length };
+  const subCategoryCounts: Record<string, number> = { all: 0 };
+
+  for (const inst of baseMatched) {
+    for (const c of inst.primaryCategories) {
+      categoryCounts[c] = (categoryCounts[c] || 0) + 1;
+    }
+    if (category === "all" || inst.primaryCategories.includes(category)) {
+      subCategoryCounts.all += 1;
+      for (const s of inst.subCategories) {
+        subCategoryCounts[s] = (subCategoryCounts[s] || 0) + 1;
+      }
+    }
+  }
+
+  // Apply category + subcategory filter
+  let filtered = baseMatched.filter((inst) => {
+    if (category !== "all" && !inst.primaryCategories.includes(category)) return false;
+    if (subCategory !== "all" && !inst.subCategories.includes(subCategory)) return false;
+    return true;
+  });
+
+  // Sort
+  filtered = [...filtered].sort((a, b) => {
+    if (sort === "featured") {
+      if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+      if (a.hasOriginalPhoto !== b.hasOriginalPhoto) return a.hasOriginalPhoto ? -1 : 1;
+      return a.name.localeCompare(b.name, "ko");
+    }
+    if (sort === "new") {
+      if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+      if (a.hasOriginalPhoto !== b.hasOriginalPhoto) return a.hasOriginalPhoto ? -1 : 1;
+      return b.id - a.id;
+    }
+    if (sort === "name") {
+      return a.name.localeCompare(b.name, "ko");
+    }
+    // "recommended": featured -> original photo + topics richness -> new -> name
+    if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+    if (a.hasOriginalPhoto !== b.hasOriginalPhoto) return a.hasOriginalPhoto ? -1 : 1;
+    const scoreA = (a.lectureTopics.length > 0 ? 2 : 0) + (a.affiliation ? 1 : 0);
+    const scoreB = (b.lectureTopics.length > 0 ? 2 : 0) + (b.affiliation ? 1 : 0);
+    if (scoreA !== scoreB) return scoreB - scoreA;
+    return a.name.localeCompare(b.name, "ko");
+  });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+  const items = filtered.slice(start, start + pageSize);
+
+  return {
+    items,
+    total,
+    page: safePage,
+    pageSize,
+    totalPages,
+    categoryCounts,
+    subCategoryCounts,
+  };
+}
+
+// ============================================================================
+// 2. Lecture Inquiry Submission Service (Supabase `inquiries` Ready)
+// ============================================================================
+export async function submitLectureInquiry(
+  payload: LectureInquiryPayload,
+): Promise<ApiSubmissionResult> {
+  // Honeypot spam defense: silently short-circuit without persisting
+  if (payload.botField && payload.botField.trim().length > 0) {
+    return {
+      ok: true,
+      referenceId: `SPAM-IGNORED-${Date.now()}`,
+      mode: "local_preview",
+      message: "문의가 접수되었습니다.",
+    };
+  }
+
+  if (!payload.privacyAgreed) {
+    throw new Error("개인정보 수집 및 이용에 동의해 주세요.");
+  }
+
+  const nowIso = new Date().toISOString();
+
+  // Path A: Direct Supabase PostgREST insert when configured
+  if (hasSupabaseConfig()) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/inquiries`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify({
+        inquiry_type: payload.inquiryType,
+        company_name: payload.companyName,
+        department: payload.department || null,
+        contact_name: payload.contactName,
+        contact_email: payload.contactEmail,
+        contact_phone: payload.contactPhone,
+        preferred_instructor_ids: payload.preferredInstructorIds,
+        unlisted_instructor_name: payload.unlistedInstructorName || null,
+        program_id: null,
+        topic_or_category: payload.topicOrCategory || payload.programTitle || null,
+        target_audience: payload.targetAudience,
+        expected_headcount: payload.expectedHeadcount || null,
+        preferred_date: payload.preferredDate || null,
+        location_or_format: payload.locationOrFormat || null,
+        budget_range: payload.budgetRange || null,
+        message: payload.message,
+        privacy_agreed: true,
+        privacy_agreed_at: nowIso,
+        source_page: payload.sourcePage || window.location.pathname,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("문의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도하거나 대표전화로 연락해 주세요.");
+    }
+    const created = await res.json().catch(() => []);
+    const refId = created?.[0]?.id || `INQ-${Date.now().toString(36).toUpperCase()}`;
+    return {
+      ok: true,
+      referenceId: refId,
+      mode: "supabase",
+      message: "Supabase 데이터베이스에 정상 접수되었습니다.",
+    };
+  }
+
+  // Path B: Optional external webhook endpoint (env override)
+  const webhookEndpoint = import.meta.env.VITE_INQUIRY_ENDPOINT as string | undefined;
+  if (webhookEndpoint) {
+    const res = await fetch(webhookEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        _subject: `[${company.brandName} 섭외문의] ${payload.companyName} - ${payload.contactName}`,
+        _captcha: "false",
+        _honey: "",
+        ...payload,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`전송에 실패했습니다. ${company.contact.email}로 직접 문의해 주세요.`);
+    }
+    return {
+      ok: true,
+      referenceId: `INQ-${Date.now().toString(36).toUpperCase()}`,
+      mode: "webhook",
+      message: "문의가 정상 전송되었습니다.",
+    };
+  }
+
+  // Path C: Local preview persistence (for dev/staging before Supabase keys are wired)
+  const refId = `EBC-INQ-${Date.now().toString(36).toUpperCase()}`;
+  try {
+    const key = "ebc_pending_inquiries";
+    const prev = JSON.parse(localStorage.getItem(key) || "[]");
+    prev.unshift({ referenceId: refId, createdAt: nowIso, ...payload });
+    localStorage.setItem(key, JSON.stringify(prev.slice(0, 20)));
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+
+  return {
+    ok: true,
+    referenceId: refId,
+    mode: "local_preview",
+    message: "문의가 접수되었습니다. (Supabase 환경변수 연동 시 DB에 자동 저장됩니다.)",
+  };
+}
+
+// ============================================================================
+// 3. Instructor Application Submission Service (Supabase `instructor_applications`)
+// ============================================================================
+export async function submitInstructorApplication(
+  payload: InstructorApplicationPayload,
+): Promise<ApiSubmissionResult> {
+  if (payload.botField && payload.botField.trim().length > 0) {
+    return {
+      ok: true,
+      referenceId: `SPAM-IGNORED-${Date.now()}`,
+      mode: "local_preview",
+      message: "강사 등록 신청이 접수되었습니다.",
+    };
+  }
+
+  if (!payload.privacyAgreed) {
+    throw new Error("개인정보 및 프로필 게재 안내에 동의해 주세요.");
+  }
+
+  const nowIso = new Date().toISOString();
+
+  if (hasSupabaseConfig()) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/instructor_applications`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify({
+        applicant_name: payload.applicantName,
+        email: payload.email,
+        phone: payload.phone,
+        affiliation: payload.affiliation || null,
+        category_ids: payload.categoryIds,
+        subcategory_ids: payload.subcategoryIds,
+        lecture_topics: payload.lectureTopics,
+        education: payload.education || null,
+        career: payload.career,
+        external_activities: payload.externalActivities || null,
+        publications: payload.publications || null,
+        sample_video_url: payload.sampleVideoUrl || null,
+        expected_fee_note: payload.expectedFeeNote || null,
+        introduction: payload.introduction || null,
+        resume_storage_path: payload.attachmentFileName || null,
+        privacy_agreed: true,
+        privacy_agreed_at: nowIso,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("강사 등록 신청 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+    }
+    const created = await res.json().catch(() => []);
+    return {
+      ok: true,
+      referenceId: created?.[0]?.id || `APP-${Date.now().toString(36).toUpperCase()}`,
+      mode: "supabase",
+      message: "강사 등록 신청이 정상 접수되었습니다.",
+    };
+  }
+
+  const refId = `EBC-APP-${Date.now().toString(36).toUpperCase()}`;
+  try {
+    const key = "ebc_pending_applications";
+    const prev = JSON.parse(localStorage.getItem(key) || "[]");
+    prev.unshift({ referenceId: refId, createdAt: nowIso, ...payload });
+    localStorage.setItem(key, JSON.stringify(prev.slice(0, 20)));
+  } catch {
+    // ignore storage errors
+  }
+
+  return {
+    ok: true,
+    referenceId: refId,
+    mode: "local_preview",
+    message: "강사 등록 신청이 접수되었습니다. 담당자 검토 후 개별 안내드립니다.",
+  };
+}
+
+// ============================================================================
+// 4. Resources & Reference Archive Service (Supabase `resources` Ready)
+// ============================================================================
+const STATIC_RESOURCES: ResourceItem[] = [
+  {
+    id: "res-gal-01",
+    resourceType: "gallery",
+    title: "대기업 신임 팀장 리더십 · 코칭 워크숍 출강 레퍼런스",
+    summary: "제조·IT 계열사 중간관리자 120명 대상 2일 집중 리더십 및 세대소통 퍼실리테이션 수행 사례",
+    content:
+      "사전 진단 설문과 조직 현안 인터뷰를 바탕으로 팀장 역할 전환(MTP), 피드백 대화법, 성과 코칭 실습을 구성했습니다. 교육 종료 후 현업 적용도 평가 4.8/5.0점을 기록했습니다.",
+    clientOrSource: "국내 주요 제조·IT 그룹 연수원",
+    categoryTag: "리더십·커뮤니케이션",
+    publishedAt: "2026-02-18",
+    highlights: ["참석자 120명 / 4개 차수 운영", "사전 조직진단 반영 맞춤형 케이스 스터디", "만족도 4.8 / 5.0"],
+  },
+  {
+    id: "res-gal-02",
+    resourceType: "gallery",
+    title: "금융권 PB · 영업지점장 대상 자산관리 및 세일즈 전략 세미나",
+    summary: "시중은행·보험사 지점장 및 PB 80명 대상 은퇴설계·세무·고액자산가 컨설팅 실전 특강",
+    content:
+      "현업 공인회계사·PB센터장 출신 전담 강사진이 최신 세법 변화와 은퇴자산 포트폴리오 전략을 실제 고객 상담 시나리오 중심으로 진행했습니다.",
+    clientOrSource: "시중은행 · 생명보험 영업본부",
+    categoryTag: "금융·재무·보험",
+    publishedAt: "2026-01-24",
+    highlights: ["현업 전문가 직강", "고객 상담 스크립트 워크북 제공", "재의뢰율 92%"],
+  },
+  {
+    id: "res-gal-03",
+    resourceType: "gallery",
+    title: "공공기관 · 지자체 전직원 소통 및 조직활성화 한마당",
+    summary: "공공기관 임직원 250명 대상 갈등관리·유머화술·힐링 명사특강 통합 워크숍",
+    content:
+      "부서 간 협업 장벽을 낮추는 참여형 커뮤니케이션 세션과 저명 인문·건강 분야 명사 특강을 결합하여 높은 몰입도를 이끌어냈습니다.",
+    clientOrSource: "수도권 공공기관 · 지자체 인재개발원",
+    categoryTag: "동기부여·웰빙·안전",
+    publishedAt: "2025-12-12",
+    highlights: ["250명 대규모 강당 운영", "참여형 팀빌딩 + 명사특강 결합", "결과보고서·행정서류 완비"],
+  },
+  {
+    id: "res-mat-01",
+    resourceType: "material",
+    title: "[강의교안 샘플] 생성형 AI 기반 실무 보고서·기획서 작성 가이드",
+    summary: "실무자 4시간~8시간 과정에 활용되는 프롬프트 설계 템플릿 및 보안 수칙 표준 교안 요약",
+    content:
+      "기업 내부 보안 가이드라인을 준수하면서 회의록 요약, 기획안 초안 작성, 데이터 해석을 자동화하는 6단계 실습 커리큘럼 개요서입니다. 섭외 문의 시 전체 PDF 제안서를 회신드립니다.",
+    clientOrSource: "EBCedu HRD 연구팀",
+    categoryTag: "경영전략·트렌드",
+    publishedAt: "2026-03-05",
+    attachmentLabel: "커리큘럼 요약안 요청 (PDF)",
+    highlights: ["실습용 프롬프트 24종 포함", "기업 보안 가이드라인 수록", "직무별 커스터마이징 가능"],
+  },
+  {
+    id: "res-mat-02",
+    resourceType: "material",
+    title: "[강의교안 샘플] 신임 팀장을 위한 1:1 성과 코칭 · 피드백 플레이북",
+    summary: "MZ세대 팀원과의 갈등을 줄이고 동기를 부여하는 상황별 코칭 질문 리스트 및 롤플레이 시트",
+    content:
+      "성과면담, 업무 위임, 저성과자 코칭 등 팀장이 가장 어려워하는 5대 현장 상황을 실습 카드로 구성한 표준 교안입니다.",
+    clientOrSource: "EBCedu 리더십 교수단",
+    categoryTag: "리더십·커뮤니케이션",
+    publishedAt: "2026-02-10",
+    attachmentLabel: "표준 교안 목차 요청 (PDF)",
+    highlights: ["5대 핵심 피드백 시나리오", "현업 적용 체크리스트", "HRD 담당자용 평가 루브릭"],
+  },
+  {
+    id: "res-mat-03",
+    resourceType: "material",
+    title: "[표준 체크리스트] 기업·공공기관 법정의무교육 및 산업안전보건 연간 로드맵",
+    summary: "중대재해처벌법 대응, 직장 내 괴롭힘·성희롱 예방, 개인정보보호 교육 연간 편성표",
+    content:
+      "기관 규모와 업종에 따른 법정의무교육 이수 시간, 증빙 서류 구비 기준, 강사 자격 요건을 한눈에 정리한 HRD 실무자용 가이드입니다.",
+    clientOrSource: "EBCedu 안전·법정교육팀",
+    categoryTag: "HR·조직문화",
+    publishedAt: "2026-01-15",
+    attachmentLabel: "연간 편성표 요청 (PDF)",
+    highlights: ["연간 법정 이수시간 요약", "수료증·결과보고서 양식 안내", "공인노무사/안전전문가 배정"],
+  },
+  {
+    id: "res-vid-01",
+    resourceType: "video",
+    title: "[샘플 클립] 변화혁신 시대, 팀장이 반드시 갖춰야 할 질문 리더십 (하이라이트)",
+    summary: "지시형 리더십에서 코칭형 리더십으로 전환하는 핵심 3원칙 현장 강의 요약 (15분 구성안)",
+    content:
+      "실제 대기업 관리자 과정에서 가장 호응이 높았던 핵심 파트 구성을 안내합니다. 강사별 비공개 샘플 영상 링크는 섭외 문의 시 24시간 내 제안서와 함께 전달해 드립니다.",
+    clientOrSource: "EBCedu 영상 아카이브",
+    categoryTag: "리더십·커뮤니케이션",
+    publishedAt: "2026-02-28",
+    highlights: ["사전 강사 톤앤매너 검증 가능", "2~3인 후보 강사 비교 영상 제공"],
+  },
+  {
+    id: "res-vid-02",
+    resourceType: "video",
+    title: "[샘플 클립] 고객 접점 CS·비즈니스 매너 및 악성 민원 응대 실전 화법",
+    summary: "공공기관 민원실 및 금융·유통 서비스 현장 실무자를 위한 감정노동 보호 & 응대 매뉴얼",
+    content:
+      "현장 녹취 사례 분석을 바탕으로 즉각 활용 가능한 완충 화법과 감정 회복 기법을 시연 중심으로 전달합니다.",
+    clientOrSource: "EBCedu CS 전문가 그룹",
+    categoryTag: "CS·비즈니스 매너",
+    publishedAt: "2026-01-30",
+    highlights: ["실제 민원 상황 롤플레이", "감정노동 스트레스 케어 연계"],
+  },
+  {
+    id: "res-press-01",
+    resourceType: "press",
+    title: "이비씨에듀, 1,160명 검증 강사 DB 기반 B2B 기업교육 매칭 플랫폼 전면 개편",
+    summary: "1997년 이래 축적된 66개 전문분야 강사 자산을 8대 핵심 B2B 교육 체계로 고도화",
+    content:
+      "이비씨에듀는 기업 HRD 담당자들이 1,160명의 분야별 검증 강사를 직관적으로 탐색하고 24시간 내 맞춤 제안서를 받아볼 수 있도록 데이터 구조와 웹 플랫폼을 전면 개편했습니다.",
+    clientOrSource: "이비씨에듀 보도자료",
+    categoryTag: "보도자료",
+    publishedAt: "2026-03-10",
+    highlights: ["8대 대분류 · 28개 중분류 재편", "EBC-Match 7대 영역 21점 자체 검증", "24시간 맞춤 큐레이션"],
+  },
+  {
+    id: "res-press-02",
+    resourceType: "press",
+    title: "중소기업·소상공인·지역서점 대상 AX(AI 전환) 실무 컨설팅 및 강사 파견 확대",
+    summary: "생성형 AI 업무 자동화부터 시니어 K-GAB 평생교육까지 특화 교육 영역 확장",
+    content:
+      "현업 중심의 AI 실무 교육 수요 급증에 맞춰, 제조·유통·서비스 중소기업과 지역 기반 사업자를 위한 맞춤형 AX 워크숍 및 사내강사 양성 프로그램을 확대 운영합니다.",
+    clientOrSource: "이비씨에듀 보도자료",
+    categoryTag: "보도자료",
+    publishedAt: "2026-02-04",
+    highlights: ["AX 실무 워크숍 론칭", "시니어 K-GAB 평생교육 연계"],
+  },
+];
+
+export async function fetchResources(type?: ResourceType | "all"): Promise<ResourceItem[]> {
+  if (hasSupabaseConfig()) {
+    try {
+      const filter = type && type !== "all" ? `&resource_type=eq.${type}` : "";
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/resources?is_published=eq.true${filter}&order=published_at.desc`,
+        {
+          headers: {
+            apikey: SUPABASE_ANON_KEY!,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
+          },
+        },
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          return rows.map((r: any) => ({
+            id: r.id,
+            resourceType: r.resource_type,
+            title: r.title,
+            summary: r.summary || "",
+            content: r.content || "",
+            categoryTag: r.resource_type,
+            publishedAt: (r.published_at || "").slice(0, 10),
+            thumbnailUrl: r.thumbnail_url || undefined,
+            videoUrl: r.video_url || undefined,
+          }));
+        }
+      }
+    } catch {
+      // Fallback cleanly to static archive
+    }
+  }
+
+  if (!type || type === "all") return STATIC_RESOURCES;
+  return STATIC_RESOURCES.filter((item) => item.resourceType === type);
+}

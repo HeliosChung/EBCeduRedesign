@@ -7,79 +7,114 @@ export interface MenuItem {
 
 export const navigationConfig: MenuItem[] = [
   {
-    title: "홈",
-    to: "/",
-  },
-  {
-    title: "기업교육과정",
+    title: "강사소개",
+    to: "/instructors",
     children: [
       {
-        title: "① 리더십 · 소통",
-        to: "/programs?track=leadership",
-        description: "팀장 MTP 리더십, 조직활성화·세대소통, 갈등·협상 퍼실리테이션",
+        title: "전체 1,160명 강사 탐색",
+        to: "/instructors",
+        description: "8대 대분류 · 28개 중분류 필터 및 실시간 키워드 검색",
       },
       {
-        title: "② 직무 · HRD · 안전",
+        title: "리더십·커뮤니케이션",
+        to: "/instructors/leadership-comm",
+        description: "리더십, 코칭, 소통, 협상, 갈등관리 및 프레젠테이션",
+      },
+      {
+        title: "경영전략·트렌드",
+        to: "/instructors/strategy-trend",
+        description: "변화혁신, 비전, 기획력, 지식경영 및 거시경제 트렌드",
+      },
+      {
+        title: "영업·마케팅",
+        to: "/instructors/sales-marketing",
+        description: "마케팅·세일즈 전략, 영업스킬, 점포운영 및 리크루팅",
+      },
+      {
+        title: "HR·조직문화",
+        to: "/instructors/hr-organization",
+        description: "조직·성과관리, 인사·HRD, 채용면접, 사내강사 양성",
+      },
+      {
+        title: "CS·비즈니스 매너",
+        to: "/instructors/cs-manner",
+        description: "BIZ매너, 이미지메이킹, CS·고객경험(CX), CRM",
+      },
+      {
+        title: "금융·재무·보험",
+        to: "/instructors/finance-wealth",
+        description: "재무·은퇴설계, PB·자산관리, 증권펀드 및 보험실무",
+      },
+      {
+        title: "인문·교양·명사특강 / 동기부여·웰빙",
+        to: "/instructors/humanities-star",
+        description: "스타 명사특강, 문화예술, 건강·힐링, 안전보건",
+      },
+    ],
+  },
+  {
+    title: "커리큘럼",
+    to: "/programs",
+    children: [
+      {
+        title: "전체 12대 대표 교육과정",
+        to: "/programs",
+        description: "이비씨에듀 표준 기업교육 · AX 컨설팅 전체 라인업",
+      },
+      {
+        title: "① 리더십 · 소통 과정",
+        to: "/programs?track=leadership",
+        description: "팀장 MTP 리더십, 조직활성화·세대소통, 갈등·협상",
+      },
+      {
+        title: "② 직무 · HRD · 안전 과정",
         to: "/programs?track=hrd-job",
-        description: "산업안전보건·중대재해, BEI 면접관·KPI, AI 보고서·법정의무",
+        description: "산업안전보건·중대재해, BEI 면접관·KPI, 법정의무",
       },
       {
         title: "③ AI · 경영트렌드 (AX)",
         to: "/programs?track=ai-trend",
-        description: "생성형 AI 실무, 기업·소상공인·서점 AX, AI 책쓰기·강사양성",
+        description: "생성형 AI 실무, 기업·소상공인·서점 AX, AI 책쓰기",
       },
       {
         title: "특화 · K-GAB · 출판/SW",
         to: "/programs?track=special",
-        description: "K-GAB 시니어 자서전, 뇌과학 인문치유, POD 출판·AI 웹앱",
-      },
-      {
-        title: "전체 12대 대표 과정 보기",
-        to: "/programs",
-        description: "이비씨에듀 2026 표준 교육·컨설팅 전체 라인업",
+        description: "K-GAB 시니어 자서전, 뇌과학 인문치유, POD 출판",
       },
     ],
   },
   {
-    title: "검증 강사진",
+    title: "강사섭외 문의",
+    to: "/inquiry",
+  },
+  {
+    title: "강사등록",
+    to: "/apply",
+  },
+  {
+    title: "레퍼런스/자료실",
+    to: "/resources",
     children: [
       {
-        title: "전체 대표강사 · 검증 네트워크",
-        to: "/instructors",
-        description: "7대 영역 21점 자체 검증을 통과한 대표강사 및 분야별 네트워크",
+        title: "출강 레퍼런스 · 포토갤러리",
+        to: "/resources?tab=gallery",
+        description: "대기업 · 금융권 · 공공기관 주요 교육 수행 사례",
       },
       {
-        title: "① 리더십 · 소통 강사진",
-        to: "/instructors/leadership",
-        description: "임원·팀장 코칭, 세대소통, 협상·스피치 현역 네트워크",
+        title: "강의교안 · 표준 자료",
+        to: "/resources?tab=materials",
+        description: "AI 실무, 팀장 코칭, 법정의무 연간 로드맵 요약안",
       },
       {
-        title: "② 직무 · HRD · 안전 강사진",
-        to: "/instructors/hrd-job",
-        description: "문제해결·면접관·KPI·산업안전·법정의무 전문가 풀",
+        title: "동영상 샘플 · 보도자료",
+        to: "/resources?tab=videos",
+        description: "강의 하이라이트 안내 및 이비씨에듀 프레스센터",
       },
       {
-        title: "③ AI · 경영트렌드 컨설팅단",
-        to: "/instructors/ai-trend",
-        description: "생성형 AI 실무·AX 진단·경영전략 전문가 네트워크",
-      },
-      {
-        title: "파트너 강사 등록 · 업데이트",
-        to: "/inquiry?type=partner",
-        description: "등록비 0원 · 기존 강사 프로필 최신화 및 신규 파트너 지원",
+        title: "회사소개 · 공지 · FAQ",
+        to: "/about",
+        description: "이비씨에듀 연혁, 공지사항 및 자주 묻는 질문",
       },
     ],
-  },
-  {
-    title: "회사소개",
-    to: "/about",
-  },
-  {
-    title: "공지사항",
-    to: "/notices",
-  },
-  {
-    title: "빠른 섭외문의",
-    to: "/inquiry",
   },
 ];

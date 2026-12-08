@@ -1,359 +1,904 @@
-import { useState } from "react";
-import { useRoute, Link } from "wouter";
+import { useState, useEffect, useMemo } from "react";
+import { useRoute, useLocation, Link } from "wouter";
+import {
+  Search,
+  X,
+  Users,
+  Sparkles,
+  BookOpen,
+  GraduationCap,
+  Briefcase,
+  Award,
+  Globe2,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  SlidersHorizontal,
+  ExternalLink,
+  UserPlus,
+  Building2,
+} from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
-  Briefcase,
-  TrendingUp,
-  BookHeart,
-  Cpu,
-  Users,
-  BookOpen,
-  Award,
-  ChevronDown,
-  ChevronUp,
-  GraduationCap,
-  ShieldCheck,
-  CheckCircle2,
-  UserPlus,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
+import { company } from "@/data";
 import {
-  company,
-  getInstructorsByCategory,
-  type Instructor,
-  type FocusTrackKey,
-} from "@/data";
+  PRIMARY_CATEGORIES,
+  getPrimaryCategory,
+  getSubCategoriesByPrimary,
+  getSubCategory,
+  resolvePrimarySlug,
+  type PrimaryCategorySlug,
+} from "@/data/taxonomy";
+import {
+  queryCleanedInstructors,
+  type CleanedInstructor,
+  type PaginatedInstructorsResult,
+} from "@/services/api";
 
-const categoryConfig = {
-  all: {
-    title: "전체 대표강사 · 검증 네트워크",
-    description: "7대 영역 21점 자체 검증을 통과한 대표 강사진과 주력 분야별 맞춤 섭외 네트워크입니다",
-    icon: Users,
-    color: "bg-primary text-primary-foreground",
-  },
-  leadership: {
-    title: "① 리더십 · 소통 강사진",
-    description: "임원·팀장 코칭, 세대소통, 조직활성화, 비즈니스 협상 및 스피치 현역 전문가",
-    icon: Briefcase,
-    color: "bg-primary text-primary-foreground",
-  },
-  "hrd-job": {
-    title: "② 직무 · HRD · 안전 강사진",
-    description: "산업안전보건·중대재해, BEI 면접관·KPI, AI 결합 문제해결·보고서 및 법정의무 전문가",
-    icon: ShieldCheck,
-    color: "bg-indigo-600 text-white",
-  },
-  "ai-trend": {
-    title: "③ AI · 경영트렌드 컨설팅단",
-    description: "생성형 AI 실무, 기업·소상공인·지역 서점 AX, 경영전략·창의혁신 전문가",
-    icon: TrendingUp,
-    color: "bg-emerald-600 text-white",
-  },
-  special: {
-    title: "특화 · K-GAB · 출판/SW",
-    description: "지시적 자서전(K-GAB) 시니어 평생교육, POD 출판 및 AI 웹앱 개발 전문가",
-    icon: BookHeart,
-    color: "bg-amber-600 text-white",
-  },
-  hrd: {
-    title: "기업교육 · HRD 교수진",
-    description: "리더십, 조직활성화, 산업안전보건교육, HRD·직무 실무 전문가",
-    icon: Briefcase,
-    color: "bg-primary text-primary-foreground",
-  },
-  "ax-consulting": {
-    title: "경영 · AX 컨설팅단",
-    description: "중소기업 경영진단 및 소상공인·지역 서점 디지털 전환(AX) 전문가",
-    icon: TrendingUp,
-    color: "bg-emerald-600 text-white",
-  },
-  "kgab-senior": {
-    title: "시니어 · K-GAB 강사단",
-    description: "지시적 자서전(K-GAB) 교육 설계 및 시니어 평생교육 전문 강사진",
-    icon: BookHeart,
-    color: "bg-amber-600 text-white",
-  },
-  "publishing-sw": {
-    title: "출판 · AI/SW 개발팀",
-    description: "전문서적·POD 출판 기획 및 AI 교육·업무 자동화 소프트웨어 개발",
-    icon: Cpu,
-    color: "bg-purple-600 text-white",
-  },
-} as const;
+const PAGE_SIZE = 16;
+const PLACEHOLDER_PHOTO = "/images/instructors/placeholder.webp";
 
-const avatarGradients: Record<FocusTrackKey, string> = {
-  leadership: "bg-gradient-to-br from-blue-600 to-blue-800 text-white",
-  "hrd-job": "bg-gradient-to-br from-indigo-600 to-slate-800 text-white",
-  "ai-trend": "bg-gradient-to-br from-emerald-600 to-teal-800 text-white",
-  special: "bg-gradient-to-br from-amber-500 to-orange-700 text-white",
-};
+function buildInquiryLink(inst: CleanedInstructor): string {
+  const params = new URLSearchParams();
+  params.set("instructorId", String(inst.id));
+  params.set("instructorName", inst.name);
+  if (inst.primaryCategories[0]) {
+    params.set("category", inst.primaryCategories[0]);
+  }
+  return `/inquiry?${params.toString()}`;
+}
 
-function ExpertCategoryCard({ instructor }: { instructor: Instructor }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const config = categoryConfig[instructor.focusTrack] || categoryConfig.leadership;
-  const Icon = instructor.category === "publishing-sw" ? Cpu : config.icon;
-  const isTier1 = instructor.tier === "tier1_verified";
+function getPageNumbers(current: number, total: number): Array<number | "ellipsis"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "ellipsis"> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
+}
+
+function InstructorCatalogCard({
+  instructor,
+  onOpenModal,
+}: {
+  instructor: CleanedInstructor;
+  onOpenModal: (inst: CleanedInstructor) => void;
+}) {
+  const primaryLabels = instructor.primaryCategories
+    .slice(0, 2)
+    .map((slug) => getPrimaryCategory(slug)?.shortName || slug);
 
   return (
     <Card
-      className="group hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col"
+      className="instructor-card group border border-border/80 hover:border-[#0C4DA2]/40 bg-card flex flex-col overflow-hidden"
       data-testid={`card-instructor-${instructor.id}`}
     >
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <Badge className={`${config.color} text-xs`} data-testid={`category-${instructor.id}`}>
-            {instructor.focusTrackLabel}
-          </Badge>
-          {instructor.ebcVerified && (
-            <Badge
-              variant="outline"
-              className="text-[11px] border-primary/40 text-primary bg-primary/5 inline-flex items-center gap-1"
+      <div className="p-4 flex gap-3.5 items-start">
+        {/* WebP Portrait */}
+        <button
+          type="button"
+          onClick={() => onOpenModal(instructor)}
+          className="relative w-20 h-24 rounded-xl overflow-hidden bg-slate-100 border border-border/60 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2]"
+          aria-label={`${instructor.name} 강사 상세 보기`}
+        >
+          <img
+            src={instructor.photoUrl || PLACEHOLDER_PHOTO}
+            alt={`${instructor.name} 강사 프로필`}
+            loading="lazy"
+            onError={(e) => {
+              const target = e.currentTarget;
+              if (!target.src.endsWith(PLACEHOLDER_PHOTO)) {
+                target.src = PLACEHOLDER_PHOTO;
+              }
+            }}
+            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+          />
+        </button>
+
+        {/* Core Identity */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5 mb-1">
+            {instructor.isFeatured && (
+              <Badge className="bg-[#0C4DA2] text-white text-[10px] px-1.5 py-0">추천</Badge>
+            )}
+            {instructor.isNew && (
+              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0">
+                신규
+              </Badge>
+            )}
+            {primaryLabels.map((lbl, idx) => (
+              <Badge
+                key={idx}
+                variant="outline"
+                className="text-[10px] px-1.5 py-0 border-[#0C4DA2]/25 text-[#0C4DA2] bg-[#0C4DA2]/5"
+              >
+                {lbl}
+              </Badge>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenModal(instructor)}
+            className="text-left group/name focus-visible:outline-none"
+          >
+            <h3
+              className="text-lg font-bold text-foreground group-hover/name:text-[#0C4DA2] transition-colors truncate"
+              data-testid={`name-${instructor.id}`}
             >
-              <CheckCircle2 className="w-3 h-3" />
-              {isTier1 ? "EBC-Match 검증 대표" : "검증 네트워크"}
-            </Badge>
+              {instructor.name}
+              <span className="text-xs font-normal text-muted-foreground ml-1">강사</span>
+            </h3>
+          </button>
+
+          <p
+            className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-snug min-h-[2rem]"
+            title={instructor.affiliation || undefined}
+          >
+            {instructor.affiliation || instructor.career[0] || "기업교육 전문 강사"}
+          </p>
+        </div>
+      </div>
+
+      <CardContent className="px-4 pb-4 pt-0 flex flex-col flex-1">
+        {/* Representative Topics */}
+        <div className="bg-slate-50/90 rounded-lg p-2.5 mb-3 border border-border/50 min-h-[3.5rem]">
+          <div className="text-[11px] font-semibold text-[#0C4DA2] mb-1 flex items-center gap-1">
+            <BookOpen className="w-3 h-3" />
+            대표 강의주제
+          </div>
+          {instructor.lectureTopics.length > 0 ? (
+            <p className="text-xs text-foreground/90 line-clamp-2 leading-relaxed">
+              {instructor.lectureTopics.join(" · ")}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+              {instructor.legacySpecialties.length > 0
+                ? `${instructor.legacySpecialties.slice(0, 4).join(", ")} 맞춤 특강`
+                : "기업 맞춤형 특강 및 워크숍"}
+            </p>
           )}
         </div>
 
-        <div className="flex flex-col items-center text-center">
-          <div
-            className={`w-20 h-20 rounded-2xl ${avatarGradients[instructor.focusTrack]} flex items-center justify-center shadow-md mb-4`}
-          >
-            {isTier1 ? (
-              <span className="text-2xl font-bold">{instructor.monogram}</span>
-            ) : (
-              <Icon className="w-9 h-9" />
+        {/* Specialty Tags */}
+        {instructor.legacySpecialties.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3.5">
+            {instructor.legacySpecialties.slice(0, 3).map((tag, i) => (
+              <span
+                key={i}
+                className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground"
+              >
+                #{tag}
+              </span>
+            ))}
+            {instructor.legacySpecialties.length > 3 && (
+              <span className="text-[11px] px-1.5 py-0.5 text-muted-foreground">
+                +{instructor.legacySpecialties.length - 3}
+              </span>
             )}
           </div>
+        )}
 
-          <h3 className="text-xl font-bold text-foreground mb-1" data-testid={`name-${instructor.id}`}>
-            {instructor.name}
-          </h3>
-          <p className="text-sm text-muted-foreground" data-testid={`title-${instructor.id}`}>
-            {instructor.title}
-          </p>
-        </div>
-      </CardHeader>
-
-      <CardContent className="pt-0 flex flex-col flex-1">
-        <div className="space-y-4 flex-1">
-          <div>
-            <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center">
-              <Award className="w-4 h-4 mr-1 text-primary" />
-              핵심 역량
-            </h4>
-            <div className="flex flex-wrap gap-1.5">
-              {instructor.skills.map((skill, index) => (
-                <Badge
-                  key={index}
-                  variant="secondary"
-                  className="text-xs"
-                  data-testid={`skill-${instructor.id}-${index}`}
-                >
-                  {skill}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center">
-              <BookOpen className="w-4 h-4 mr-1 text-primary" />
-              주요 경력 · 강점
-            </h4>
-            <ul className="text-sm text-muted-foreground space-y-1">
-              {instructor.experience.map((exp, index) => (
-                <li key={index} data-testid={`experience-${instructor.id}-${index}`}>
-                  • {exp}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            id={`instructor-details-${instructor.id}`}
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${
-              isExpanded ? "max-h-96 opacity-100 pt-3 border-t border-border" : "max-h-0 opacity-0"
-            }`}
-            aria-hidden={!isExpanded}
-          >
-            {instructor.education.length > 0 && (
-              <div className="mb-3">
-                <h5 className="text-xs font-semibold text-foreground mb-1 flex items-center">
-                  <GraduationCap className="w-3.5 h-3.5 mr-1" />
-                  학력 · 전문 배경
-                </h5>
-                <ul className="text-xs text-muted-foreground space-y-1">
-                  {instructor.education.map((edu, index) => (
-                    <li key={index}>• {edu}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {instructor.specializations.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {instructor.specializations.map((spec, idx) => (
-                  <span
-                    key={idx}
-                    className="text-xs px-2 py-0.5 bg-muted rounded text-muted-foreground"
-                  >
-                    {spec}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-auto pt-4 space-y-2">
+        {/* Action Buttons */}
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-2 border-t border-border/50">
           <Button
-            variant="ghost"
+            type="button"
+            variant="outline"
             size="sm"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted min-h-[38px]"
-            data-testid={`button-toggle-${instructor.id}`}
-            aria-expanded={isExpanded}
+            onClick={() => onOpenModal(instructor)}
+            className="text-xs h-9"
+            data-testid={`button-modal-${instructor.id}`}
           >
-            {isExpanded ? (
-              <>
-                간략히 보기 <ChevronUp className="w-4 h-4 ml-1" />
-              </>
-            ) : (
-              <>
-                상세 배경 보기 <ChevronDown className="w-4 h-4 ml-1" />
-              </>
-            )}
+            상세 프로필
           </Button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="min-h-[40px]" data-testid={`button-detail-${instructor.id}`} asChild>
-              <Link to={`/instructor/${instructor.id}`}>전체 소개</Link>
-            </Button>
-            <Button className="min-h-[40px]" asChild>
-              <Link to={`/inquiry?instructorId=${instructor.id}&type=${instructor.category}`}>
-                {isTier1 ? "출강 문의" : "맞춤 섭외"}
-              </Link>
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            className="text-xs h-9 bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+            asChild
+            data-testid={`button-inquire-${instructor.id}`}
+          >
+            <Link to={buildInquiryLink(instructor)}>섭외 문의</Link>
+          </Button>
         </div>
       </CardContent>
     </Card>
   );
 }
 
+function InstructorDetailModal({
+  instructor,
+  open,
+  onOpenChange,
+}: {
+  instructor: CleanedInstructor | null;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  if (!instructor) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto p-0">
+        <div className="bg-gradient-to-r from-[#0C4DA2] to-[#1565C0] text-white p-6">
+          <DialogHeader>
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+              <div className="w-24 h-28 rounded-2xl overflow-hidden bg-white/10 border-2 border-white/30 flex-shrink-0 shadow-md">
+                <img
+                  src={instructor.photoUrl || PLACEHOLDER_PHOTO}
+                  alt={`${instructor.name} 강사`}
+                  onError={(e) => {
+                    e.currentTarget.src = PLACEHOLDER_PHOTO;
+                  }}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 mb-2">
+                  {instructor.isFeatured && (
+                    <Badge className="bg-amber-400 text-slate-950 text-[11px]">이달의 추천강사</Badge>
+                  )}
+                  {instructor.primaryCategories.map((slug) => (
+                    <Badge
+                      key={slug}
+                      variant="secondary"
+                      className="bg-white/15 text-white border-white/25 text-[11px]"
+                    >
+                      {getPrimaryCategory(slug)?.name || slug}
+                    </Badge>
+                  ))}
+                </div>
+                <DialogTitle className="text-2xl font-bold text-white">
+                  {instructor.name} <span className="text-base font-normal text-white/80">강사</span>
+                </DialogTitle>
+                <DialogDescription className="text-white/90 text-sm mt-1.5 flex items-center justify-center sm:justify-start gap-1.5">
+                  <Building2 className="w-4 h-4 flex-shrink-0 opacity-80" />
+                  <span>{instructor.affiliation || "기업교육 전문 강사"}</span>
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+        </div>
+
+        <div className="p-6 space-y-5 text-sm">
+          {/* Subcategories & Legacy Tags */}
+          {(instructor.subCategories.length > 0 || instructor.legacySpecialties.length > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {instructor.subCategories.map((s) => (
+                <Badge key={s} className="bg-[#0C4DA2]/10 text-[#0C4DA2] hover:bg-[#0C4DA2]/15 text-xs">
+                  {getSubCategory(s)?.name || s}
+                </Badge>
+              ))}
+              {instructor.legacySpecialties.map((t, i) => (
+                <Badge key={i} variant="outline" className="text-xs text-muted-foreground">
+                  #{t}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          {/* Lecture Topics */}
+          {instructor.lectureTopics.length > 0 && (
+            <div className="rounded-xl bg-slate-50 border border-border p-4">
+              <h4 className="font-semibold text-[#0C4DA2] mb-2 flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4" />
+                대표 강의 주제
+              </h4>
+              <ul className="space-y-1.5 text-foreground">
+                {instructor.lectureTopics.map((topic, i) => (
+                  <li key={i} className="leading-relaxed">
+                    • {topic}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Career */}
+          {instructor.career.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <Briefcase className="w-4 h-4 text-[#0C4DA2]" />
+                주요 경력
+              </h4>
+              <ul className="space-y-1 text-muted-foreground">
+                {instructor.career.slice(0, 12).map((line, i) => (
+                  <li key={i} className="leading-relaxed">
+                    • {line}
+                  </li>
+                ))}
+                {instructor.career.length > 12 && (
+                  <li className="text-xs text-[#0C4DA2] pt-1">
+                    외 {instructor.career.length - 12}개 이력 — 전체 상세 페이지에서 확인
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+
+          {/* Education */}
+          {instructor.education.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-[#0C4DA2]" />
+                학력
+              </h4>
+              <ul className="space-y-1 text-muted-foreground">
+                {instructor.education.map((line, i) => (
+                  <li key={i}>• {line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* External Activities / Client History */}
+          {instructor.externalActivities.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <Globe2 className="w-4 h-4 text-[#0C4DA2]" />
+                대외활동 · 주요 출강 이력
+              </h4>
+              <ul className="space-y-1 text-muted-foreground">
+                {instructor.externalActivities.slice(0, 8).map((line, i) => (
+                  <li key={i}>• {line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Publications */}
+          {instructor.publications.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-[#0C4DA2]" />
+                주요 저서
+              </h4>
+              <ul className="space-y-1 text-muted-foreground">
+                {instructor.publications.slice(0, 6).map((line, i) => (
+                  <li key={i}>• {line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Footer CTA inside Modal */}
+          <div className="pt-4 border-t border-border flex flex-col sm:flex-row gap-2.5 justify-end">
+            <Button variant="outline" asChild onClick={() => onOpenChange(false)}>
+              <Link to={`/instructor/${instructor.id}`}>
+                <ExternalLink className="w-4 h-4 mr-1.5" />
+                전체 프로필 페이지 열기
+              </Link>
+            </Button>
+            <Button
+              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+              asChild
+              onClick={() => onOpenChange(false)}
+            >
+              <Link to={buildInquiryLink(instructor)}>
+                <Calendar className="w-4 h-4 mr-1.5" />
+                이 강사 섭외 문의하기
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function InstructorsCategory() {
   const [matchCategory, params] = useRoute("/instructors/:category");
-  const rawCategory = matchCategory ? params?.category?.toLowerCase() : "all";
-  const isValidCategory = Boolean(rawCategory && rawCategory in categoryConfig);
-  const categoryKey = (isValidCategory ? rawCategory : "all") as keyof typeof categoryConfig;
-  const config = categoryConfig[categoryKey];
+  const [, setLocation] = useLocation();
+
+  const urlParams = useMemo(() => new URLSearchParams(window.location.search), [window.location.search]);
+  const initialSort = (urlParams.get("sort") as "recommended" | "featured" | "new" | "name") || "recommended";
+  const initialSearch = urlParams.get("q") || "";
+
+  const activeCategory: PrimaryCategorySlug | "all" = resolvePrimarySlug(
+    matchCategory ? params?.category : "all",
+  );
+
+  const [subCategory, setSubCategory] = useState<string>("all");
+  const [searchInput, setSearchInput] = useState<string>(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(initialSearch);
+  const [sort, setSort] = useState<"recommended" | "featured" | "new" | "name">(initialSort);
+  const [photoOnly, setPhotoOnly] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(1);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [result, setResult] = useState<PaginatedInstructorsResult | null>(null);
+  const [modalInstructor, setModalInstructor] = useState<CleanedInstructor | null>(null);
+
+  const activeCategoryMeta = activeCategory !== "all" ? getPrimaryCategory(activeCategory) : undefined;
+  const subCategoriesForActive = useMemo(
+    () => getSubCategoriesByPrimary(activeCategory),
+    [activeCategory],
+  );
 
   useDocumentHead({
-    title: `${config.title} | ${company.brandName}`,
-    description: `${config.description} - ${company.brandName}`,
+    title: activeCategoryMeta
+      ? `${activeCategoryMeta.name} 강사진 | ${company.brandName}`
+      : `강사소개 (1,160명 검증 강사 DB) | ${company.brandName}`,
+    description:
+      activeCategoryMeta?.description ||
+      `${company.brandName} 8대 대분류 · 28개 중분류 기반 1,160명 B2B 기업교육 강사 통합 검색 및 섭외 플랫폼`,
   });
 
-  if (!isValidCategory) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Header />
-        <main className="flex-1 max-w-7xl mx-auto px-4 py-16 text-center">
-          <div className="mb-6 flex justify-center">
-            <PageUtilityLinks />
-          </div>
-          <p className="text-lg text-muted-foreground mb-6" data-testid="invalid-category">
-            요청하신 전문가 카테고리를 찾을 수 없습니다.
-          </p>
-          <Button asChild>
-            <Link to="/instructors">전체 강사진 보기</Link>
-          </Button>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  // Reset subcategory & page when primary category changes
+  useEffect(() => {
+    setSubCategory("all");
+    setPage(1);
+  }, [activeCategory]);
 
-  const list = getInstructorsByCategory(categoryKey);
+  // Debounce search input
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  // Fetch filtered & paginated instructors
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    queryCleanedInstructors({
+      category: activeCategory,
+      subCategory,
+      search: debouncedSearch,
+      sort,
+      photoOnly,
+      page,
+      pageSize: PAGE_SIZE,
+    }).then((res) => {
+      if (!cancelled) {
+        setResult(res);
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCategory, subCategory, debouncedSearch, sort, photoOnly, page]);
+
+  const handlePrimarySelect = (slug: PrimaryCategorySlug | "all") => {
+    if (slug === "all") {
+      setLocation("/instructors");
+    } else {
+      setLocation(`/instructors/${slug}`);
+    }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    const anchor = document.getElementById("instructor-catalog-top");
+    if (anchor) {
+      anchor.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const pageNumbers = result ? getPageNumbers(result.page, result.totalPages) : [];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
 
       {/* Page Hero */}
-      <div className="bg-muted/30 py-12">
+      <section className="gradient-hero text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
+          <div className="mb-5 opacity-90 [&_a]:text-white/90 [&_button]:text-white/90">
             <PageUtilityLinks />
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-6">
-            <div
-              className={`w-16 h-16 rounded-2xl ${config.color} flex items-center justify-center flex-shrink-0`}
-            >
-              <config.icon className="w-8 h-8" />
-            </div>
-            <div className="text-center sm:text-left">
-              <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-2">
-                {config.title}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div>
+              <Badge className="bg-white/15 text-white border-white/25 mb-3">
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                8대 대분류 · 28개 중분류 · 1,160명 강사 DB
+              </Badge>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">
+                {activeCategoryMeta ? activeCategoryMeta.name : "전체 검증 강사진 탐색"}
               </h1>
-              <p className="text-base sm:text-lg text-muted-foreground">{config.description}</p>
+              <p className="text-white/85 text-base sm:text-lg max-w-2xl">
+                {activeCategoryMeta
+                  ? activeCategoryMeta.description
+                  : "기업교육 목적에 맞춰 분야·키워드로 최적의 강사를 찾고 24시간 내 맞춤 제안을 받아보세요."}
+              </p>
+            </div>
+
+            {/* Search Input in Hero */}
+            <div className="w-full lg:w-[420px]">
+              <div className="relative">
+                <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="강사명, 소속, 강의주제, 키워드 검색 (예: 리더십, AI, PB)"
+                  className="pl-11 pr-10 h-12 bg-white text-foreground border-0 shadow-lg rounded-xl text-sm"
+                  data-testid="input-instructor-search"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput("")}
+                    aria-label="검색어 지우기"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Quick Track Switch */}
-          <div className="flex flex-wrap justify-center gap-2">
-            {(["all", "leadership", "hrd-job", "ai-trend", "special"] as const).map((key) => (
-              <Button
-                key={key}
-                variant={categoryKey === key ? "default" : "outline"}
-                size="sm"
-                asChild
-              >
-                <Link to={key === "all" ? "/instructors" : `/instructors/${key}`}>
-                  {categoryConfig[key].title}
-                </Link>
-              </Button>
-            ))}
+      {/* Filter & Taxonomy Bar */}
+      <div
+        id="instructor-catalog-top"
+        className="bg-slate-50 border-b border-border sticky top-16 z-30"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+          {/* 8 Primary Category Pills */}
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="8대 대분류 필터">
+            <Button
+              type="button"
+              size="sm"
+              variant={activeCategory === "all" ? "default" : "outline"}
+              onClick={() => handlePrimarySelect("all")}
+              className={
+                activeCategory === "all"
+                  ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                  : "bg-white hover:border-[#0C4DA2]/50"
+              }
+              data-testid="filter-primary-all"
+            >
+              전체
+              {result && (
+                <span className="ml-1.5 text-xs opacity-80">
+                  ({result.categoryCounts.all?.toLocaleString() ?? 0})
+                </span>
+              )}
+            </Button>
+
+            {PRIMARY_CATEGORIES.map((cat) => {
+              const active = activeCategory === cat.slug;
+              const cnt = result?.categoryCounts[cat.slug] ?? 0;
+              return (
+                <Button
+                  key={cat.slug}
+                  type="button"
+                  size="sm"
+                  variant={active ? "default" : "outline"}
+                  onClick={() => handlePrimarySelect(cat.slug)}
+                  className={
+                    active
+                      ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                      : "bg-white hover:border-[#0C4DA2]/50"
+                  }
+                  data-testid={`filter-primary-${cat.slug}`}
+                >
+                  {cat.shortName}
+                  {result && <span className="ml-1.5 text-xs opacity-80">({cnt})</span>}
+                </Button>
+              );
+            })}
+          </div>
+
+          {/* 28 Subcategory Chips (Contextual to selected primary category) */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1 flex-shrink-0">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              세부 분야:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSubCategory("all");
+                setPage(1);
+              }}
+              className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex-shrink-0 ${
+                subCategory === "all"
+                  ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
+                  : "bg-white text-muted-foreground border-border hover:border-[#0C4DA2]/40"
+              }`}
+            >
+              전체 세부 ({result?.subCategoryCounts.all ?? 0})
+            </button>
+            {subCategoriesForActive.map((sub) => {
+              const active = subCategory === sub.slug;
+              const cnt = result?.subCategoryCounts[sub.slug] ?? 0;
+              return (
+                <button
+                  key={sub.slug}
+                  type="button"
+                  onClick={() => {
+                    setSubCategory(sub.slug);
+                    setPage(1);
+                  }}
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex-shrink-0 ${
+                    active
+                      ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
+                      : "bg-white text-muted-foreground border-border hover:border-[#0C4DA2]/40"
+                  }`}
+                  data-testid={`filter-sub-${sub.slug}`}
+                >
+                  {sub.name} ({cnt})
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Grid */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="instructors-grid">
-          {list.map((instructor) => (
-            <ExpertCategoryCard key={instructor.id} instructor={instructor} />
-          ))}
+      {/* Results Toolbar & Grid */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Users className="w-4 h-4 text-[#0C4DA2]" />
+            <span>
+              검색 결과{" "}
+              <strong className="text-foreground font-bold">
+                {result ? result.total.toLocaleString() : "..."}
+              </strong>
+              명
+              {result && result.total > 0 && (
+                <span className="ml-2 text-xs">
+                  ({(result.page - 1) * result.pageSize + 1}–
+                  {Math.min(result.page * result.pageSize, result.total)} 표시)
+                </span>
+              )}
+            </span>
+            {(debouncedSearch || subCategory !== "all" || photoOnly) && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-[#0C4DA2]"
+                onClick={() => {
+                  setSearchInput("");
+                  setDebouncedSearch("");
+                  setSubCategory("all");
+                  setPhotoOnly(false);
+                  setPage(1);
+                }}
+              >
+                필터 초기화
+              </Button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={photoOnly}
+                onChange={(e) => {
+                  setPhotoOnly(e.target.checked);
+                  setPage(1);
+                }}
+                className="rounded border-border text-[#0C4DA2] focus:ring-[#0C4DA2]"
+              />
+              사진 등록 강사만
+            </label>
+
+            <Select
+              value={sort}
+              onValueChange={(v) => {
+                setSort(v as typeof sort);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[155px] h-9 text-xs bg-white" data-testid="select-sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recommended">추천순 (기본)</SelectItem>
+                <SelectItem value="featured">이달의 추천강사 우선</SelectItem>
+                <SelectItem value="new">신규등록 강사 우선</SelectItem>
+                <SelectItem value="name">이름 가나다순</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
+
+        {/* Loading Skeleton */}
+        {loading && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-64 rounded-xl bg-slate-100 animate-pulse border border-border/50"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && result && result.items.length === 0 && (
+          <Card className="p-12 text-center border-dashed">
+            <p className="text-lg font-semibold text-foreground mb-2">
+              조건에 맞는 강사를 찾지 못했습니다
+            </p>
+            <p className="text-sm text-muted-foreground mb-6">
+              검색어를 줄이거나 다른 분야를 선택해 보세요. 찾으시는 강사가 목록에 없다면 미등록 강사 섭외도 가능합니다.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchInput("");
+                  setDebouncedSearch("");
+                  setSubCategory("all");
+                  setPhotoOnly(false);
+                  handlePrimarySelect("all");
+                }}
+              >
+                전체 강사 다시 보기
+              </Button>
+              <Button className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white" asChild>
+                <Link to="/inquiry?type=unlisted_request">미등록 강사 맞춤 섭외 요청</Link>
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* 16-item Grid */}
+        {!loading && result && result.items.length > 0 && (
+          <>
+            <div
+              className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"
+              data-testid="instructors-grid"
+            >
+              {result.items.map((inst) => (
+                <InstructorCatalogCard
+                  key={inst.id}
+                  instructor={inst}
+                  onOpenModal={(item) => setModalInstructor(item)}
+                />
+              ))}
+            </div>
+
+            {/* Pagination */}
+            {result.totalPages > 1 && (
+              <nav
+                className="mt-10 flex items-center justify-center gap-1.5 flex-wrap"
+                aria-label="강사 목록 페이지네이션"
+                data-testid="pagination"
+              >
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9"
+                  disabled={result.page <= 1}
+                  onClick={() => handlePageChange(1)}
+                  aria-label="첫 페이지"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9"
+                  disabled={result.page <= 1}
+                  onClick={() => handlePageChange(result.page - 1)}
+                  aria-label="이전 페이지"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+
+                {pageNumbers.map((p, idx) =>
+                  p === "ellipsis" ? (
+                    <span key={`e-${idx}`} className="px-2 text-muted-foreground text-sm">
+                      …
+                    </span>
+                  ) : (
+                    <Button
+                      key={p}
+                      variant={result.page === p ? "default" : "outline"}
+                      size="sm"
+                      className={
+                        result.page === p
+                          ? "h-9 min-w-[36px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                          : "h-9 min-w-[36px]"
+                      }
+                      onClick={() => handlePageChange(p)}
+                    >
+                      {p}
+                    </Button>
+                  ),
+                )}
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9"
+                  disabled={result.page >= result.totalPages}
+                  onClick={() => handlePageChange(result.page + 1)}
+                  aria-label="다음 페이지"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9"
+                  disabled={result.page >= result.totalPages}
+                  onClick={() => handlePageChange(result.totalPages)}
+                  aria-label="마지막 페이지"
+                >
+                  <ChevronsRight className="w-4 h-4" />
+                </Button>
+              </nav>
+            )}
+          </>
+        )}
       </main>
 
-      {/* CTA */}
-      <div className="bg-muted/30 py-14">
+      {/* Bottom CTA */}
+      <section className="bg-slate-50 border-t border-border py-14">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">
-            우리 조직에 딱 맞는 강사·컨설턴트 매칭이 필요하신가요?
+            원하는 강사를 직접 고르기 어려우신가요?
           </h2>
-          <p className="text-base sm:text-lg text-muted-foreground mb-6">
-            교육 주제, 대상, 일정만 알려주시면 24시간 내 검증된 현역 강사 2~3인을 맞춤 추천해 드립니다.
+          <p className="text-base text-muted-foreground mb-6">
+            교육 대상·일정·예산만 알려주시면 1,160명 강사 DB에서 가장 적합한 2~3인을 24시간 내 무료 큐레이션해 드립니다.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button size="lg" asChild data-testid="button-inquiry">
+            <Button
+              size="lg"
+              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+              asChild
+              data-testid="button-inquiry"
+            >
               <Link to="/inquiry">24시간 맞춤 강사 섭외 문의</Link>
             </Button>
             <Button variant="outline" size="lg" asChild data-testid="button-partner">
-              <Link to="/inquiry?type=partner">
+              <Link to="/apply">
                 <UserPlus className="w-4 h-4 mr-2" />
-                파트너 강사 등록 · 프로필 업데이트
+                강사 등록 신청 (등록비 0원)
               </Link>
             </Button>
           </div>
         </div>
-      </div>
+      </section>
+
+      <InstructorDetailModal
+        instructor={modalInstructor}
+        open={Boolean(modalInstructor)}
+        onOpenChange={(open) => {
+          if (!open) setModalInstructor(null);
+        }}
+      />
 
       <Footer />
     </div>

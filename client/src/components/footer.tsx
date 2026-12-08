@@ -90,11 +90,20 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/inquiry?type=partner"
+                  to="/apply"
                   className="hover:text-white transition-colors text-accent"
                   data-testid="footer-link-partner"
                 >
                   파트너 강사 등록 (등록비 0원)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/resources"
+                  className="hover:text-white transition-colors"
+                  data-testid="footer-link-resources"
+                >
+                  레퍼런스 · 자료실
                 </Link>
               </li>
               <li className="pt-1 border-t border-gray-800">

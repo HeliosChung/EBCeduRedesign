@@ -10,6 +10,8 @@ import InstructorsCategory from "@/pages/instructors-category";
 import Programs from "@/pages/programs";
 import Notices from "@/pages/notices";
 import Inquiry from "@/pages/inquiry";
+import Apply from "@/pages/apply";
+import Resources from "@/pages/resources";
 import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
@@ -52,6 +54,8 @@ function AppRoutes() {
         <Route path="/about" component={About} />
         <Route path="/notices" component={Notices} />
         <Route path="/inquiry" component={Inquiry} />
+        <Route path="/apply" component={Apply} />
+        <Route path="/resources" component={Resources} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route path="/faq" component={FAQ} />
