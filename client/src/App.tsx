@@ -12,6 +12,7 @@ import Notices from "@/pages/notices";
 import Inquiry from "@/pages/inquiry";
 import Apply from "@/pages/apply";
 import Resources from "@/pages/resources";
+import Admin from "@/pages/admin";
 import About from "@/pages/about";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
@@ -40,7 +41,7 @@ function ScrollToTop() {
 
 function AppRoutes() {
   const [location] = useLocation();
-  const showStickyBar = !location.startsWith("/inquiry");
+  const showStickyBar = !location.startsWith("/inquiry") && !location.startsWith("/admin");
 
   return (
     <>
@@ -56,6 +57,7 @@ function AppRoutes() {
         <Route path="/inquiry" component={Inquiry} />
         <Route path="/apply" component={Apply} />
         <Route path="/resources" component={Resources} />
+        <Route path="/admin" component={Admin} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/terms" component={Terms} />
         <Route path="/faq" component={FAQ} />

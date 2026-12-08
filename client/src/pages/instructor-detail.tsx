@@ -590,6 +590,8 @@ export default function InstructorDetail() {
       ? `${resolvedName} 강사 | ${company.brandName}`
       : `강사 상세 | ${company.brandName}`,
     description: resolvedDesc,
+    ogImage: cleanedInstructor?.photoUrl,
+    ogType: "profile",
   });
 
   if (loading) {

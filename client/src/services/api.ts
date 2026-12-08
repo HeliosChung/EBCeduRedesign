@@ -1,5 +1,8 @@
 import { company } from "@/data";
-import type { PrimaryCategorySlug } from "@/data/taxonomy";
+import { PRIMARY_CATEGORIES, type PrimaryCategorySlug } from "@/data/taxonomy";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+
+export { isSupabaseConfigured };
 
 /**
  * 1,160명 정제 강사 데이터 모델 (client/src/data/instructors_cleaned.json & Supabase instructors 테이블 대응)
@@ -23,6 +26,7 @@ export interface CleanedInstructor {
   etc: string | null;
   isFeatured: boolean;
   isNew: boolean;
+  isPublished?: boolean;
   sourceUrl: string;
 }
 
@@ -45,6 +49,9 @@ export interface PaginatedInstructorsResult {
   categoryCounts: Record<string, number>;
   subCategoryCounts: Record<string, number>;
 }
+
+export type InquiryStatus = "new" | "in_progress" | "quoted" | "confirmed" | "closed";
+export type ApplicationStatus = "submitted" | "under_review" | "approved" | "rejected";
 
 /**
  * Supabase `inquiries` 테이블 대응 페이로드
@@ -74,6 +81,13 @@ export interface LectureInquiryPayload {
   botField?: string;
 }
 
+export interface AdminInquiryRecord extends LectureInquiryPayload {
+  id: string;
+  status: InquiryStatus;
+  adminNotes?: string;
+  createdAt: string;
+}
+
 /**
  * Supabase `instructor_applications` 테이블 대응 페이로드
  */
@@ -95,6 +109,31 @@ export interface InstructorApplicationPayload {
   attachmentFileName?: string;
   privacyAgreed: boolean;
   botField?: string;
+}
+
+export interface AdminApplicationRecord extends InstructorApplicationPayload {
+  id: string;
+  status: ApplicationStatus;
+  reviewNotes?: string;
+  approvedInstructorId?: number | null;
+  createdAt: string;
+}
+
+export interface AdminInstructorUpsertInput {
+  id?: number;
+  name: string;
+  affiliation?: string | null;
+  photoUrl?: string;
+  primaryCategories: PrimaryCategorySlug[];
+  lectureTopics: string[];
+  education: string[];
+  career: string[];
+  externalActivities: string[];
+  publications: string[];
+  etc?: string | null;
+  isFeatured: boolean;
+  isNew: boolean;
+  isPublished: boolean;
 }
 
 /**
@@ -124,15 +163,29 @@ export interface ApiSubmissionResult {
   message: string;
 }
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const LOCAL_INQUIRIES_KEY = "ebc_pending_inquiries";
+const LOCAL_APPLICATIONS_KEY = "ebc_pending_applications";
+const LOCAL_INSTRUCTOR_OVERRIDES_KEY = "ebc_admin_instructor_overrides";
 
-function hasSupabaseConfig(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+function readLocalArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalArray<T>(key: string, items: T[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore storage errors in private browsing
+  }
 }
 
 // ============================================================================
-// 1. Instructors Data Loader & Query Service (Code-split JSON + Supabase-ready)
+// 1. Instructors Data Loader & Query Service (Code-split JSON + Local/Supabase overrides)
 // ============================================================================
 let cachedInstructorsPromise: Promise<CleanedInstructor[]> | null = null;
 
@@ -142,12 +195,66 @@ export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> 
       (mod) => (mod.default ?? mod) as CleanedInstructor[],
     );
   }
-  return cachedInstructorsPromise;
+  const base = await cachedInstructorsPromise;
+  // Merge local admin edits/additions when running in local preview mode
+  const overrides = readLocalArray<CleanedInstructor>(LOCAL_INSTRUCTOR_OVERRIDES_KEY);
+  if (overrides.length === 0) return base;
+
+  const byId = new Map<number, CleanedInstructor>(base.map((item) => [item.id, item]));
+  for (const ov of overrides) {
+    byId.set(ov.id, ov);
+  }
+  return Array.from(byId.values());
 }
 
 export async function getCleanedInstructorById(id: number): Promise<CleanedInstructor | undefined> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("instructors")
+      .select(
+        "*, instructor_categories(categories(slug)), instructor_subcategories(subcategories(slug))",
+      )
+      .or(`id.eq.${id},legacy_idx.eq.${id}`)
+      .maybeSingle();
+
+    if (!error && data) {
+      return mapDbInstructorRow(data);
+    }
+  }
   const all = await loadAllCleanedInstructors();
   return all.find((item) => item.id === id || item.legacyIdx === id);
+}
+
+function mapDbInstructorRow(row: any): CleanedInstructor {
+  const primaryCategories: PrimaryCategorySlug[] = (row.instructor_categories || [])
+    .map((x: any) => x?.categories?.slug)
+    .filter(Boolean);
+  const subCategories: string[] = (row.instructor_subcategories || [])
+    .map((x: any) => x?.subcategories?.slug)
+    .filter(Boolean);
+
+  return {
+    id: Number(row.id),
+    legacyIdx: Number(row.legacy_idx ?? row.id),
+    name: row.name,
+    affiliation: row.affiliation ?? null,
+    photoUrl: row.photo_url || "/images/instructors/placeholder.webp",
+    hasOriginalPhoto: Boolean(row.has_original_photo),
+    legacyPhotoPath: null,
+    primaryCategories,
+    subCategories,
+    legacySpecialties: row.legacy_specialties || [],
+    lectureTopics: row.lecture_topics || [],
+    education: row.education || [],
+    career: row.career || [],
+    externalActivities: row.external_activities || [],
+    publications: row.publications || [],
+    etc: row.etc ?? null,
+    isFeatured: Boolean(row.is_featured),
+    isNew: Boolean(row.is_new),
+    isPublished: row.is_published !== false,
+    sourceUrl: row.source_url || "",
+  };
 }
 
 export async function queryCleanedInstructors(
@@ -163,10 +270,9 @@ export async function queryCleanedInstructors(
     pageSize = 16,
   } = params;
 
-  const all = await loadAllCleanedInstructors();
+  const all = (await loadAllCleanedInstructors()).filter((inst) => inst.isPublished !== false);
   const q = search.trim().toLowerCase();
 
-  // Base text + photo filter for dynamic facet counts
   const baseMatched = all.filter((inst) => {
     if (photoOnly && !inst.hasOriginalPhoto) return false;
     if (!q) return true;
@@ -183,7 +289,6 @@ export async function queryCleanedInstructors(
     return q.split(/\s+/).every((token) => haystack.includes(token));
   });
 
-  // Compute category counts from text-matched pool
   const categoryCounts: Record<string, number> = { all: baseMatched.length };
   const subCategoryCounts: Record<string, number> = { all: 0 };
 
@@ -199,14 +304,12 @@ export async function queryCleanedInstructors(
     }
   }
 
-  // Apply category + subcategory filter
   let filtered = baseMatched.filter((inst) => {
     if (category !== "all" && !inst.primaryCategories.includes(category)) return false;
     if (subCategory !== "all" && !inst.subCategories.includes(subCategory)) return false;
     return true;
   });
 
-  // Sort
   filtered = [...filtered].sort((a, b) => {
     if (sort === "featured") {
       if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
@@ -221,7 +324,6 @@ export async function queryCleanedInstructors(
     if (sort === "name") {
       return a.name.localeCompare(b.name, "ko");
     }
-    // "recommended": featured -> original photo + topics richness -> new -> name
     if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
     if (a.hasOriginalPhoto !== b.hasOriginalPhoto) return a.hasOriginalPhoto ? -1 : 1;
     const scoreA = (a.lectureTopics.length > 0 ? 2 : 0) + (a.affiliation ? 1 : 0);
@@ -248,12 +350,11 @@ export async function queryCleanedInstructors(
 }
 
 // ============================================================================
-// 2. Lecture Inquiry Submission Service (Supabase `inquiries` Ready)
+// 2. Public Form Submissions (Supabase JS Client -> Webhook -> Local Preview)
 // ============================================================================
 export async function submitLectureInquiry(
   payload: LectureInquiryPayload,
 ): Promise<ApiSubmissionResult> {
-  // Honeypot spam defense: silently short-circuit without persisting
   if (payload.botField && payload.botField.trim().length > 0) {
     return {
       ok: true,
@@ -269,17 +370,11 @@ export async function submitLectureInquiry(
 
   const nowIso = new Date().toISOString();
 
-  // Path A: Direct Supabase PostgREST insert when configured
-  if (hasSupabaseConfig()) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/inquiries`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify({
+  // Path A: Live Supabase via @supabase/supabase-js
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("inquiries")
+      .insert({
         inquiry_type: payload.inquiryType,
         company_name: payload.companyName,
         department: payload.department || null,
@@ -299,23 +394,25 @@ export async function submitLectureInquiry(
         privacy_agreed: true,
         privacy_agreed_at: nowIso,
         source_page: payload.sourcePage || window.location.pathname,
-      }),
-    });
+      })
+      .select("id")
+      .single();
 
-    if (!res.ok) {
-      throw new Error("문의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도하거나 대표전화로 연락해 주세요.");
+    if (error) {
+      throw new Error(
+        `문의 저장 중 오류가 발생했습니다(${error.message}). 잠시 후 다시 시도하거나 ${company.contact.phone}로 연락해 주세요.`,
+      );
     }
-    const created = await res.json().catch(() => []);
-    const refId = created?.[0]?.id || `INQ-${Date.now().toString(36).toUpperCase()}`;
+
     return {
       ok: true,
-      referenceId: refId,
+      referenceId: data?.id || `INQ-${Date.now().toString(36).toUpperCase()}`,
       mode: "supabase",
       message: "Supabase 데이터베이스에 정상 접수되었습니다.",
     };
   }
 
-  // Path B: Optional external webhook endpoint (env override)
+  // Path B: Optional external webhook fallback
   const webhookEndpoint = import.meta.env.VITE_INQUIRY_ENDPOINT as string | undefined;
   if (webhookEndpoint) {
     const res = await fetch(webhookEndpoint, {
@@ -339,28 +436,25 @@ export async function submitLectureInquiry(
     };
   }
 
-  // Path C: Local preview persistence (for dev/staging before Supabase keys are wired)
+  // Path C: Local preview persistence (visible in /admin local test mode!)
   const refId = `EBC-INQ-${Date.now().toString(36).toUpperCase()}`;
-  try {
-    const key = "ebc_pending_inquiries";
-    const prev = JSON.parse(localStorage.getItem(key) || "[]");
-    prev.unshift({ referenceId: refId, createdAt: nowIso, ...payload });
-    localStorage.setItem(key, JSON.stringify(prev.slice(0, 20)));
-  } catch {
-    // ignore storage errors in restricted contexts
-  }
+  const prev = readLocalArray<AdminInquiryRecord>(LOCAL_INQUIRIES_KEY);
+  const nextRecord: AdminInquiryRecord = {
+    ...payload,
+    id: refId,
+    status: "new",
+    createdAt: nowIso,
+  };
+  writeLocalArray(LOCAL_INQUIRIES_KEY, [nextRecord, ...prev].slice(0, 50));
 
   return {
     ok: true,
     referenceId: refId,
     mode: "local_preview",
-    message: "문의가 접수되었습니다. (Supabase 환경변수 연동 시 DB에 자동 저장됩니다.)",
+    message: "로컬 테스트 모드로 접수되었습니다. (/admin 대시보드에서 확인 가능)",
   };
 }
 
-// ============================================================================
-// 3. Instructor Application Submission Service (Supabase `instructor_applications`)
-// ============================================================================
 export async function submitInstructorApplication(
   payload: InstructorApplicationPayload,
 ): Promise<ApiSubmissionResult> {
@@ -379,16 +473,10 @@ export async function submitInstructorApplication(
 
   const nowIso = new Date().toISOString();
 
-  if (hasSupabaseConfig()) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/instructor_applications`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify({
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("instructor_applications")
+      .insert({
         applicant_name: payload.applicantName,
         email: payload.email,
         phone: payload.phone,
@@ -406,37 +494,381 @@ export async function submitInstructorApplication(
         resume_storage_path: payload.attachmentFileName || null,
         privacy_agreed: true,
         privacy_agreed_at: nowIso,
-      }),
-    });
+      })
+      .select("id")
+      .single();
 
-    if (!res.ok) {
-      throw new Error("강사 등록 신청 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+    if (error) {
+      throw new Error(`강사 등록 신청 저장 중 오류가 발생했습니다(${error.message}).`);
     }
-    const created = await res.json().catch(() => []);
+
     return {
       ok: true,
-      referenceId: created?.[0]?.id || `APP-${Date.now().toString(36).toUpperCase()}`,
+      referenceId: data?.id || `APP-${Date.now().toString(36).toUpperCase()}`,
       mode: "supabase",
-      message: "강사 등록 신청이 정상 접수되었습니다.",
+      message: "강사 등록 신청이 Supabase DB에 정상 접수되었습니다.",
     };
   }
 
   const refId = `EBC-APP-${Date.now().toString(36).toUpperCase()}`;
-  try {
-    const key = "ebc_pending_applications";
-    const prev = JSON.parse(localStorage.getItem(key) || "[]");
-    prev.unshift({ referenceId: refId, createdAt: nowIso, ...payload });
-    localStorage.setItem(key, JSON.stringify(prev.slice(0, 20)));
-  } catch {
-    // ignore storage errors
-  }
+  const prev = readLocalArray<AdminApplicationRecord>(LOCAL_APPLICATIONS_KEY);
+  const nextRecord: AdminApplicationRecord = {
+    ...payload,
+    id: refId,
+    status: "submitted",
+    createdAt: nowIso,
+  };
+  writeLocalArray(LOCAL_APPLICATIONS_KEY, [nextRecord, ...prev].slice(0, 50));
 
   return {
     ok: true,
     referenceId: refId,
     mode: "local_preview",
-    message: "강사 등록 신청이 접수되었습니다. 담당자 검토 후 개별 안내드립니다.",
+    message: "로컬 테스트 모드로 강사 등록 신청이 접수되었습니다. (/admin에서 승인 테스트 가능)",
   };
+}
+
+// ============================================================================
+// 3. Admin Backoffice Services (Supabase Auth/RLS + Local Preview Fallback)
+// ============================================================================
+const SEED_LOCAL_INQUIRIES: AdminInquiryRecord[] = [
+  {
+    id: "DEMO-INQ-001",
+    inquiryType: "instructor_booking",
+    status: "new",
+    companyName: "(주)한빛테크놀로지",
+    department: "인재개발팀",
+    contactName: "김지훈 매니저",
+    contactEmail: "jh.kim@hanbit-demo.co.kr",
+    contactPhone: "010-2345-6789",
+    preferredInstructorIds: [3],
+    preferredInstructorNames: ["강혜련"],
+    topicOrCategory: "리더십·커뮤니케이션",
+    targetAudience: "팀장 / 중간관리자",
+    expectedHeadcount: 45,
+    preferredDate: "2026-05-14",
+    locationOrFormat: "오프라인 출강 (서울·수도권)",
+    budgetRange: "200만 ~ 300만 원",
+    message: "상반기 신임 팀장 리더십 워크숍 4시간 출강 가능 여부 및 제안서 요청드립니다.",
+    privacyAgreed: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+  },
+  {
+    id: "DEMO-INQ-002",
+    inquiryType: "curriculum",
+    status: "in_progress",
+    companyName: "대한금융그룹 연수원",
+    department: "교육기획파트",
+    contactName: "이서연 차장",
+    contactEmail: "sy.lee@kfg-demo.co.kr",
+    contactPhone: "02-6200-1122",
+    preferredInstructorIds: [7],
+    preferredInstructorNames: ["고득성"],
+    topicOrCategory: "금융·재무·보험",
+    targetAudience: "영업 / CS 현장직",
+    expectedHeadcount: 80,
+    preferredDate: "2026-06-02",
+    locationOrFormat: "오프라인 출강 (지방/연수원)",
+    budgetRange: "300만 ~ 500만 원",
+    message: "PB 지점장 대상 은퇴설계 및 자산관리 트렌드 2회차 과정 견적 문의드립니다.",
+    privacyAgreed: true,
+    adminNotes: "후보 강사 2인 일정 확인 완료, 1차 제안서 발송 예정",
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
+  },
+];
+
+const SEED_LOCAL_APPLICATIONS: AdminApplicationRecord[] = [
+  {
+    id: "DEMO-APP-001",
+    status: "submitted",
+    applicantName: "박도현",
+    email: "dh.park@axlab-demo.kr",
+    phone: "010-8899-1234",
+    affiliation: "에이엑스전략연구소 소장",
+    categoryIds: [2, 4],
+    subcategoryIds: [],
+    lectureTopics: ["생성형 AI 기반 실무 보고서 자동화", "중소기업 AX 전환 전략 워크숍"],
+    education: "KAIST 경영공학 석사",
+    career: "현) 에이엑스전략연구소 소장\n전) 삼성SDS 디지털전환 컨설팅 수석",
+    externalActivities: "주요 대기업·공공기관 AI 실무 특강 80회 이상 출강",
+    publications: "실무자를 위한 생성형 AI 워크북 (2025)",
+    expectedFeeNote: "시간당 40~50만 원 (협의 가능)",
+    introduction: "실습 중심의 기업 맞춤형 AI·AX 강의를 진행합니다.",
+    privacyAgreed: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+  },
+];
+
+export async function fetchAdminInquiries(): Promise<AdminInquiryRecord[]> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("inquiries")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      inquiryType: row.inquiry_type,
+      status: row.status,
+      companyName: row.company_name,
+      department: row.department || undefined,
+      contactName: row.contact_name,
+      contactEmail: row.contact_email,
+      contactPhone: row.contact_phone,
+      preferredInstructorIds: row.preferred_instructor_ids || [],
+      unlistedInstructorName: row.unlisted_instructor_name || undefined,
+      topicOrCategory: row.topic_or_category || undefined,
+      targetAudience: row.target_audience || "",
+      expectedHeadcount: row.expected_headcount || undefined,
+      preferredDate: row.preferred_date || undefined,
+      locationOrFormat: row.location_or_format || undefined,
+      budgetRange: row.budget_range || undefined,
+      message: row.message,
+      privacyAgreed: Boolean(row.privacy_agreed),
+      adminNotes: row.admin_notes || undefined,
+      createdAt: row.created_at,
+    }));
+  }
+
+  const saved = readLocalArray<AdminInquiryRecord>(LOCAL_INQUIRIES_KEY);
+  const existingIds = new Set(saved.map((x) => x.id));
+  return [...saved, ...SEED_LOCAL_INQUIRIES.filter((x) => !existingIds.has(x.id))];
+}
+
+export async function updateInquiryStatus(
+  id: string,
+  status: InquiryStatus,
+  adminNotes?: string,
+): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase
+      .from("inquiries")
+      .update({ status, admin_notes: adminNotes ?? null })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const all = await fetchAdminInquiries();
+  const updated = all.map((item) =>
+    item.id === id ? { ...item, status, adminNotes: adminNotes ?? item.adminNotes } : item,
+  );
+  writeLocalArray(LOCAL_INQUIRIES_KEY, updated);
+}
+
+export async function fetchAdminApplications(): Promise<AdminApplicationRecord[]> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("instructor_applications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      status: row.status,
+      applicantName: row.applicant_name,
+      email: row.email,
+      phone: row.phone,
+      affiliation: row.affiliation || undefined,
+      categoryIds: row.category_ids || [],
+      subcategoryIds: row.subcategory_ids || [],
+      lectureTopics: row.lecture_topics || [],
+      education: row.education || undefined,
+      career: row.career,
+      externalActivities: row.external_activities || undefined,
+      publications: row.publications || undefined,
+      sampleVideoUrl: row.sample_video_url || undefined,
+      expectedFeeNote: row.expected_fee_note || undefined,
+      introduction: row.introduction || undefined,
+      attachmentFileName: row.resume_storage_path || undefined,
+      privacyAgreed: Boolean(row.privacy_agreed),
+      reviewNotes: row.review_notes || undefined,
+      approvedInstructorId: row.approved_instructor_id ?? null,
+      createdAt: row.created_at,
+    }));
+  }
+
+  const saved = readLocalArray<AdminApplicationRecord>(LOCAL_APPLICATIONS_KEY);
+  const existingIds = new Set(saved.map((x) => x.id));
+  return [...saved, ...SEED_LOCAL_APPLICATIONS.filter((x) => !existingIds.has(x.id))];
+}
+
+export async function updateApplicationStatus(
+  app: AdminApplicationRecord,
+  nextStatus: ApplicationStatus,
+  reviewNotes?: string,
+): Promise<{ approvedInstructorId?: number }> {
+  let approvedInstructorId: number | undefined;
+
+  if (nextStatus === "approved" && !app.approvedInstructorId) {
+    const primarySlugs = app.categoryIds
+      .map((cid) => PRIMARY_CATEGORIES.find((c) => c.id === cid)?.slug)
+      .filter((s): s is PrimaryCategorySlug => Boolean(s));
+
+    const created = await upsertAdminInstructor({
+      name: app.applicantName,
+      affiliation: app.affiliation || null,
+      photoUrl: "/images/instructors/placeholder.webp",
+      primaryCategories: primarySlugs.length > 0 ? primarySlugs : ["leadership-comm"],
+      lectureTopics: app.lectureTopics || [],
+      education: app.education ? app.education.split("\n").map((s) => s.trim()).filter(Boolean) : [],
+      career: app.career.split("\n").map((s) => s.trim()).filter(Boolean),
+      externalActivities: app.externalActivities
+        ? app.externalActivities.split("\n").map((s) => s.trim()).filter(Boolean)
+        : [],
+      publications: app.publications
+        ? app.publications.split("\n").map((s) => s.trim()).filter(Boolean)
+        : [],
+      etc: app.introduction || null,
+      isFeatured: false,
+      isNew: true,
+      isPublished: true,
+    });
+    approvedInstructorId = created.id;
+  }
+
+  if (supabase) {
+    const { error } = await supabase
+      .from("instructor_applications")
+      .update({
+        status: nextStatus,
+        review_notes: reviewNotes ?? null,
+        reviewed_at: new Date().toISOString(),
+        ...(approvedInstructorId ? { approved_instructor_id: approvedInstructorId } : {}),
+      })
+      .eq("id", app.id);
+    if (error) throw new Error(error.message);
+    return { approvedInstructorId };
+  }
+
+  const all = await fetchAdminApplications();
+  const updated = all.map((item) =>
+    item.id === app.id
+      ? {
+          ...item,
+          status: nextStatus,
+          reviewNotes: reviewNotes ?? item.reviewNotes,
+          approvedInstructorId: approvedInstructorId ?? item.approvedInstructorId,
+        }
+      : item,
+  );
+  writeLocalArray(LOCAL_APPLICATIONS_KEY, updated);
+  return { approvedInstructorId };
+}
+
+export async function upsertAdminInstructor(
+  input: AdminInstructorUpsertInput,
+): Promise<CleanedInstructor> {
+  if (supabase) {
+    const dbPayload: Record<string, any> = {
+      name: input.name,
+      affiliation: input.affiliation || null,
+      photo_url: input.photoUrl || "/images/instructors/placeholder.webp",
+      has_original_photo: Boolean(
+        input.photoUrl && !input.photoUrl.includes("placeholder.webp"),
+      ),
+      lecture_topics: input.lectureTopics,
+      education: input.education,
+      career: input.career,
+      external_activities: input.externalActivities,
+      publications: input.publications,
+      etc: input.etc || null,
+      is_featured: input.isFeatured,
+      is_new: input.isNew,
+      is_published: input.isPublished,
+    };
+
+    let savedId: number;
+    if (input.id) {
+      const { error } = await supabase
+        .from("instructors")
+        .update(dbPayload)
+        .eq("id", input.id);
+      if (error) throw new Error(error.message);
+      savedId = input.id;
+    } else {
+      const { data, error } = await supabase
+        .from("instructors")
+        .insert(dbPayload)
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(error?.message || "강사 등록 실패");
+      savedId = Number(data.id);
+    }
+
+    // Sync primary categories junction
+    await supabase.from("instructor_categories").delete().eq("instructor_id", savedId);
+    const catRows = input.primaryCategories
+      .map((slug, idx) => {
+        const meta = PRIMARY_CATEGORIES.find((c) => c.slug === slug);
+        return meta ? { instructor_id: savedId, category_id: meta.id, is_primary: idx === 0 } : null;
+      })
+      .filter(
+        (row): row is { instructor_id: number; category_id: number; is_primary: boolean } =>
+          row !== null,
+      );
+    if (catRows.length > 0) {
+      await supabase.from("instructor_categories").insert(catRows);
+    }
+
+    return {
+      id: savedId,
+      legacyIdx: savedId,
+      name: input.name,
+      affiliation: input.affiliation || null,
+      photoUrl: input.photoUrl || "/images/instructors/placeholder.webp",
+      hasOriginalPhoto: Boolean(input.photoUrl && !input.photoUrl.includes("placeholder.webp")),
+      legacyPhotoPath: null,
+      primaryCategories: input.primaryCategories,
+      subCategories: [],
+      legacySpecialties: [],
+      lectureTopics: input.lectureTopics,
+      education: input.education,
+      career: input.career,
+      externalActivities: input.externalActivities,
+      publications: input.publications,
+      etc: input.etc || null,
+      isFeatured: input.isFeatured,
+      isNew: input.isNew,
+      isPublished: input.isPublished,
+      sourceUrl: "",
+    };
+  }
+
+  // Local preview persistence
+  const all = await loadAllCleanedInstructors();
+  const nextId = input.id ?? Math.max(3000, ...all.map((i) => i.id)) + 1;
+  const existing = all.find((i) => i.id === nextId);
+  const record: CleanedInstructor = {
+    id: nextId,
+    legacyIdx: existing?.legacyIdx ?? nextId,
+    name: input.name,
+    affiliation: input.affiliation || null,
+    photoUrl: input.photoUrl || existing?.photoUrl || "/images/instructors/placeholder.webp",
+    hasOriginalPhoto: existing?.hasOriginalPhoto ?? false,
+    legacyPhotoPath: existing?.legacyPhotoPath ?? null,
+    primaryCategories: input.primaryCategories,
+    subCategories: existing?.subCategories ?? [],
+    legacySpecialties: existing?.legacySpecialties ?? [],
+    lectureTopics: input.lectureTopics,
+    education: input.education,
+    career: input.career,
+    externalActivities: input.externalActivities,
+    publications: input.publications,
+    etc: input.etc || null,
+    isFeatured: input.isFeatured,
+    isNew: input.isNew,
+    isPublished: input.isPublished,
+    sourceUrl: existing?.sourceUrl ?? "",
+  };
+
+  const overrides = readLocalArray<CleanedInstructor>(LOCAL_INSTRUCTOR_OVERRIDES_KEY).filter(
+    (x) => x.id !== nextId,
+  );
+  writeLocalArray(LOCAL_INSTRUCTOR_OVERRIDES_KEY, [record, ...overrides]);
+  return record;
 }
 
 // ============================================================================
@@ -569,36 +1001,28 @@ const STATIC_RESOURCES: ResourceItem[] = [
 ];
 
 export async function fetchResources(type?: ResourceType | "all"): Promise<ResourceItem[]> {
-  if (hasSupabaseConfig()) {
-    try {
-      const filter = type && type !== "all" ? `&resource_type=eq.${type}` : "";
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/resources?is_published=eq.true${filter}&order=published_at.desc`,
-        {
-          headers: {
-            apikey: SUPABASE_ANON_KEY!,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
-          },
-        },
-      );
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          return rows.map((r: any) => ({
-            id: r.id,
-            resourceType: r.resource_type,
-            title: r.title,
-            summary: r.summary || "",
-            content: r.content || "",
-            categoryTag: r.resource_type,
-            publishedAt: (r.published_at || "").slice(0, 10),
-            thumbnailUrl: r.thumbnail_url || undefined,
-            videoUrl: r.video_url || undefined,
-          }));
-        }
-      }
-    } catch {
-      // Fallback cleanly to static archive
+  if (supabase) {
+    let query = supabase
+      .from("resources")
+      .select("*")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false });
+    if (type && type !== "all") {
+      query = query.eq("resource_type", type);
+    }
+    const { data, error } = await query;
+    if (!error && data && data.length > 0) {
+      return data.map((r: any) => ({
+        id: r.id,
+        resourceType: r.resource_type,
+        title: r.title,
+        summary: r.summary || "",
+        content: r.content || "",
+        categoryTag: r.resource_type,
+        publishedAt: (r.published_at || "").slice(0, 10),
+        thumbnailUrl: r.thumbnail_url || undefined,
+        videoUrl: r.video_url || undefined,
+      }));
     }
   }
 
