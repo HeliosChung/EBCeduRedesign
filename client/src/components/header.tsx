@@ -23,7 +23,7 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);
-  const { isAdmin, adminEmail, signOut } = useAdminAuth();
+  const { isAdmin, adminEmail, adminRoleLabel, signOut } = useAdminAuth();
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
@@ -94,6 +94,7 @@ export default function Header() {
               <Lock className="w-3.5 h-3.5 flex-shrink-0 text-amber-300" aria-hidden="true" />
               <span className="truncate">
                 관리자 모드
+                {adminRoleLabel ? ` · ${adminRoleLabel}` : ""}
                 {adminEmail ? ` (${adminEmail})` : ""}
               </span>
             </Link>

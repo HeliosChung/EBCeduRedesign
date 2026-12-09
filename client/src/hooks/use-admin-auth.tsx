@@ -4,34 +4,35 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-
-const ADMIN_SESSION_KEY = "ebc_admin_verified_session_v2";
-const LEGACY_SESSION_KEY = "ebc_local_admin_session";
-const LOGIN_GUARD_KEY = "ebc_admin_login_guard";
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MS = 60 * 1000; // 60 seconds
-
-// Default admin whitelist (always overridable/extendable via VITE_ADMIN_WHITELIST_EMAILS)
-const DEFAULT_ADMIN_WHITELIST = [
-  "sdhankr@gmail.com",
-  "admin@gebc.co.kr",
-  "admin@ebcedu.co.kr",
-];
-
-// SHA-256 hex of default master passcode (override via VITE_ADMIN_MASTER_HASH in production)
-const DEFAULT_MASTER_HASH =
-  "a715129a835f14fa18d6d3e20b73d6abb3d25c3aba905755c7bdafb2e0244489";
-
-interface StoredAdminSession {
-  email: string;
-  mode: "master_password" | "supabase";
-  issuedAt: number;
-  expiresAt: number;
-}
+import {
+  ADMIN_SESSION_STORAGE_KEY,
+  LEGACY_SESSION_KEYS,
+  ADMIN_LOGIN_GUARD_KEY,
+  MAX_FAILED_ATTEMPTS,
+  LOCKOUT_MS,
+  IDLE_TIMEOUT_MS,
+  MAX_SESSION_LIFETIME_MS,
+  getEnvAdminRoster,
+  resolveAdminWhitelistEntry,
+  getEnvMasterPasswordHash,
+  readVerifiedAdminSession,
+  type AdminRole,
+  type AllowedAdminEntry,
+  type StoredAdminSession,
+} from "@/lib/admin-security";
+import {
+  isPlatformPasskeySupported,
+  readStoredDevicePasskey,
+  registerDevicePasskey,
+  authenticateWithDevicePasskey,
+  clearStoredDevicePasskey,
+  type StoredDevicePasskey,
+} from "@/lib/webauthn-passkey";
+import { useToast } from "@/hooks/use-toast";
 
 interface LoginGuardState {
   failures: number;
@@ -42,30 +43,25 @@ interface AdminAuthContextValue {
   isAdmin: boolean;
   authChecked: boolean;
   adminEmail: string;
+  adminRole: AdminRole | null;
+  adminRoleLabel: string;
+  canManageAdmins: boolean;
   isSupabaseMode: boolean;
+  isAuthConfigured: boolean;
+  allowedRoster: AllowedAdminEntry[];
   lockedSecondsLeft: number;
+  passkeySupported: boolean;
+  registeredPasskey: StoredDevicePasskey | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signInWithSupabase: (email: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signInWithPasskey: () => Promise<void>;
+  enablePasskeyOnThisDevice: () => Promise<StoredDevicePasskey>;
+  removePasskeyOnThisDevice: () => void;
+  signOut: (reason?: string) => Promise<void>;
 }
 
 const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 
-function getAllowedAdminEmails(): Set<string> {
-  const raw = (import.meta.env.VITE_ADMIN_WHITELIST_EMAILS as string | undefined) || "";
-  const extra = raw
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return new Set([...DEFAULT_ADMIN_WHITELIST, ...extra]);
-}
-
-function getExpectedMasterHash(): string {
-  const envHash = (import.meta.env.VITE_ADMIN_MASTER_HASH as string | undefined) || "";
-  return (envHash.trim() || DEFAULT_MASTER_HASH).toLowerCase();
-}
-
-/** Pure-JS SHA-256 fallback for non-HTTPS LAN origins where crypto.subtle is unavailable */
+/** Pure-JS SHA-256 fallback for non-HTTPS origins where crypto.subtle is unavailable */
 function sha256Fallback(message: string): string {
   const utf8 = new TextEncoder().encode(message);
   const K = new Uint32Array([
@@ -129,42 +125,17 @@ async function computeSha256Hex(input: string): Promise<string> {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
     } catch {
-      // fall through to JS implementation
+      // fall through
     }
   }
   return sha256Fallback(input);
 }
 
-function readVerifiedSession(): StoredAdminSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    // Always purge legacy unauthenticated session key
-    window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
-    const raw = window.sessionStorage.getItem(ADMIN_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredAdminSession;
-    if (!parsed?.email || typeof parsed.expiresAt !== "number") {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      return null;
-    }
-    if (parsed.expiresAt <= Date.now()) {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      return null;
-    }
-    if (!getAllowedAdminEmails().has(parsed.email.toLowerCase())) {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
+/** Persist 5-minute lockout in localStorage so page refresh / tab reopen cannot reset it */
 function readLoginGuard(): LoginGuardState {
   if (typeof window === "undefined") return { failures: 0, lockedUntil: 0 };
   try {
-    const raw = window.sessionStorage.getItem(LOGIN_GUARD_KEY);
+    const raw = window.localStorage.getItem(ADMIN_LOGIN_GUARD_KEY);
     if (!raw) return { failures: 0, lockedUntil: 0 };
     const parsed = JSON.parse(raw) as LoginGuardState;
     return {
@@ -177,29 +148,104 @@ function readLoginGuard(): LoginGuardState {
 }
 
 function writeLoginGuard(state: LoginGuardState) {
+  if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(state));
+    window.localStorage.setItem(ADMIN_LOGIN_GUARD_KEY, JSON.stringify(state));
   } catch {
     // ignore storage errors
   }
 }
 
+function writeVerifiedSession(session: StoredAdminSession) {
+  try {
+    for (const k of LEGACY_SESSION_KEYS) {
+      window.sessionStorage.removeItem(k);
+    }
+    window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // ignore
+  }
+}
+
+function clearVerifiedSession() {
+  try {
+    window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+    for (const k of LEGACY_SESSION_KEYS) {
+      window.sessionStorage.removeItem(k);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function formatRoleLabel(role: AdminRole | null): string {
+  if (role === "super_admin") return "최고 총괄 관리자";
+  if (role === "admin") return "프로그램·기술 운영 관리자";
+  return "";
+}
+
+function formatLockRemaining(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m > 0 ? `${m}분 ${s}초` : `${s}초`;
+}
+
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
+  const { toast } = useToast();
+  const allowedRoster = getEnvAdminRoster();
+  const expectedMasterHash = getEnvMasterPasswordHash();
+  const isAuthConfigured = isSupabaseConfigured
+    ? true
+    : allowedRoster.length > 0 && Boolean(expectedMasterHash);
+
+  const initialSession = !isSupabaseConfigured ? readVerifiedAdminSession() : null;
+
   const [authChecked, setAuthChecked] = useState(!isSupabaseConfigured);
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    if (isSupabaseConfigured) return false;
-    return Boolean(readVerifiedSession());
-  });
-  const [adminEmail, setAdminEmail] = useState<string>(() => {
-    if (isSupabaseConfigured) return "";
-    return readVerifiedSession()?.email || "";
-  });
+  const [isAdmin, setIsAdmin] = useState<boolean>(Boolean(initialSession));
+  const [adminEmail, setAdminEmail] = useState<string>(initialSession?.email || "");
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(initialSession?.role || null);
   const [lockedSecondsLeft, setLockedSecondsLeft] = useState<number>(() => {
     const g = readLoginGuard();
     return g.lockedUntil > Date.now() ? Math.ceil((g.lockedUntil - Date.now()) / 1000) : 0;
   });
+  const [passkeySupported, setPasskeySupported] = useState(false);
+  const [registeredPasskey, setRegisteredPasskey] = useState<StoredDevicePasskey | null>(() =>
+    readStoredDevicePasskey(),
+  );
 
-  // Countdown timer when brute-force lockout is active
+  const lastActivityWriteRef = useRef<number>(Date.now());
+
+  // Detect WebAuthn platform authenticator capability (fingerprint / Face ID / lock pattern)
+  useEffect(() => {
+    let active = true;
+    isPlatformPasskeySupported().then((ok) => {
+      if (active) setPasskeySupported(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const signOut = useCallback(
+    async (reason?: string) => {
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+      clearVerifiedSession();
+      setIsAdmin(false);
+      setAdminEmail("");
+      setAdminRole(null);
+      if (reason) {
+        toast({
+          title: "자동 로그아웃 안내",
+          description: reason,
+        });
+      }
+    },
+    [toast],
+  );
+
+  // Lockout countdown ticker
   useEffect(() => {
     if (lockedSecondsLeft <= 0) return;
     const id = window.setInterval(() => {
@@ -213,19 +259,64 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [lockedSecondsLeft]);
 
-  // Periodically check session expiry in master-password mode
+  // 2-hour inactivity auto-logout & activity tracker (applies to BOTH Supabase & master/passkey modes)
   useEffect(() => {
-    if (isSupabaseConfigured || !isAdmin) return;
-    const id = window.setInterval(() => {
-      const session = readVerifiedSession();
-      if (!session) {
-        setIsAdmin(false);
-        setAdminEmail("");
-      }
-    }, 60 * 1000);
-    return () => window.clearInterval(id);
-  }, [isAdmin]);
+    if (!isAdmin) return;
 
+    const touchActivity = () => {
+      const now = Date.now();
+      // Throttle sessionStorage writes to once every 15s
+      if (now - lastActivityWriteRef.current < 15000) return;
+      lastActivityWriteRef.current = now;
+      const existing = readVerifiedAdminSession();
+      if (existing) {
+        writeVerifiedSession({ ...existing, lastActivityAt: now });
+      } else if (adminEmail && adminRole) {
+        writeVerifiedSession({
+          email: adminEmail,
+          role: adminRole,
+          mode: isSupabaseConfigured ? "supabase" : "master_password",
+          issuedAt: now,
+          lastActivityAt: now,
+          expiresAt: now + MAX_SESSION_LIFETIME_MS,
+        });
+      }
+    };
+
+    const checkInactivity = () => {
+      const session = readVerifiedAdminSession();
+      if (!session) {
+        void signOut("2시간 이상 미활동으로 보안을 위해 자동 로그아웃되었습니다.");
+        return;
+      }
+      if (Date.now() - session.lastActivityAt >= IDLE_TIMEOUT_MS) {
+        void signOut("2시간 이상 미활동으로 보안을 위해 자동 로그아웃되었습니다.");
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "scroll", "touchstart"];
+    for (const ev of events) {
+      window.addEventListener(ev, touchActivity, { passive: true });
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkInactivity();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const intervalId = window.setInterval(checkInactivity, 30 * 1000);
+
+    return () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, touchActivity);
+      }
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [isAdmin, adminEmail, adminRole, signOut]);
+
+  // Supabase Auth session synchronization (strictly verified against 2-admin admin_users + env whitelist)
   useEffect(() => {
     const client = supabase;
     if (!client) {
@@ -236,38 +327,56 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     const verifyUser = async (user: { id: string; email?: string } | null) => {
       if (!active) return;
-      if (!user) {
+      if (!user || !user.email) {
+        clearVerifiedSession();
         setIsAdmin(false);
         setAdminEmail("");
+        setAdminRole(null);
         setAuthChecked(true);
         return;
       }
 
-      const envWhitelist = (import.meta.env.VITE_ADMIN_WHITELIST_EMAILS as string | undefined) || "";
-      if (envWhitelist.trim() && user.email) {
-        const allowed = getAllowedAdminEmails();
-        if (!allowed.has(user.email.toLowerCase())) {
-          setIsAdmin(false);
-          setAdminEmail("");
-          setAuthChecked(true);
-          return;
-        }
+      const roster = getEnvAdminRoster();
+      const whitelistEntry = resolveAdminWhitelistEntry(user.email);
+      if (roster.length > 0 && !whitelistEntry) {
+        await client.auth.signOut();
+        clearVerifiedSession();
+        setIsAdmin(false);
+        setAdminEmail("");
+        setAdminRole(null);
+        setAuthChecked(true);
+        return;
       }
 
-      // Verify membership in admin_users table (RLS enforces self/admin read)
       const { data, error } = await client
         .from("admin_users")
-        .select("user_id, role")
+        .select("user_id, role, is_active")
         .eq("user_id", user.id)
+        .eq("is_active", true)
         .maybeSingle();
 
       if (!active) return;
       if (!error && data) {
+        const dbRole: AdminRole = data.role === "super_admin" ? "super_admin" : "admin";
+        const resolvedRole: AdminRole = whitelistEntry?.role || dbRole;
+        const now = Date.now();
+        writeVerifiedSession({
+          email: user.email.toLowerCase(),
+          role: resolvedRole,
+          mode: "supabase",
+          issuedAt: now,
+          lastActivityAt: now,
+          expiresAt: now + MAX_SESSION_LIFETIME_MS,
+        });
         setIsAdmin(true);
-        setAdminEmail(user.email || "");
+        setAdminEmail(user.email.toLowerCase());
+        setAdminRole(resolvedRole);
       } else {
+        await client.auth.signOut();
+        clearVerifiedSession();
         setIsAdmin(false);
         setAdminEmail("");
+        setAdminRole(null);
       }
       setAuthChecked(true);
     };
@@ -294,122 +403,157 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       const secs = Math.ceil((guard.lockedUntil - Date.now()) / 1000);
       setLockedSecondsLeft(secs);
       throw new Error(
-        `보안을 위해 로그인이 일시 잠겼습니다. ${secs}초 후 다시 시도해 주세요.`,
+        `비밀번호 5회 오류로 로그인이 잠겼습니다. ${formatLockRemaining(secs)} 후 다시 시도해 주세요.`,
       );
     }
   };
 
-  const recordFailure = () => {
+  const recordFailure = (): number => {
     const guard = readLoginGuard();
     const nextFailures = guard.failures + 1;
     if (nextFailures >= MAX_FAILED_ATTEMPTS) {
       const lockedUntil = Date.now() + LOCKOUT_MS;
       writeLoginGuard({ failures: nextFailures, lockedUntil });
       setLockedSecondsLeft(Math.ceil(LOCKOUT_MS / 1000));
-      return MAX_FAILED_ATTEMPTS - nextFailures;
+      return 0;
     }
     writeLoginGuard({ failures: nextFailures, lockedUntil: 0 });
     return MAX_FAILED_ATTEMPTS - nextFailures;
   };
 
-  const signInWithSupabase = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string) => {
     assertNotLocked();
-    if (!supabase) {
-      throw new Error("Supabase 환경변수가 설정되어 있지 않습니다.");
-    }
     const normalizedEmail = email.trim().toLowerCase();
-    const envWhitelist = (import.meta.env.VITE_ADMIN_WHITELIST_EMAILS as string | undefined) || "";
-    if (envWhitelist.trim() && !getAllowedAdminEmails().has(normalizedEmail)) {
-      recordFailure();
-      throw new Error("허가된 관리자 화이트리스트 계정이 아닙니다.");
-    }
+    const roster = getEnvAdminRoster();
+    const whitelistEntry = resolveAdminWhitelistEntry(normalizedEmail);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: normalizedEmail,
-      password,
-    });
-    if (error) {
-      const remaining = recordFailure();
-      throw new Error(
-        remaining > 0
-          ? `이메일 또는 비밀번호가 올바르지 않습니다. (남은 시도 ${remaining}회)`
-          : "로그인 시도 횟수를 초과하여 60초간 잠겼습니다.",
-      );
-    }
-
-    if (data.user) {
-      const { data: adminRow } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-      if (!adminRow) {
-        await supabase.auth.signOut();
-        recordFailure();
-        throw new Error("운영진 권한(admin_users)이 등록되지 않은 계정입니다.");
-      }
-      writeLoginGuard({ failures: 0, lockedUntil: 0 });
-      setLockedSecondsLeft(0);
-      setIsAdmin(true);
-      setAdminEmail(data.user.email || normalizedEmail);
-    }
-  }, []);
-
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      if (isSupabaseConfigured) {
-        await signInWithSupabase(email, password);
-        return;
-      }
-
-      assertNotLocked();
-      const normalizedEmail = email.trim().toLowerCase();
-      const allowed = getAllowedAdminEmails();
-      const passwordHash = await computeSha256Hex(password);
-      const expectedHash = getExpectedMasterHash();
-
-      if (!allowed.has(normalizedEmail) || passwordHash !== expectedHash) {
+    if (isSupabaseConfigured && supabase) {
+      if (roster.length > 0 && !whitelistEntry) {
         const remaining = recordFailure();
         throw new Error(
           remaining > 0
-            ? `관리자 계정 또는 마스터 비밀번호가 일치하지 않습니다. (남은 시도 ${remaining}회)`
-            : "로그인 시도 횟수를 초과하여 60초간 잠겼습니다.",
+            ? `허가된 2인 관리자 계정이 아닙니다. (남은 시도 ${remaining}회)`
+            : "5회 연속 실패하여 5분간 로그인이 잠겼습니다.",
         );
       }
 
-      const now = Date.now();
-      const session: StoredAdminSession = {
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
-        mode: "master_password",
-        issuedAt: now,
-        expiresAt: now + SESSION_TTL_MS,
-      };
-      try {
-        window.sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
-        window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
-      } catch {
-        // ignore storage errors
+        password,
+      });
+      if (error || !data.user) {
+        const remaining = recordFailure();
+        throw new Error(
+          remaining > 0
+            ? `관리자 이메일 또는 비밀번호가 올바르지 않습니다. (남은 시도 ${remaining}회)`
+            : "5회 연속 실패하여 5분간 로그인이 잠겼습니다.",
+        );
       }
+
+      const { data: adminRow } = await supabase
+        .from("admin_users")
+        .select("user_id, role, is_active")
+        .eq("user_id", data.user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (!adminRow) {
+        await supabase.auth.signOut();
+        const remaining = recordFailure();
+        throw new Error(
+          remaining > 0
+            ? `운영진 화이트리스트(admin_users)에 등록되지 않은 계정입니다. (남은 시도 ${remaining}회)`
+            : "5회 연속 실패하여 5분간 로그인이 잠겼습니다.",
+        );
+      }
+
+      const resolvedRole: AdminRole =
+        adminRow.role === "super_admin" ? "super_admin" : whitelistEntry?.role || "admin";
+      const now = Date.now();
+      writeVerifiedSession({
+        email: normalizedEmail,
+        role: resolvedRole,
+        mode: "supabase",
+        issuedAt: now,
+        lastActivityAt: now,
+        expiresAt: now + MAX_SESSION_LIFETIME_MS,
+      });
       writeLoginGuard({ failures: 0, lockedUntil: 0 });
       setLockedSecondsLeft(0);
       setIsAdmin(true);
       setAdminEmail(normalizedEmail);
-    },
-    [signInWithSupabase],
-  );
+      setAdminRole(resolvedRole);
+      return;
+    }
 
-  const signOut = useCallback(async () => {
-    if (supabase) {
-      await supabase.auth.signOut();
+    // Strict env-only master password verification (NO hardcoded credentials, NO one-click bypass)
+    const masterHash = getEnvMasterPasswordHash();
+    if (roster.length === 0 || !masterHash) {
+      throw new Error(
+        "관리자 보안 환경변수(VITE_ADMIN_EMAILS, VITE_ADMIN_MASTER_HASH)가 설정되지 않아 로그인이 차단되었습니다.",
+      );
     }
-    try {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      window.sessionStorage.removeItem(LEGACY_SESSION_KEY);
-    } catch {
-      // ignore
+
+    const inputHash = await computeSha256Hex(password);
+    if (!whitelistEntry || inputHash !== masterHash) {
+      const remaining = recordFailure();
+      throw new Error(
+        remaining > 0
+          ? `허가된 2인 관리자 계정 또는 비밀번호가 일치하지 않습니다. (남은 시도 ${remaining}회)`
+          : "비밀번호 5회 연속 오류로 5분간 로그인이 잠겼습니다.",
+      );
     }
-    setIsAdmin(false);
-    setAdminEmail("");
+
+    const now = Date.now();
+    writeVerifiedSession({
+      email: whitelistEntry.email,
+      role: whitelistEntry.role,
+      mode: "master_password",
+      issuedAt: now,
+      lastActivityAt: now,
+      expiresAt: now + MAX_SESSION_LIFETIME_MS,
+    });
+    writeLoginGuard({ failures: 0, lockedUntil: 0 });
+    setLockedSecondsLeft(0);
+    setIsAdmin(true);
+    setAdminEmail(whitelistEntry.email);
+    setAdminRole(whitelistEntry.role);
+  }, []);
+
+  const signInWithPasskey = useCallback(async () => {
+    assertNotLocked();
+    if (!isAuthConfigured) {
+      throw new Error("관리자 보안 환경변수가 설정되어 있지 않습니다.");
+    }
+    const verified = await authenticateWithDevicePasskey();
+    const now = Date.now();
+    writeVerifiedSession({
+      email: verified.email,
+      role: verified.role,
+      mode: "passkey",
+      issuedAt: now,
+      lastActivityAt: now,
+      expiresAt: now + MAX_SESSION_LIFETIME_MS,
+    });
+    writeLoginGuard({ failures: 0, lockedUntil: 0 });
+    setLockedSecondsLeft(0);
+    setIsAdmin(true);
+    setAdminEmail(verified.email);
+    setAdminRole(verified.role);
+  }, [isAuthConfigured]);
+
+  const enablePasskeyOnThisDevice = useCallback(async () => {
+    if (!isAdmin || !adminEmail || !adminRole) {
+      throw new Error("먼저 이메일·비밀번호로 관리자 로그인을 완료해 주세요.");
+    }
+    const stored = await registerDevicePasskey(adminEmail, adminRole);
+    setRegisteredPasskey(stored);
+    return stored;
+  }, [isAdmin, adminEmail, adminRole]);
+
+  const removePasskeyOnThisDevice = useCallback(() => {
+    clearStoredDevicePasskey();
+    setRegisteredPasskey(null);
   }, []);
 
   return (
@@ -418,10 +562,19 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         authChecked,
         adminEmail,
+        adminRole,
+        adminRoleLabel: formatRoleLabel(adminRole),
+        canManageAdmins: adminRole === "super_admin",
         isSupabaseMode: isSupabaseConfigured,
+        isAuthConfigured,
+        allowedRoster,
         lockedSecondsLeft,
+        passkeySupported,
+        registeredPasskey,
         signIn,
-        signInWithSupabase,
+        signInWithPasskey,
+        enablePasskeyOnThisDevice,
+        removePasskeyOnThisDevice,
         signOut,
       }}
     >

@@ -273,16 +273,19 @@ function InstructorDetailModal({
   instructor,
   open,
   initialEditMode,
+  forcePublicView = false,
   onOpenChange,
   onInstructorUpdated,
 }: {
   instructor: CleanedInstructor | null;
   open: boolean;
   initialEditMode?: boolean;
+  forcePublicView?: boolean;
   onOpenChange: (v: boolean) => void;
   onInstructorUpdated?: (updated: CleanedInstructor) => void;
 }) {
   const { isAdmin } = useAdminAuth();
+  const effectiveIsAdmin = isAdmin && !forcePublicView;
   if (!instructor) return null;
 
   return (
@@ -329,8 +332,8 @@ function InstructorDetailModal({
         </div>
 
         <div className="p-6 space-y-5 text-sm">
-          {/* Strict Admin-Only Private Panel: Not rendered in DOM for non-admin visitors */}
-          {isAdmin && (
+          {/* Strict Admin-Only Private Panel: Never rendered for guests OR client shared ?instructorId links */}
+          {effectiveIsAdmin && (
             <AdminInstructorPrivatePanel
               instructor={instructor}
               initialEditMode={initialEditMode}
@@ -490,6 +493,7 @@ export default function InstructorsCategory() {
   const [result, setResult] = useState<PaginatedInstructorsResult | null>(null);
   const [modalInstructor, setModalInstructor] = useState<CleanedInstructor | null>(null);
   const [modalInitialEdit, setModalInitialEdit] = useState<boolean>(false);
+  const [modalForcePublicView, setModalForcePublicView] = useState<boolean>(false);
 
   const handleInstructorUpdated = (updated: CleanedInstructor) => {
     setModalInstructor(updated);
@@ -526,19 +530,22 @@ export default function InstructorsCategory() {
   });
 
   // Auto-open public profile modal when opened via shared URL (?instructorId=...)
+  // ALWAYS rendered strictly with guest permissions (includeHidden: false, forcePublicView: true)
   useEffect(() => {
     const sharedIdParam = new URLSearchParams(window.location.search).get("instructorId");
     if (!sharedIdParam || !/^\d+$/.test(sharedIdParam)) return;
     let cancelled = false;
-    getCleanedInstructorById(Number(sharedIdParam), { includeHidden: isAdmin }).then((found) => {
+    getCleanedInstructorById(Number(sharedIdParam), { includeHidden: false }).then((found) => {
       if (!cancelled && found) {
+        setModalForcePublicView(true);
+        setModalInitialEdit(false);
         setModalInstructor(found);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [isAdmin]);
+  }, []);
 
   // Reset subcategory & page when primary category changes
   useEffect(() => {
@@ -883,10 +890,12 @@ export default function InstructorsCategory() {
                   key={inst.id}
                   instructor={inst}
                   onOpenModal={(item) => {
+                    setModalForcePublicView(false);
                     setModalInitialEdit(false);
                     setModalInstructor(item);
                   }}
                   onQuickEdit={(item) => {
+                    setModalForcePublicView(false);
                     setModalInitialEdit(true);
                     setModalInstructor(item);
                   }}
@@ -1002,11 +1011,13 @@ export default function InstructorsCategory() {
         instructor={modalInstructor}
         open={Boolean(modalInstructor)}
         initialEditMode={modalInitialEdit}
+        forcePublicView={modalForcePublicView}
         onInstructorUpdated={handleInstructorUpdated}
         onOpenChange={(open) => {
           if (!open) {
             setModalInstructor(null);
             setModalInitialEdit(false);
+            setModalForcePublicView(false);
             const sp = new URLSearchParams(window.location.search);
             if (sp.has("instructorId")) {
               sp.delete("instructorId");

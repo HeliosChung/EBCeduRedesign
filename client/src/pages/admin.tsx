@@ -27,6 +27,9 @@ import {
   Lock,
   MapPin,
   RotateCcw,
+  Fingerprint,
+  KeyRound,
+  ShieldAlert,
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -228,9 +231,19 @@ export default function Admin() {
     isAdmin,
     authChecked,
     adminEmail,
+    adminRole,
+    adminRoleLabel,
+    canManageAdmins,
     isSupabaseMode,
+    isAuthConfigured,
+    allowedRoster,
     lockedSecondsLeft,
+    passkeySupported,
+    registeredPasskey,
     signIn,
+    signInWithPasskey,
+    enablePasskeyOnThisDevice,
+    removePasskeyOnThisDevice,
     signOut,
   } = useAdminAuth();
 
@@ -239,6 +252,7 @@ export default function Admin() {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
 
   // Dashboard Data State
   const [loadingData, setLoadingData] = useState(false);
@@ -251,9 +265,9 @@ export default function Admin() {
   const [registeredPrivateCount, setRegisteredPrivateCount] = useState(0);
 
   // Filters & Modals
-  const [activeTab, setActiveTab] = useState<"instructors" | "inquiries" | "applications">(
-    "instructors",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "instructors" | "inquiries" | "applications" | "admins"
+  >("instructors");
   const [inquiryFilter, setInquiryFilter] = useState<string>("all");
   const [applicationFilter, setApplicationFilter] = useState<
     "all" | "pending" | "approved" | "rejected"
@@ -346,6 +360,47 @@ export default function Admin() {
       });
     } finally {
       setLoginLoading(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setPasskeyBusy(true);
+    setLoginError("");
+    try {
+      await signInWithPasskey();
+      toast({
+        title: "기기 생체·패턴 간편 로그인 완료",
+        description: "전역 관리자 모드가 활성화되었습니다.",
+      });
+    } catch (err: any) {
+      const msg = err?.message || "기기 인증에 실패했습니다. 이메일·비밀번호로 로그인해 주세요.";
+      setLoginError(msg);
+      toast({
+        title: "간편 로그인 실패",
+        description: msg,
+        variant: "destructive",
+      });
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleRegisterPasskey = async () => {
+    setPasskeyBusy(true);
+    try {
+      const saved = await enablePasskeyOnThisDevice();
+      toast({
+        title: "지문·패턴 간편 로그인이 등록되었습니다",
+        description: `${saved.deviceLabel}에서 다음 로그인부터 1초 만에 접속할 수 있습니다.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "기기 인증 등록 실패",
+        description: err?.message || "이 브라우저/기기에서 등록할 수 없습니다.",
+        variant: "destructive",
+      });
+    } finally {
+      setPasskeyBusy(false);
     }
   };
 
@@ -670,34 +725,71 @@ export default function Admin() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Shield className="w-5 h-5 text-[#0C4DA2]" />
-                {isSupabaseMode ? "Supabase 관리자 인증" : "이비씨에듀 관리자 보안 로그인"}
+                {isSupabaseMode ? "Supabase 2인 한정 관리자 인증" : "이비씨에듀 2인 한정 관리자 보안 로그인"}
               </CardTitle>
               <CardDescription>
-                {isSupabaseMode
-                  ? "허가된 운영진 화이트리스트 계정(Supabase Auth)으로 로그인하세요."
-                  : "허가된 관리자 이메일과 마스터 비밀번호 인증을 통과한 경우에만 전역 관리자 모드가 활성화됩니다."}
+                신규 회원가입은 차단되어 있으며, 환경변수에 등록된 2인 관리자 화이트리스트(최고 총괄 관리자 · 프로그램·기술 운영 관리자)만 접속할 수 있습니다.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {!isAuthConfigured && (
+                <div
+                  role="alert"
+                  data-testid="admin-env-missing-alert"
+                  className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 space-y-1 leading-relaxed"
+                >
+                  <div className="font-bold flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+                    관리자 인증 환경변수 미설정 (보안 잠금)
+                  </div>
+                  <p>
+                    실서버 보안 원칙에 따라 관리자 계정 및 비밀번호는 코드에 저장되지 않습니다.
+                    배포 환경변수에 <code>VITE_ADMIN_EMAILS</code>와{" "}
+                    <code>VITE_ADMIN_MASTER_HASH</code>(또는 Supabase Auth 환경변수)를 설정해 주세요.
+                  </p>
+                </div>
+              )}
+
+              {/* 1-Second Device Passkey Login (Fingerprint / Face ID / Lock Pattern / PIN) */}
+              {isAuthConfigured && passkeySupported && registeredPasskey && (
+                <div className="rounded-xl bg-[#0C4DA2]/[0.06] border-2 border-[#0C4DA2]/25 p-3.5 space-y-2.5">
+                  <div className="text-xs text-foreground leading-snug">
+                    <strong className="text-[#0C4DA2]">등록된 기기 인증 감지:</strong>{" "}
+                    {registeredPasskey.email} ({registeredPasskey.deviceLabel})
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={passkeyBusy || lockedSecondsLeft > 0}
+                    onClick={handlePasskeyLogin}
+                    data-testid="admin-passkey-login"
+                    className="w-full min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm"
+                  >
+                    <Fingerprint className="w-5 h-5 mr-2 flex-shrink-0" />
+                    {passkeyBusy ? "본인 확인 중..." : "📱 지문·패턴으로 간편 로그인"}
+                  </Button>
+                </div>
+              )}
+
               <div className="rounded-lg bg-slate-50 border border-border p-3 text-xs text-muted-foreground leading-relaxed">
-                <strong className="text-foreground">보안 안내:</strong> 비로그인 방문자에게는 강사
-                연락처·강사료·내부 메모·SNS 공유·수정 버튼이 DOM에 전혀 렌더링되지 않습니다. 로그인
-                세션은 브라우저 탭 종료 시 또는 8시간 후 자동 만료됩니다.
+                <strong className="text-foreground">보안 정책:</strong> 5회 연속 오류 시 5분간
+                자동 잠금 · 2시간 미활동 시 자동 로그아웃 · 최초 로그인 후 이 기기에 지문/얼굴/패턴
+                간편 로그인을 등록할 수 있습니다.
               </div>
 
               <form onSubmit={handleSupabaseLogin} className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="admin-login-email" className="text-sm font-medium">
-                    관리자 이메일 (화이트리스트)
+                    관리자 이메일 (2인 화이트리스트 전용)
                   </label>
                   <Input
                     id="admin-login-email"
                     type="email"
                     required
+                    disabled={!isAuthConfigured || lockedSecondsLeft > 0}
                     autoComplete="username"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="sdhankr@gmail.com"
+                    placeholder="등록된 관리자 이메일 입력"
                     data-testid="admin-login-email"
                   />
                 </div>
@@ -709,6 +801,7 @@ export default function Admin() {
                     id="admin-login-password"
                     type="password"
                     required
+                    disabled={!isAuthConfigured || lockedSecondsLeft > 0}
                     autoComplete="current-password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -730,22 +823,27 @@ export default function Admin() {
                 {lockedSecondsLeft > 0 && (
                   <div
                     role="alert"
+                    data-testid="admin-lockout-alert"
                     className="rounded-lg bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs font-semibold text-amber-900"
                   >
-                    보안 잠금 활성 중: {lockedSecondsLeft}초 후 다시 로그인할 수 있습니다.
+                    5회 오류 보안 잠금 활성 중:{" "}
+                    {Math.floor(lockedSecondsLeft / 60) > 0
+                      ? `${Math.floor(lockedSecondsLeft / 60)}분 ${lockedSecondsLeft % 60}초`
+                      : `${lockedSecondsLeft}초`}{" "}
+                    후 다시 로그인할 수 있습니다.
                   </div>
                 )}
 
                 <Button
                   type="submit"
-                  disabled={loginLoading || lockedSecondsLeft > 0}
+                  disabled={!isAuthConfigured || loginLoading || lockedSecondsLeft > 0}
                   className="w-full min-h-[48px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
                   data-testid="admin-login-submit"
                 >
                   {loginLoading
                     ? "인증 확인 중..."
                     : lockedSecondsLeft > 0
-                      ? `잠금 해제 대기 (${lockedSecondsLeft}초)`
+                      ? `잠금 해제 대기 (${Math.floor(lockedSecondsLeft / 60)}분 ${lockedSecondsLeft % 60}초)`
                       : "관리자 인증 로그인"}
                 </Button>
               </form>
@@ -835,7 +933,7 @@ export default function Admin() {
               }
             >
               <Database className="w-3 h-3 mr-1" />
-              {isSupabaseMode ? "Supabase 실연동" : "로컬 테스트 모드"}
+              {adminRoleLabel || (isSupabaseMode ? "Supabase 실연동" : "보안 인증 모드")}
             </Badge>
           </div>
 
@@ -858,7 +956,7 @@ export default function Admin() {
               size="sm"
               variant="secondary"
               className="bg-white/15 hover:bg-white/25 text-white border-0"
-              onClick={signOut}
+              onClick={() => void signOut()}
             >
               <LogOut className="w-4 h-4 mr-1" />
               로그아웃
@@ -867,7 +965,71 @@ export default function Admin() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Device Biometric / Pattern Passkey & Session Security Strip */}
+        <div
+          data-testid="admin-device-security-strip"
+          className="rounded-xl border border-[#0C4DA2]/20 bg-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-lg bg-[#0C4DA2]/10 text-[#0C4DA2] inline-flex items-center justify-center flex-shrink-0">
+              <Fingerprint className="w-5 h-5" />
+            </span>
+            <div className="min-w-0 text-xs sm:text-sm">
+              <div className="font-bold text-foreground flex flex-wrap items-center gap-2">
+                <span>
+                  {adminRoleLabel} ({adminEmail})
+                </span>
+                <Badge variant="outline" className="text-[11px] border-emerald-300 bg-emerald-50 text-emerald-800">
+                  2시간 미활동 시 자동 로그아웃
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5 break-keep">
+                {registeredPasskey && registeredPasskey.email === adminEmail
+                  ? `이 기기(${registeredPasskey.deviceLabel})에 지문·얼굴·패턴 간편 로그인이 등록되어 있습니다.`
+                  : passkeySupported
+                    ? "최초 1회 등록해 두면 다음부터 지문·얼굴인식 또는 스마트폰 잠금 패턴/PIN으로 1초 만에 로그인할 수 있습니다."
+                    : "현재 브라우저에서는 생체·패턴 인증을 지원하지 않습니다. 스마트폰 크롬·사파리(HTTPS)에서 등록할 수 있습니다."}
+              </p>
+            </div>
+          </div>
+
+          {passkeySupported && (
+            <div className="flex flex-wrap gap-2 flex-shrink-0">
+              {registeredPasskey && registeredPasskey.email === adminEmail ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    removePasskeyOnThisDevice();
+                    toast({
+                      title: "기기 간편 로그인이 해제되었습니다",
+                      description: "다음 로그인부터 이메일·비밀번호로 인증합니다.",
+                    });
+                  }}
+                  data-testid="admin-passkey-remove"
+                  className="min-h-[48px] border-red-200 text-red-700 hover:bg-red-50"
+                >
+                  <KeyRound className="w-4 h-4 mr-1.5" />
+                  등록된 기기 인증 해제
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={passkeyBusy}
+                  onClick={handleRegisterPasskey}
+                  data-testid="admin-passkey-register"
+                  className="min-h-[48px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+                >
+                  <Fingerprint className="w-4 h-4 mr-1.5" />
+                  {passkeyBusy ? "기기 인증 등록 중..." : "📱 이 기기에 지문·패턴 로그인 등록"}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
         {/* KPI Summary Cards (Full-Card Interactive Hit Area) */}
         <div className="grid grid-cols-2 adaptive-grid-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <button
@@ -974,7 +1136,7 @@ export default function Admin() {
         <Tabs
           value={activeTab}
           onValueChange={(val) =>
-            setActiveTab(val as "instructors" | "inquiries" | "applications")
+            setActiveTab(val as "instructors" | "inquiries" | "applications" | "admins")
           }
           className="space-y-4"
         >
@@ -997,6 +1159,16 @@ export default function Admin() {
             >
               신규 강사 등록 신청 ({applications.length})
             </TabsTrigger>
+            {canManageAdmins && (
+              <TabsTrigger
+                value="admins"
+                data-testid="tab-super-admin-accounts"
+                className="min-h-[48px] flex-1 sm:flex-initial touch-manipulation data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+              >
+                <Shield className="w-3.5 h-3.5 mr-1.5 flex-shrink-0" />
+                관리자 계정 관리 (최고 총괄 전용)
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* ================= TAB 1: INSTRUCTORS MASTER + QUICK MATCHING ================= */}
@@ -1659,6 +1831,74 @@ export default function Admin() {
               ))
             )}
           </TabsContent>
+
+          {/* ================= TAB 4: SUPER ADMIN ACCOUNT GOVERNANCE (super_admin ONLY) ================= */}
+          {canManageAdmins && (
+            <TabsContent value="admins" className="space-y-4" data-testid="super-admin-accounts-panel">
+              <Card className="bg-white border-[#0C4DA2]/25">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-[#0C4DA2]" />
+                    2인 한정 관리자 화이트리스트 및 권한 등급 (최고 총괄 관리자 전용)
+                  </CardTitle>
+                  <CardDescription>
+                    이비씨에듀 운영 보안 정책에 따라 신규 회원가입은 차단되며, 최대 2인(최고 총괄 관리자 · 프로그램·기술 운영 관리자)만 접근할 수 있습니다.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid sm:grid-cols-2 adaptive-grid-2 gap-3">
+                    {allowedRoster.map((entry) => (
+                      <div
+                        key={entry.email}
+                        className="rounded-xl border border-border bg-slate-50/80 p-4 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge
+                            className={
+                              entry.role === "super_admin"
+                                ? "bg-[#0C4DA2] text-white"
+                                : "bg-emerald-100 text-emerald-800 border-emerald-200"
+                            }
+                          >
+                            {entry.role === "super_admin"
+                              ? "super_admin · 최고 총괄 관리자"
+                              : "admin · 프로그램·기술 운영 관리자"}
+                          </Badge>
+                          {entry.email === adminEmail && (
+                            <Badge variant="outline" className="text-[11px] bg-white">
+                              현재 접속 계정
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="font-bold text-sm text-foreground break-all">
+                          {entry.email}
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {entry.role === "super_admin"
+                            ? "권한: 관리자 계정(2인) 관리 · 강사 프로필·민감정보 전체 관리 · SNS 공유 · 문의/승인 총괄"
+                            : "권한: 강사 프로필·민감정보 관리 · 고객사 SNS 공유 · K-GAB 등 특화 과정 운영 (관리자 계정 변경 불가)"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-lg bg-amber-50/80 border border-amber-200 p-3.5 text-xs text-amber-950 space-y-1.5 leading-relaxed">
+                    <div className="font-bold">DB · 환경변수 연동 보안 기준</div>
+                    <p>
+                      • 계정 이메일 및 마스터 해시는 소스 코드에 저장되지 않고 배포 환경변수(
+                      <code>VITE_ADMIN_EMAILS</code>, <code>VITE_SUPER_ADMIN_EMAIL</code>,{" "}
+                      <code>VITE_ADMIN_MASTER_HASH</code>)와 Supabase <code>public.admin_users</code>{" "}
+                      테이블(최대 2인 제약 트리거 + RLS)로 이중 통제됩니다.
+                    </p>
+                    <p>
+                      • 5회 연속 비밀번호 오류 시 5분간 로그인 잠금, 2시간 미활동 시 자동 로그아웃이
+                      전역으로 적용됩니다.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
         </div>
       </main>

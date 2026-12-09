@@ -1,14 +1,17 @@
 import { company } from "@/data";
 import { PRIMARY_CATEGORIES, SUB_CATEGORIES, type PrimaryCategorySlug } from "@/data/taxonomy";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { hasVerifiedClientAdminSession } from "@/lib/admin-security";
 import { assetUrl } from "@/lib/utils";
 
 export { isSupabaseConfigured };
 
 /**
- * 1,160명 정제 강사 데이터 모델 (client/src/data/instructors_cleaned.json & Supabase instructors 테이블 대응)
+ * 공개 강사 데이터 뷰 (PublicInstructor)
+ * - 일반 방문자 브라우저 메모리 및 네트워크 응답에는 아래 공개 필드만 허용됩니다.
+ * - phone, email, detailedAddress, feeStandard, adminNotes 등 민감정보 필드는 절대 포함하지 않습니다.
  */
-export interface CleanedInstructor {
+export interface PublicInstructor {
   id: number;
   legacyIdx: number;
   name: string;
@@ -30,6 +33,36 @@ export interface CleanedInstructor {
   isHidden?: boolean;
   isPublished?: boolean;
   sourceUrl: string;
+}
+
+/** Backwards-compatible alias for PublicInstructor */
+export type CleanedInstructor = PublicInstructor;
+
+/** Explicitly projects ONLY public-safe fields, stripping any accidental sensitive properties */
+export function toPublicInstructor(raw: PublicInstructor): PublicInstructor {
+  return {
+    id: Number(raw.id),
+    legacyIdx: Number(raw.legacyIdx ?? raw.id),
+    name: raw.name,
+    affiliation: raw.affiliation ?? null,
+    photoUrl: assetUrl(raw.photoUrl || "/images/instructors/placeholder.webp"),
+    hasOriginalPhoto: Boolean(raw.hasOriginalPhoto),
+    legacyPhotoPath: raw.legacyPhotoPath ?? null,
+    primaryCategories: Array.isArray(raw.primaryCategories) ? [...raw.primaryCategories] : [],
+    subCategories: Array.isArray(raw.subCategories) ? [...raw.subCategories] : [],
+    legacySpecialties: Array.isArray(raw.legacySpecialties) ? [...raw.legacySpecialties] : [],
+    lectureTopics: Array.isArray(raw.lectureTopics) ? [...raw.lectureTopics] : [],
+    education: Array.isArray(raw.education) ? [...raw.education] : [],
+    career: Array.isArray(raw.career) ? [...raw.career] : [],
+    externalActivities: Array.isArray(raw.externalActivities) ? [...raw.externalActivities] : [],
+    publications: Array.isArray(raw.publications) ? [...raw.publications] : [],
+    etc: raw.etc ?? null,
+    isFeatured: Boolean(raw.isFeatured),
+    isNew: Boolean(raw.isNew),
+    isHidden: Boolean(raw.isHidden),
+    isPublished: raw.isPublished !== false,
+    sourceUrl: raw.sourceUrl || "",
+  };
 }
 
 export interface InstructorQueryParams {
@@ -163,9 +196,11 @@ export const TAX_TYPE_OPTIONS: ReadonlyArray<{ value: TaxType; label: string }> 
 ] as const;
 
 /**
- * 관리자 전용 비공개 강사 섭외 정보 (Supabase `instructor_private_info` 1:1 매핑)
+ * 관리자 전용 비공개 강사 민감정보 (AdminInstructorPrivate)
+ * - Supabase `instructor_private_details` 테이블 1:1 매핑
+ * - 인증된 2인 관리자 세션 없이는 네트워크 조회·메모리 적재가 차단됩니다.
  */
-export interface InstructorPrivateInfo {
+export interface AdminInstructorPrivate {
   instructorId: number;
   phone: string;
   email: string;
@@ -178,6 +213,9 @@ export interface InstructorPrivateInfo {
   adminNotes: string;
   updatedAt?: string;
 }
+
+/** Backwards-compatible alias for AdminInstructorPrivate */
+export type InstructorPrivateInfo = AdminInstructorPrivate;
 
 export interface AdminInstructorQueryParams {
   search?: string;
@@ -316,12 +354,19 @@ export async function getCleanedInstructorById(
       )
       .or(`id.eq.${id},legacy_idx.eq.${id}`);
     if (!includeHidden) {
-      query = query.eq("is_published", true);
+      query = query.eq("is_published", true).eq("is_hidden", false);
     }
     const { data, error } = await query.maybeSingle();
 
     if (!error && data) {
-      return mapDbInstructorRow(data);
+      const mapped = mapDbInstructorRow(data);
+      if (
+        !includeHidden &&
+        (mapped.isHidden || mapped.isPublished === false || isPublicExcludedInstructor(mapped.name))
+      ) {
+        return undefined;
+      }
+      return toPublicInstructor(mapped);
     }
   }
   const all = await loadAllCleanedInstructors();
@@ -333,7 +378,7 @@ export async function getCleanedInstructorById(
   ) {
     return undefined;
   }
-  return found;
+  return toPublicInstructor(found);
 }
 
 function mapDbInstructorRow(row: any): CleanedInstructor {
@@ -363,8 +408,8 @@ function mapDbInstructorRow(row: any): CleanedInstructor {
     etc: row.etc ?? null,
     isFeatured: Boolean(row.is_featured),
     isNew: Boolean(row.is_new),
-    isHidden: row.is_published === false,
-    isPublished: row.is_published !== false,
+    isHidden: Boolean(row.is_hidden || row.is_published === false),
+    isPublished: row.is_published !== false && row.is_hidden !== true,
     sourceUrl: row.source_url || "",
   };
 }
@@ -382,12 +427,14 @@ export async function queryCleanedInstructors(
     pageSize = 16,
   } = params;
 
-  const all = (await loadAllCleanedInstructors()).filter(
-    (inst) =>
-      !inst.isHidden &&
-      inst.isPublished !== false &&
-      !isPublicExcludedInstructor(inst.name),
-  );
+  const all = (await loadAllCleanedInstructors())
+    .filter(
+      (inst) =>
+        !inst.isHidden &&
+        inst.isPublished !== false &&
+        !isPublicExcludedInstructor(inst.name),
+    )
+    .map(toPublicInstructor);
   const q = search.trim().toLowerCase();
 
   const baseMatched = all.filter((inst) => {
@@ -901,6 +948,7 @@ export async function upsertAdminInstructor(
       etc: input.etc || null,
       is_featured: input.isFeatured,
       is_new: input.isNew,
+      is_hidden: isHidden,
       is_published: isPublished,
     };
 
@@ -1018,7 +1066,7 @@ export async function toggleAdminInstructorVisibility(
   if (supabase) {
     const { error } = await supabase
       .from("instructors")
-      .update({ is_published: !isHidden })
+      .update({ is_hidden: isHidden, is_published: !isHidden })
       .eq("id", instructorId);
     if (error) throw new Error(error.message);
     return;
@@ -1057,66 +1105,40 @@ export async function deleteAdminInstructor(instructorId: number): Promise<void>
 }
 
 // ============================================================================
-// 3-2. Admin-Only Instructor Private Info (Contacts, Fee, Schedule, Notes)
-//   * NEVER called on unauthenticated visitor flows.
+// 3-2. Admin-Only Instructor Private Details (Zero Public Exposure)
+//   * NEVER populated or queried without a verified 2-admin session.
 // ============================================================================
-const LOCAL_PRIVATE_INFO_KEY = "ebc_admin_instructor_private_info";
+const LOCAL_PRIVATE_INFO_KEY = "ebc_admin_instructor_private_details";
 
-const SEED_LOCAL_PRIVATE_INFO: Record<number, InstructorPrivateInfo> = {
-  3: {
-    instructorId: 3,
-    phone: "010-2026-0003",
-    email: "hr.kang@ebcedu-demo.kr",
-    region: "서울 · 수도권 (전국 협의)",
-    feeTier: "50_to_100",
-    feeStandard: "시간당 60만 원 / 2시간 특강 100만 원",
-    taxType: "both",
-    availableDays: ["화", "수", "목", "금"],
-    unavailableDays: ["월", "일"],
-    adminNotes: "[로컬 테스트 예시] 대기업 임원·여성리더십 출강 만족도 최상. 강의 2주 전 사전 협의 선호.",
-  },
-  6: {
-    instructorId: 6,
-    phone: "010-2026-0006",
-    email: "dh.ko@ebcedu-demo.kr",
-    region: "서울 강남 · 수도권",
-    feeTier: "30_to_50",
-    feeStandard: "시간당 40만 원 / 반일 워크숍 120만 원",
-    taxType: "tax_invoice",
-    availableDays: ["월", "수", "금"],
-    unavailableDays: ["토", "일"],
-    adminNotes: "[로컬 테스트 예시] 금융권 PB·세무 특강 전문. 법인 세금계산서 발행 가능.",
-  },
-  7: {
-    instructorId: 7,
-    phone: "010-2026-0007",
-    email: "ds.ko@ebcedu-demo.kr",
-    region: "서울 · 경기 · 지방 출강 가능",
-    feeTier: "50_to_100",
-    feeStandard: "2시간 특강 80만 원 (지방 교통비 별도)",
-    taxType: "withholding_3_3",
-    availableDays: ["월", "화", "목", "토"],
-    unavailableDays: ["일"],
-    adminNotes: "[로컬 테스트 예시] 은퇴설계·자산관리 베스트셀러 저자. 오전/오후 탄력 조율 가능.",
-  },
-};
+async function isCurrentCallerAuthorizedAdmin(): Promise<boolean> {
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    return Boolean(data.session?.user);
+  }
+  return hasVerifiedClientAdminSession();
+}
 
-function readLocalPrivateMap(): Record<number, InstructorPrivateInfo> {
+function readLocalPrivateMap(): Record<number, AdminInstructorPrivate> {
+  if (!hasVerifiedClientAdminSession()) {
+    return {};
+  }
   try {
     const raw = localStorage.getItem(LOCAL_PRIVATE_INFO_KEY);
-    const saved = raw ? (JSON.parse(raw) as Record<string, InstructorPrivateInfo>) : {};
-    const merged: Record<number, InstructorPrivateInfo> = { ...SEED_LOCAL_PRIVATE_INFO };
+    if (!raw) return {};
+    const saved = JSON.parse(raw) as Record<string, AdminInstructorPrivate>;
+    const merged: Record<number, AdminInstructorPrivate> = {};
     for (const [k, v] of Object.entries(saved)) {
       const id = Number(k);
       if (Number.isFinite(id)) merged[id] = v;
     }
     return merged;
   } catch {
-    return { ...SEED_LOCAL_PRIVATE_INFO };
+    return {};
   }
 }
 
-function writeLocalPrivateMap(map: Record<number, InstructorPrivateInfo>): void {
+function writeLocalPrivateMap(map: Record<number, AdminInstructorPrivate>): void {
+  if (!hasVerifiedClientAdminSession()) return;
   try {
     localStorage.setItem(LOCAL_PRIVATE_INFO_KEY, JSON.stringify(map));
   } catch {
@@ -1124,7 +1146,7 @@ function writeLocalPrivateMap(map: Record<number, InstructorPrivateInfo>): void 
   }
 }
 
-function mapDbPrivateRow(row: any): InstructorPrivateInfo {
+function mapDbPrivateRow(row: any): AdminInstructorPrivate {
   return {
     instructorId: Number(row.instructor_id),
     phone: row.phone || "",
@@ -1141,12 +1163,15 @@ function mapDbPrivateRow(row: any): InstructorPrivateInfo {
 }
 
 export async function fetchAllInstructorPrivateInfoMap(): Promise<
-  Record<number, InstructorPrivateInfo>
+  Record<number, AdminInstructorPrivate>
 > {
+  if (!(await isCurrentCallerAuthorizedAdmin())) {
+    return {};
+  }
   if (supabase) {
-    const { data, error } = await supabase.from("instructor_private_info").select("*");
+    const { data, error } = await supabase.from("instructor_private_details").select("*");
     if (error) throw new Error(error.message);
-    const map: Record<number, InstructorPrivateInfo> = {};
+    const map: Record<number, AdminInstructorPrivate> = {};
     for (const row of data || []) {
       const parsed = mapDbPrivateRow(row);
       map[parsed.instructorId] = parsed;
@@ -1158,10 +1183,13 @@ export async function fetchAllInstructorPrivateInfoMap(): Promise<
 
 export async function getInstructorPrivateInfo(
   instructorId: number,
-): Promise<InstructorPrivateInfo | null> {
+): Promise<AdminInstructorPrivate | null> {
+  if (!(await isCurrentCallerAuthorizedAdmin())) {
+    return null;
+  }
   if (supabase) {
     const { data, error } = await supabase
-      .from("instructor_private_info")
+      .from("instructor_private_details")
       .select("*")
       .eq("instructor_id", instructorId)
       .maybeSingle();
@@ -1173,9 +1201,12 @@ export async function getInstructorPrivateInfo(
 }
 
 export async function upsertInstructorPrivateInfo(
-  info: InstructorPrivateInfo,
-): Promise<InstructorPrivateInfo> {
-  const normalized: InstructorPrivateInfo = {
+  info: AdminInstructorPrivate,
+): Promise<AdminInstructorPrivate> {
+  if (!(await isCurrentCallerAuthorizedAdmin())) {
+    throw new Error("관리자 인증 세션이 필요합니다.");
+  }
+  const normalized: AdminInstructorPrivate = {
     instructorId: info.instructorId,
     phone: info.phone.trim(),
     email: info.email.trim(),
@@ -1191,7 +1222,7 @@ export async function upsertInstructorPrivateInfo(
 
   if (supabase) {
     const { data: userData } = await supabase.auth.getUser();
-    const { error } = await supabase.from("instructor_private_info").upsert(
+    const { error } = await supabase.from("instructor_private_details").upsert(
       {
         instructor_id: normalized.instructorId,
         phone: normalized.phone || null,
