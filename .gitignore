@@ -3,6 +3,7 @@ legacy_backup/
 .env
 .env.local
 .env.*.local
+.netlify/
 dist
 .DS_Store
 server/public
