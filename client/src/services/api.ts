@@ -1,5 +1,5 @@
 import { company } from "@/data";
-import { PRIMARY_CATEGORIES, type PrimaryCategorySlug } from "@/data/taxonomy";
+import { PRIMARY_CATEGORIES, SUB_CATEGORIES, type PrimaryCategorySlug } from "@/data/taxonomy";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { assetUrl } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ export interface CleanedInstructor {
   etc: string | null;
   isFeatured: boolean;
   isNew: boolean;
+  isHidden?: boolean;
   isPublished?: boolean;
   sourceUrl: string;
 }
@@ -125,7 +126,9 @@ export interface AdminInstructorUpsertInput {
   name: string;
   affiliation?: string | null;
   photoUrl?: string;
+  hasOriginalPhoto?: boolean;
   primaryCategories: PrimaryCategorySlug[];
+  subCategories?: string[];
   lectureTopics: string[];
   education: string[];
   career: string[];
@@ -134,6 +137,7 @@ export interface AdminInstructorUpsertInput {
   etc?: string | null;
   isFeatured: boolean;
   isNew: boolean;
+  isHidden?: boolean;
   isPublished: boolean;
 }
 
@@ -179,6 +183,7 @@ export interface AdminInstructorQueryParams {
   search?: string;
   availableDays?: Weekday[];
   feeTier?: FeeTier | "all" | "registered";
+  visibility?: "all" | "visible" | "hidden";
   page?: number;
   pageSize?: number;
 }
@@ -191,6 +196,7 @@ export interface PaginatedAdminInstructorsResult {
   items: AdminInstructorWithPrivate[];
   total: number;
   totalAll: number;
+  hiddenCount: number;
   registeredPrivateCount: number;
   page: number;
   pageSize: number;
@@ -227,6 +233,7 @@ export interface ApiSubmissionResult {
 const LOCAL_INQUIRIES_KEY = "ebc_pending_inquiries";
 const LOCAL_APPLICATIONS_KEY = "ebc_pending_applications";
 const LOCAL_INSTRUCTOR_OVERRIDES_KEY = "ebc_admin_instructor_overrides";
+const LOCAL_INSTRUCTOR_DELETED_KEY = "ebc_admin_instructor_deleted_ids";
 
 function readLocalArray<T>(key: string): T[] {
   try {
@@ -256,37 +263,63 @@ export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> 
       ((mod.default ?? mod) as CleanedInstructor[]).map((item) => ({
         ...item,
         photoUrl: assetUrl(item.photoUrl || "/images/instructors/placeholder.webp"),
+        isHidden: false,
+        isPublished: true,
       })),
     );
   }
   const base = await cachedInstructorsPromise;
-  // Merge local admin edits/additions when running in local preview mode
+  const deletedSet = new Set(readLocalArray<number>(LOCAL_INSTRUCTOR_DELETED_KEY));
   const overrides = readLocalArray<CleanedInstructor>(LOCAL_INSTRUCTOR_OVERRIDES_KEY);
-  if (overrides.length === 0) return base;
 
-  const byId = new Map<number, CleanedInstructor>(base.map((item) => [item.id, item]));
+  const byId = new Map<number, CleanedInstructor>();
+  for (const item of base) {
+    if (!deletedSet.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  }
   for (const ov of overrides) {
-    byId.set(ov.id, { ...ov, photoUrl: assetUrl(ov.photoUrl || "/images/instructors/placeholder.webp") });
+    if (!deletedSet.has(ov.id)) {
+      const hidden = Boolean(ov.isHidden || ov.isPublished === false);
+      byId.set(ov.id, {
+        ...ov,
+        photoUrl: assetUrl(ov.photoUrl || "/images/instructors/placeholder.webp"),
+        isHidden: hidden,
+        isPublished: !hidden,
+      });
+    }
   }
   return Array.from(byId.values());
 }
 
-export async function getCleanedInstructorById(id: number): Promise<CleanedInstructor | undefined> {
+export async function getCleanedInstructorById(
+  id: number,
+  options?: { includeHidden?: boolean },
+): Promise<CleanedInstructor | undefined> {
+  const includeHidden = Boolean(options?.includeHidden);
   if (supabase) {
-    const { data, error } = await supabase
+    let query = supabase
       .from("instructors")
       .select(
         "*, instructor_categories(categories(slug)), instructor_subcategories(subcategories(slug))",
       )
-      .or(`id.eq.${id},legacy_idx.eq.${id}`)
-      .maybeSingle();
+      .or(`id.eq.${id},legacy_idx.eq.${id}`);
+    if (!includeHidden) {
+      query = query.eq("is_published", true);
+    }
+    const { data, error } = await query.maybeSingle();
 
     if (!error && data) {
       return mapDbInstructorRow(data);
     }
   }
   const all = await loadAllCleanedInstructors();
-  return all.find((item) => item.id === id || item.legacyIdx === id);
+  const found = all.find((item) => item.id === id || item.legacyIdx === id);
+  if (!found) return undefined;
+  if (!includeHidden && (found.isHidden || found.isPublished === false)) {
+    return undefined;
+  }
+  return found;
 }
 
 function mapDbInstructorRow(row: any): CleanedInstructor {
@@ -316,6 +349,7 @@ function mapDbInstructorRow(row: any): CleanedInstructor {
     etc: row.etc ?? null,
     isFeatured: Boolean(row.is_featured),
     isNew: Boolean(row.is_new),
+    isHidden: row.is_published === false,
     isPublished: row.is_published !== false,
     sourceUrl: row.source_url || "",
   };
@@ -334,7 +368,9 @@ export async function queryCleanedInstructors(
     pageSize = 16,
   } = params;
 
-  const all = (await loadAllCleanedInstructors()).filter((inst) => inst.isPublished !== false);
+  const all = (await loadAllCleanedInstructors()).filter(
+    (inst) => !inst.isHidden && inst.isPublished !== false,
+  );
   const q = search.trim().toLowerCase();
 
   const baseMatched = all.filter((inst) => {
@@ -825,14 +861,21 @@ export async function updateApplicationStatus(
 export async function upsertAdminInstructor(
   input: AdminInstructorUpsertInput,
 ): Promise<CleanedInstructor> {
+  const isHidden = Boolean(input.isHidden ?? !input.isPublished);
+  const isPublished = !isHidden;
+  const resolvedPhoto = input.photoUrl || "/images/instructors/placeholder.webp";
+  const hasPhoto =
+    input.hasOriginalPhoto !== undefined
+      ? input.hasOriginalPhoto
+      : Boolean(resolvedPhoto && !resolvedPhoto.includes("placeholder.webp"));
+  const subCategories = input.subCategories ?? [];
+
   if (supabase) {
     const dbPayload: Record<string, any> = {
       name: input.name,
       affiliation: input.affiliation || null,
-      photo_url: input.photoUrl || "/images/instructors/placeholder.webp",
-      has_original_photo: Boolean(
-        input.photoUrl && !input.photoUrl.includes("placeholder.webp"),
-      ),
+      photo_url: resolvedPhoto,
+      has_original_photo: hasPhoto,
       lecture_topics: input.lectureTopics,
       education: input.education,
       career: input.career,
@@ -841,7 +884,7 @@ export async function upsertAdminInstructor(
       etc: input.etc || null,
       is_featured: input.isFeatured,
       is_new: input.isNew,
-      is_published: input.isPublished,
+      is_published: isPublished,
     };
 
     let savedId: number;
@@ -877,16 +920,30 @@ export async function upsertAdminInstructor(
       await supabase.from("instructor_categories").insert(catRows);
     }
 
+    // Sync 28 subcategories junction
+    await supabase.from("instructor_subcategories").delete().eq("instructor_id", savedId);
+    const subRows = subCategories
+      .map((slug) => {
+        const meta = SUB_CATEGORIES.find((s) => s.slug === slug);
+        return meta ? { instructor_id: savedId, subcategory_id: meta.id } : null;
+      })
+      .filter(
+        (row): row is { instructor_id: number; subcategory_id: number } => row !== null,
+      );
+    if (subRows.length > 0) {
+      await supabase.from("instructor_subcategories").insert(subRows);
+    }
+
     return {
       id: savedId,
       legacyIdx: savedId,
       name: input.name,
       affiliation: input.affiliation || null,
-      photoUrl: input.photoUrl || "/images/instructors/placeholder.webp",
-      hasOriginalPhoto: Boolean(input.photoUrl && !input.photoUrl.includes("placeholder.webp")),
+      photoUrl: assetUrl(resolvedPhoto),
+      hasOriginalPhoto: hasPhoto,
       legacyPhotoPath: null,
       primaryCategories: input.primaryCategories,
-      subCategories: [],
+      subCategories,
       legacySpecialties: [],
       lectureTopics: input.lectureTopics,
       education: input.education,
@@ -896,7 +953,8 @@ export async function upsertAdminInstructor(
       etc: input.etc || null,
       isFeatured: input.isFeatured,
       isNew: input.isNew,
-      isPublished: input.isPublished,
+      isHidden,
+      isPublished,
       sourceUrl: "",
     };
   }
@@ -910,11 +968,11 @@ export async function upsertAdminInstructor(
     legacyIdx: existing?.legacyIdx ?? nextId,
     name: input.name,
     affiliation: input.affiliation || null,
-    photoUrl: input.photoUrl || existing?.photoUrl || "/images/instructors/placeholder.webp",
-    hasOriginalPhoto: existing?.hasOriginalPhoto ?? false,
+    photoUrl: resolvedPhoto,
+    hasOriginalPhoto: hasPhoto,
     legacyPhotoPath: existing?.legacyPhotoPath ?? null,
     primaryCategories: input.primaryCategories,
-    subCategories: existing?.subCategories ?? [],
+    subCategories: input.subCategories !== undefined ? subCategories : existing?.subCategories ?? [],
     legacySpecialties: existing?.legacySpecialties ?? [],
     lectureTopics: input.lectureTopics,
     education: input.education,
@@ -924,7 +982,8 @@ export async function upsertAdminInstructor(
     etc: input.etc || null,
     isFeatured: input.isFeatured,
     isNew: input.isNew,
-    isPublished: input.isPublished,
+    isHidden,
+    isPublished,
     sourceUrl: existing?.sourceUrl ?? "",
   };
 
@@ -932,7 +991,52 @@ export async function upsertAdminInstructor(
     (x) => x.id !== nextId,
   );
   writeLocalArray(LOCAL_INSTRUCTOR_OVERRIDES_KEY, [record, ...overrides]);
-  return record;
+  return { ...record, photoUrl: assetUrl(record.photoUrl) };
+}
+
+export async function toggleAdminInstructorVisibility(
+  instructorId: number,
+  isHidden: boolean,
+): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase
+      .from("instructors")
+      .update({ is_published: !isHidden })
+      .eq("id", instructorId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const all = await loadAllCleanedInstructors();
+  const target = all.find((i) => i.id === instructorId);
+  if (!target) return;
+
+  const updated: CleanedInstructor = {
+    ...target,
+    isHidden,
+    isPublished: !isHidden,
+  };
+  const overrides = readLocalArray<CleanedInstructor>(LOCAL_INSTRUCTOR_OVERRIDES_KEY).filter(
+    (x) => x.id !== instructorId,
+  );
+  writeLocalArray(LOCAL_INSTRUCTOR_OVERRIDES_KEY, [updated, ...overrides]);
+}
+
+export async function deleteAdminInstructor(instructorId: number): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase.from("instructors").delete().eq("id", instructorId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const deleted = readLocalArray<number>(LOCAL_INSTRUCTOR_DELETED_KEY);
+  if (!deleted.includes(instructorId)) {
+    writeLocalArray(LOCAL_INSTRUCTOR_DELETED_KEY, [instructorId, ...deleted]);
+  }
+  const overrides = readLocalArray<CleanedInstructor>(LOCAL_INSTRUCTOR_OVERRIDES_KEY).filter(
+    (x) => x.id !== instructorId,
+  );
+  writeLocalArray(LOCAL_INSTRUCTOR_OVERRIDES_KEY, overrides);
 }
 
 // ============================================================================
@@ -1099,7 +1203,14 @@ export async function upsertInstructorPrivateInfo(
 export async function queryAdminInstructors(
   params: AdminInstructorQueryParams = {},
 ): Promise<PaginatedAdminInstructorsResult> {
-  const { search = "", availableDays = [], feeTier = "all", page = 1, pageSize = 15 } = params;
+  const {
+    search = "",
+    availableDays = [],
+    feeTier = "all",
+    visibility = "all",
+    page = 1,
+    pageSize = 15,
+  } = params;
 
   const [allInstructors, privateMap] = await Promise.all([
     loadAllCleanedInstructors(),
@@ -1110,9 +1221,11 @@ export async function queryAdminInstructors(
 
   const enriched: AdminInstructorWithPrivate[] = allInstructors.map((inst) => ({
     ...inst,
+    isHidden: Boolean(inst.isHidden || inst.isPublished === false),
     privateInfo: privateMap[inst.id] || null,
   }));
 
+  const hiddenCount = enriched.filter((x) => x.isHidden).length;
   const registeredPrivateCount = enriched.filter((x) => {
     const p = x.privateInfo;
     return Boolean(p && (p.phone || p.email || p.feeStandard || p.feeTier || p.availableDays.length));
@@ -1120,6 +1233,9 @@ export async function queryAdminInstructors(
 
   const filtered = enriched.filter((inst) => {
     const p = inst.privateInfo;
+
+    if (visibility === "visible" && inst.isHidden) return false;
+    if (visibility === "hidden" && !inst.isHidden) return false;
 
     // Filter by required available days (AND match: instructor must be available on all selected days)
     if (availableDays.length > 0) {
@@ -1158,7 +1274,7 @@ export async function queryAdminInstructors(
     return true;
   });
 
-  // Sort: instructors with private contact/fee info first when filtering, else featured -> id
+  // Sort: instructors with private contact/fee info first, then featured -> id
   filtered.sort((a, b) => {
     const aHas = a.privateInfo ? 1 : 0;
     const bHas = b.privateInfo ? 1 : 0;
@@ -1176,6 +1292,7 @@ export async function queryAdminInstructors(
     items: filtered.slice(start, start + pageSize),
     total,
     totalAll: allInstructors.length,
+    hiddenCount,
     registeredPrivateCount,
     page: safePage,
     pageSize,

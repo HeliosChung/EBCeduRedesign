@@ -16,6 +16,10 @@ import {
   Clock,
   XCircle,
   Eye,
+  EyeOff,
+  Trash2,
+  Upload,
+  ImageOff,
   PhoneCall,
   CalendarCheck2,
   Banknote,
@@ -25,6 +29,7 @@ import {
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
+import AdminClientShareButton from "@/components/admin-client-share-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -45,15 +50,27 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { company } from "@/data";
 import {
   PRIMARY_CATEGORIES,
+  SUB_CATEGORIES,
   getPrimaryCategory,
   type PrimaryCategorySlug,
 } from "@/data/taxonomy";
 import { assetUrl } from "@/lib/utils";
+import { resizeProfilePhotoFile } from "@/lib/image-resize";
 import {
   WEEKDAYS,
   FEE_TIER_OPTIONS,
@@ -65,6 +82,8 @@ import {
   queryAdminInstructors,
   upsertAdminInstructor,
   upsertInstructorPrivateInfo,
+  toggleAdminInstructorVisibility,
+  deleteAdminInstructor,
   type AdminInquiryRecord,
   type AdminApplicationRecord,
   type AdminInstructorWithPrivate,
@@ -107,7 +126,9 @@ interface InstructorEditState {
   name: string;
   affiliation: string;
   photoUrl: string;
+  hasOriginalPhoto: boolean;
   primaryCategories: PrimaryCategorySlug[];
+  subCategories: string[];
   lectureTopicsText: string;
   educationText: string;
   careerText: string;
@@ -116,6 +137,7 @@ interface InstructorEditState {
   etc: string;
   isFeatured: boolean;
   isNew: boolean;
+  isHidden: boolean;
   isPublished: boolean;
   // Admin-only private fields
   phone: string;
@@ -133,7 +155,9 @@ const EMPTY_EDIT_STATE: InstructorEditState = {
   name: "",
   affiliation: "",
   photoUrl: "/images/instructors/placeholder.webp",
+  hasOriginalPhoto: false,
   primaryCategories: ["leadership-comm"],
+  subCategories: [],
   lectureTopicsText: "",
   educationText: "",
   careerText: "",
@@ -142,6 +166,7 @@ const EMPTY_EDIT_STATE: InstructorEditState = {
   etc: "",
   isFeatured: false,
   isNew: true,
+  isHidden: false,
   isPublished: true,
   phone: "",
   email: "",
@@ -156,13 +181,16 @@ const EMPTY_EDIT_STATE: InstructorEditState = {
 
 function toEditState(inst: AdminInstructorWithPrivate): InstructorEditState {
   const p = inst.privateInfo;
+  const hidden = Boolean(inst.isHidden || inst.isPublished === false);
   return {
     id: inst.id,
     name: inst.name,
     affiliation: inst.affiliation || "",
     photoUrl: inst.photoUrl || "/images/instructors/placeholder.webp",
+    hasOriginalPhoto: Boolean(inst.hasOriginalPhoto),
     primaryCategories:
       inst.primaryCategories.length > 0 ? inst.primaryCategories : ["leadership-comm"],
+    subCategories: inst.subCategories || [],
     lectureTopicsText: inst.lectureTopics.join("\n"),
     educationText: inst.education.join("\n"),
     careerText: inst.career.join("\n"),
@@ -171,7 +199,8 @@ function toEditState(inst: AdminInstructorWithPrivate): InstructorEditState {
     etc: inst.etc || "",
     isFeatured: inst.isFeatured,
     isNew: inst.isNew,
-    isPublished: inst.isPublished !== false,
+    isHidden: hidden,
+    isPublished: !hidden,
     phone: p?.phone || "",
     email: p?.email || "",
     region: p?.region || "",
@@ -214,6 +243,7 @@ export default function Admin() {
   const [instructors, setInstructors] = useState<AdminInstructorWithPrivate[]>([]);
   const [totalInstructors, setTotalInstructors] = useState(0);
   const [filteredInstCount, setFilteredInstCount] = useState(0);
+  const [hiddenInstCount, setHiddenInstCount] = useState(0);
   const [registeredPrivateCount, setRegisteredPrivateCount] = useState(0);
 
   // Filters & Modals
@@ -226,12 +256,17 @@ export default function Admin() {
   const [instSearch, setInstSearch] = useState("");
   const [selectedDays, setSelectedDays] = useState<Weekday[]>([]);
   const [selectedFeeTier, setSelectedFeeTier] = useState<FeeTier | "all" | "registered">("all");
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
   const [instPage, setInstPage] = useState(1);
   const [instTotalPages, setInstTotalPages] = useState(1);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editState, setEditState] = useState<InstructorEditState>(EMPTY_EDIT_STATE);
   const [savingInstructor, setSavingInstructor] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoInfoNote, setPhotoInfoNote] = useState<string>("");
+  const [deleteTarget, setDeleteTarget] = useState<AdminInstructorWithPrivate | null>(null);
+  const [deletingInstructor, setDeletingInstructor] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     setLoadingData(true);
@@ -243,6 +278,7 @@ export default function Admin() {
           search: instSearch,
           availableDays: selectedDays,
           feeTier: selectedFeeTier,
+          visibility: visibilityFilter,
           page: instPage,
           pageSize: 15,
         }),
@@ -252,6 +288,7 @@ export default function Admin() {
       setInstructors(instRes.items);
       setTotalInstructors(instRes.totalAll);
       setFilteredInstCount(instRes.total);
+      setHiddenInstCount(instRes.hiddenCount);
       setRegisteredPrivateCount(instRes.registeredPrivateCount);
       setInstTotalPages(instRes.totalPages);
     } catch (err: any) {
@@ -263,7 +300,7 @@ export default function Admin() {
     } finally {
       setLoadingData(false);
     }
-  }, [instSearch, selectedDays, selectedFeeTier, instPage, toast]);
+  }, [instSearch, selectedDays, selectedFeeTier, visibilityFilter, instPage, toast]);
 
   useEffect(() => {
     if (isAdmin) {
@@ -388,10 +425,12 @@ export default function Admin() {
         name: editState.name.trim(),
         affiliation: editState.affiliation.trim() || null,
         photoUrl: editState.photoUrl.trim() || "/images/instructors/placeholder.webp",
+        hasOriginalPhoto: editState.hasOriginalPhoto,
         primaryCategories:
           editState.primaryCategories.length > 0
             ? editState.primaryCategories
             : ["leadership-comm"],
+        subCategories: editState.subCategories,
         lectureTopics: splitLines(editState.lectureTopicsText),
         education: splitLines(editState.educationText),
         career: splitLines(editState.careerText),
@@ -400,7 +439,8 @@ export default function Admin() {
         etc: editState.etc.trim() || null,
         isFeatured: editState.isFeatured,
         isNew: editState.isNew,
-        isPublished: editState.isPublished,
+        isHidden: editState.isHidden,
+        isPublished: !editState.isHidden,
       });
 
       await upsertInstructorPrivateInfo({
@@ -427,6 +467,111 @@ export default function Admin() {
     } finally {
       setSavingInstructor(false);
     }
+  };
+
+  const handleToggleVisibility = async (inst: AdminInstructorWithPrivate) => {
+    const nextHidden = !inst.isHidden;
+    try {
+      await toggleAdminInstructorVisibility(inst.id, nextHidden);
+      toast({
+        title: nextHidden ? "강사를 숨김 처리했습니다" : "강사를 홈페이지에 다시 노출했습니다",
+        description: nextHidden
+          ? `${inst.name} 강사는 일반 방문자 목록에서 즉시 제외됩니다.`
+          : `${inst.name} 강사가 일반 방문자 목록에 정상 노출됩니다.`,
+      });
+      await loadDashboardData();
+    } catch (err: any) {
+      toast({ title: "상태 변경 실패", description: err?.message, variant: "destructive" });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingInstructor(true);
+    try {
+      await deleteAdminInstructor(deleteTarget.id);
+      toast({
+        title: "강사가 삭제되었습니다",
+        description: `${deleteTarget.name} 강사 (#${deleteTarget.id})가 목록에서 제거되었습니다.`,
+      });
+      setDeleteTarget(null);
+      await loadDashboardData();
+    } catch (err: any) {
+      toast({ title: "삭제 실패", description: err?.message, variant: "destructive" });
+    } finally {
+      setDeletingInstructor(false);
+    }
+  };
+
+  const handlePhotoUpload = async (file?: File) => {
+    if (!file) return;
+    setPhotoUploading(true);
+    try {
+      const resized = await resizeProfilePhotoFile(file);
+      setEditState((prev) => ({
+        ...prev,
+        photoUrl: resized.dataUrl,
+        hasOriginalPhoto: true,
+      }));
+      setPhotoInfoNote(`리사이징 완료: ${resized.width}×${resized.height}px (${resized.kb}KB)`);
+      toast({
+        title: "프로필 사진이 준비되었습니다",
+        description: `최대 400px 자동 최적화 완료 (${resized.width}×${resized.height}px, ${resized.kb}KB). 하단 [저장하기]를 누르면 반영됩니다.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "이미지 업로드 실패",
+        description: err?.message || "다른 이미지 파일로 시도해 주세요.",
+        variant: "destructive",
+      });
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
+  const handleResetPhoto = () => {
+    setEditState((prev) => ({
+      ...prev,
+      photoUrl: "/images/instructors/placeholder.webp",
+      hasOriginalPhoto: false,
+    }));
+    setPhotoInfoNote("기본 아바타로 초기화됨 (저장 시 반영)");
+  };
+
+  const toggleEditPrimaryCategory = (slug: PrimaryCategorySlug) => {
+    setEditState((prev) => {
+      const exists = prev.primaryCategories.includes(slug);
+      const nextPrimary = exists
+        ? prev.primaryCategories.filter((s) => s !== slug)
+        : [...prev.primaryCategories, slug];
+      // Remove subcategories belonging to unchecked primary category
+      const validSubSlugs = new Set(
+        SUB_CATEGORIES.filter((s) => nextPrimary.includes(s.primarySlug)).map((s) => s.slug),
+      );
+      return {
+        ...prev,
+        primaryCategories: nextPrimary,
+        subCategories: prev.subCategories.filter((s) => validSubSlugs.has(s)),
+      };
+    });
+  };
+
+  const toggleEditSubCategory = (subSlug: string, parentSlug: PrimaryCategorySlug) => {
+    setEditState((prev) => {
+      const exists = prev.subCategories.includes(subSlug);
+      const nextSub = exists
+        ? prev.subCategories.filter((s) => s !== subSlug)
+        : [...prev.subCategories, subSlug];
+      const nextPrimary =
+        !exists && !prev.primaryCategories.includes(parentSlug)
+          ? [...prev.primaryCategories, parentSlug]
+          : prev.primaryCategories;
+      return {
+        ...prev,
+        primaryCategories: nextPrimary,
+        subCategories: nextSub,
+      };
+    });
   };
 
   const toggleFilterDay = (day: Weekday) => {
@@ -551,7 +696,10 @@ export default function Admin() {
     (a) => a.status === "submitted" || a.status === "under_review",
   ).length;
   const hasActiveMatchingFilters =
-    Boolean(instSearch) || selectedDays.length > 0 || selectedFeeTier !== "all";
+    Boolean(instSearch) ||
+    selectedDays.length > 0 ||
+    selectedFeeTier !== "all" ||
+    visibilityFilter !== "all";
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -712,6 +860,7 @@ export default function Admin() {
                           setInstSearch("");
                           setSelectedDays([]);
                           setSelectedFeeTier("all");
+                          setVisibilityFilter("all");
                           setInstPage(1);
                         }}
                       >
@@ -723,6 +872,7 @@ export default function Admin() {
                       className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
                       onClick={() => {
                         setEditState(EMPTY_EDIT_STATE);
+                        setPhotoInfoNote("");
                         setEditModalOpen(true);
                       }}
                       data-testid="admin-add-instructor"
@@ -822,6 +972,39 @@ export default function Admin() {
                     ))}
                   </div>
                 </div>
+
+                {/* Quick Filter Row 3: Visibility (전체 / 노출 중 / 숨김) */}
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border/60">
+                  <span className="text-xs font-bold text-foreground mr-1">노출 상태:</span>
+                  {(
+                    [
+                      { value: "all", label: `전체 (${totalInstructors.toLocaleString()})` },
+                      {
+                        value: "visible",
+                        label: `노출 중 (${(totalInstructors - hiddenInstCount).toLocaleString()})`,
+                      },
+                      { value: "hidden", label: `숨김 (${hiddenInstCount})` },
+                    ] as const
+                  ).map((opt) => (
+                    <Button
+                      key={opt.value}
+                      type="button"
+                      size="sm"
+                      variant={visibilityFilter === opt.value ? "default" : "outline"}
+                      onClick={() => {
+                        setVisibilityFilter(opt.value);
+                        setInstPage(1);
+                      }}
+                      className={
+                        visibilityFilter === opt.value
+                          ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                          : "bg-white"
+                      }
+                    >
+                      {opt.label}
+                    </Button>
+                  ))}
+                </div>
               </CardContent>
             </Card>
 
@@ -858,7 +1041,14 @@ export default function Admin() {
                         const feeLabel = FEE_TIER_OPTIONS.find((f) => f.value === p?.feeTier)?.label;
                         const taxLabel = TAX_TYPE_OPTIONS.find((t) => t.value === p?.taxType)?.label;
                         return (
-                          <tr key={inst.id} className="hover:bg-slate-50/70">
+                          <tr
+                            key={inst.id}
+                            className={
+                              inst.isHidden
+                                ? "bg-slate-100/80 opacity-85 hover:bg-slate-100"
+                                : "hover:bg-slate-50/70"
+                            }
+                          >
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-3">
                                 <img
@@ -872,11 +1062,16 @@ export default function Admin() {
                                   className="w-10 h-11 rounded object-cover object-top bg-slate-100 border border-border flex-shrink-0"
                                 />
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     <span className="font-mono text-[11px] text-muted-foreground">
                                       #{inst.id}
                                     </span>
                                     <span className="font-bold text-foreground">{inst.name}</span>
+                                    {inst.isHidden && (
+                                      <Badge className="bg-slate-700 text-white text-[10px] px-1.5 py-0">
+                                        숨김
+                                      </Badge>
+                                    )}
                                     {inst.isFeatured && (
                                       <Badge className="bg-[#0C4DA2] text-white text-[10px] px-1.5 py-0">
                                         추천
@@ -959,13 +1154,45 @@ export default function Admin() {
                             </td>
 
                             <td className="py-3 px-4 text-right">
-                              <div className="inline-flex gap-2">
+                              <div className="inline-flex flex-wrap justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleToggleVisibility(inst)}
+                                  data-testid={`admin-toggle-hide-${inst.id}`}
+                                  className={
+                                    inst.isHidden
+                                      ? "min-h-[44px] min-w-[44px] text-xs bg-slate-200/80 border-slate-400 text-slate-800 hover:bg-slate-200"
+                                      : "min-h-[44px] min-w-[44px] text-xs bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                                  }
+                                >
+                                  {inst.isHidden ? (
+                                    <>
+                                      <EyeOff className="w-3.5 h-3.5 mr-1" />
+                                      숨김
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye className="w-3.5 h-3.5 mr-1" />
+                                      노출 중
+                                    </>
+                                  )}
+                                </Button>
+
+                                <AdminClientShareButton
+                                  instructor={inst}
+                                  rawRegion={p?.region}
+                                  variant="compact"
+                                />
+
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   className="text-xs"
                                   onClick={() => {
                                     setEditState(toEditState(inst));
+                                    setPhotoInfoNote("");
                                     setEditModalOpen(true);
                                   }}
                                   data-testid={`admin-edit-inst-${inst.id}`}
@@ -973,8 +1200,17 @@ export default function Admin() {
                                   <Pencil className="w-3.5 h-3.5 mr-1" />
                                   수정
                                 </Button>
-                                <Button size="sm" variant="ghost" className="text-xs" asChild>
-                                  <Link to={`/instructor/${inst.id}`}>보기</Link>
+
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-xs text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                                  onClick={() => setDeleteTarget(inst)}
+                                  data-testid={`admin-delete-inst-${inst.id}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 mr-1" />
+                                  삭제
                                 </Button>
                               </div>
                             </td>
@@ -1540,9 +1776,59 @@ export default function Admin() {
             </div>
 
             {/* Section B: Public Profile Info */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="text-xs font-bold text-[#0C4DA2] pb-1 border-b border-border/60">
-                공개 프로필 정보 (홈페이지 노출)
+                공개 프로필 정보 (사진 교체 · 오탈자 수정 · 분야 이동)
+              </div>
+
+              {/* Profile Photo Upload + Auto Resize (max 400px) + Reset */}
+              <div className="rounded-xl border border-border bg-slate-50/70 p-4 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                <div className="w-24 h-28 rounded-xl overflow-hidden bg-white border border-border flex-shrink-0 shadow-xs">
+                  <img
+                    src={assetUrl(editState.photoUrl || "/images/instructors/placeholder.webp")}
+                    alt="프로필 사진 미리보기"
+                    onError={(e) => {
+                      e.currentTarget.src = assetUrl("/images/instructors/placeholder.webp");
+                    }}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <div className="flex-1 space-y-2 text-center sm:text-left">
+                  <div className="text-xs font-semibold text-foreground">
+                    프로필 사진 교체 (JPG / PNG / WebP · 최대 400px 자동 최적화)
+                  </div>
+                  <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                    <label className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md bg-[#0C4DA2] hover:bg-[#093B7E] text-white text-xs font-semibold cursor-pointer transition-colors">
+                      <Upload className="w-4 h-4" />
+                      <span>{photoUploading ? "최적화 중..." : "새 사진 업로드"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={photoUploading}
+                        onChange={(e) => {
+                          handlePhotoUpload(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                        data-testid="admin-photo-upload-input"
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleResetPhoto}
+                      className="text-xs bg-white"
+                      data-testid="admin-photo-reset-btn"
+                    >
+                      <ImageOff className="w-4 h-4 mr-1.5" />
+                      기본 아바타로 초기화
+                    </Button>
+                  </div>
+                  {photoInfoNote && (
+                    <p className="text-[11px] text-emerald-700 font-medium">{photoInfoNote}</p>
+                  )}
+                </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
@@ -1565,8 +1851,11 @@ export default function Admin() {
                 </div>
               </div>
 
+              {/* 8대 대분류 이동 변경 */}
               <div>
-                <label className="text-xs font-semibold block mb-1.5">8대 대분류 (복수 선택)</label>
+                <label className="text-xs font-semibold block mb-1.5">
+                  8대 대분류 이동 / 변경 (복수 선택 가능)
+                </label>
                 <div className="flex flex-wrap gap-2">
                   {PRIMARY_CATEGORIES.map((cat) => {
                     const selected = editState.primaryCategories.includes(cat.slug);
@@ -1574,20 +1863,53 @@ export default function Admin() {
                       <button
                         key={cat.slug}
                         type="button"
-                        onClick={() => {
-                          const next = selected
-                            ? editState.primaryCategories.filter((s) => s !== cat.slug)
-                            : [...editState.primaryCategories, cat.slug];
-                          setEditState({ ...editState, primaryCategories: next });
-                        }}
-                        className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-full text-xs border ${
+                        onClick={() => toggleEditPrimaryCategory(cat.slug)}
+                        className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-full text-xs border font-medium ${
                           selected
                             ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
-                            : "bg-white text-foreground border-border"
+                            : "bg-white text-foreground border-border hover:border-[#0C4DA2]/50"
                         }`}
                       >
                         {cat.name}
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 28개 중분류 이동 변경 (선택된 대분류 기준 그룹 표시) */}
+              <div className="rounded-lg border border-border/80 bg-slate-50/50 p-3 space-y-2.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  28개 세부 중분류 선택 (선택된 대분류 하위 · 복수 선택)
+                </label>
+                <div className="space-y-2.5">
+                  {PRIMARY_CATEGORIES.filter((cat) =>
+                    editState.primaryCategories.includes(cat.slug),
+                  ).map((cat) => {
+                    const subs = SUB_CATEGORIES.filter((s) => s.primarySlug === cat.slug);
+                    return (
+                      <div key={cat.slug} className="space-y-1.5">
+                        <div className="text-[11px] font-bold text-[#0C4DA2]">{cat.name}</div>
+                        <div className="flex flex-wrap gap-2">
+                          {subs.map((sub) => {
+                            const active = editState.subCategories.includes(sub.slug);
+                            return (
+                              <button
+                                key={sub.slug}
+                                type="button"
+                                onClick={() => toggleEditSubCategory(sub.slug, cat.slug)}
+                                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs border transition-colors ${
+                                  active
+                                    ? "bg-[#0C4DA2]/15 text-[#0C4DA2] border-[#0C4DA2] font-semibold"
+                                    : "bg-white text-muted-foreground border-border hover:border-[#0C4DA2]/40"
+                                }`}
+                              >
+                                {sub.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -1636,6 +1958,28 @@ export default function Admin() {
                 </div>
               </div>
 
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold block mb-1">주요 저서 (줄바꿈 구분)</label>
+                  <Textarea
+                    value={editState.publicationsText}
+                    onChange={(e) =>
+                      setEditState({ ...editState, publicationsText: e.target.value })
+                    }
+                    className="min-h-[70px]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">소개글 / 기타 참고사항</label>
+                  <Textarea
+                    value={editState.etc}
+                    onChange={(e) => setEditState({ ...editState, etc: e.target.value })}
+                    placeholder="강사 소개 문구 또는 추가 참고사항"
+                    className="min-h-[70px]"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-6 pt-2 border-t border-border">
                 <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium cursor-pointer">
                   <Switch
@@ -1653,10 +1997,16 @@ export default function Admin() {
                 </label>
                 <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium cursor-pointer">
                   <Switch
-                    checked={editState.isPublished}
-                    onCheckedChange={(v) => setEditState({ ...editState, isPublished: v })}
+                    checked={!editState.isHidden}
+                    onCheckedChange={(visible) =>
+                      setEditState({
+                        ...editState,
+                        isHidden: !visible,
+                        isPublished: visible,
+                      })
+                    }
                   />
-                  홈페이지 공개
+                  {editState.isHidden ? "숨김 상태 (방문자 미노출)" : "홈페이지 노출 중"}
                 </label>
               </div>
             </div>
@@ -1667,7 +2017,7 @@ export default function Admin() {
               </Button>
               <Button
                 type="submit"
-                disabled={savingInstructor}
+                disabled={savingInstructor || photoUploading}
                 className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
               >
                 {savingInstructor ? "저장 중..." : "저장하기"}
@@ -1676,6 +2026,38 @@ export default function Admin() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation AlertDialog */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>강사 프로필을 정말 삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <strong>
+                {deleteTarget?.name} 강사 (#{deleteTarget?.id})
+              </strong>
+              의 공개 프로필 및 연결된 관리자 섭외 정보가 목록에서 제거됩니다. 일시적으로 숨기려면
+              삭제 대신 <strong>[숨김]</strong> 토글을 권장합니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel disabled={deletingInstructor}>취소</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={deletingInstructor}
+              className="bg-red-600 hover:bg-red-700 text-white"
+              data-testid="admin-confirm-delete-btn"
+            >
+              {deletingInstructor ? "삭제 중..." : "영구 삭제"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

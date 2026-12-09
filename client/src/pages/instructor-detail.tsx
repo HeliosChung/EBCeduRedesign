@@ -170,10 +170,7 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
         {isAdmin && (
           <div className="mb-8">
-            <AdminInstructorPrivatePanel
-              instructorId={instructor.id}
-              instructorName={instructor.name}
-            />
+            <AdminInstructorPrivatePanel instructor={instructor} />
           </div>
         )}
         <div className="grid md:grid-cols-3 gap-8">
@@ -570,6 +567,7 @@ function LegacyCuratedInstructorView({ instructor }: { instructor: Instructor })
 
 export default function InstructorDetail() {
   const [match, params] = useRoute("/instructor/:id");
+  const { isAdmin } = useAdminAuth();
   const rawId = match ? params?.id : undefined;
 
   const curatedInstructor = rawId ? getInstructorById(rawId) : undefined;
@@ -585,7 +583,7 @@ export default function InstructorDetail() {
     }
     let cancelled = false;
     setLoading(true);
-    getCleanedInstructorById(numericId).then((found) => {
+    getCleanedInstructorById(numericId, { includeHidden: isAdmin }).then((found) => {
       if (!cancelled) {
         setCleanedInstructor(found || null);
         setLoading(false);
@@ -594,7 +592,7 @@ export default function InstructorDetail() {
     return () => {
       cancelled = true;
     };
-  }, [numericId, curatedInstructor]);
+  }, [numericId, curatedInstructor, isAdmin]);
 
   const resolvedName = cleanedInstructor?.name || curatedInstructor?.name;
   const resolvedDesc = cleanedInstructor

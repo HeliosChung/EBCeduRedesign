@@ -30,15 +30,16 @@ import {
   TAX_TYPE_OPTIONS,
   getInstructorPrivateInfo,
   upsertInstructorPrivateInfo,
+  type CleanedInstructor,
   type InstructorPrivateInfo,
   type Weekday,
   type FeeTier,
   type TaxType,
 } from "@/services/api";
+import AdminClientShareButton from "@/components/admin-client-share-button";
 
 interface AdminInstructorPrivatePanelProps {
-  instructorId: number;
-  instructorName: string;
+  instructor: CleanedInstructor;
   onSaved?: (info: InstructorPrivateInfo) => void;
 }
 
@@ -70,10 +71,11 @@ function makeEmptyPrivateInfo(instructorId: number): InstructorPrivateInfo {
 }
 
 export default function AdminInstructorPrivatePanel({
-  instructorId,
-  instructorName,
+  instructor,
   onSaved,
 }: AdminInstructorPrivatePanelProps) {
+  const instructorId = instructor.id;
+  const instructorName = instructor.name;
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -517,6 +519,26 @@ export default function AdminInstructorPrivatePanel({
               </p>
             </div>
           )}
+
+          {/* Client-Safe SNS Share Button at Bottom of Admin Panel */}
+          <div className="pt-2 border-t border-amber-200/80">
+            <AdminClientShareButton
+              instructor={instructor}
+              rawRegion={info.region}
+              variant="full"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Even when private info is not yet filled, admin can still share public profile safely */}
+      {!loading && !editing && !hasAnyInfo && (
+        <div className="pt-2 border-t border-amber-200/80">
+          <AdminClientShareButton
+            instructor={instructor}
+            rawRegion={null}
+            variant="full"
+          />
         </div>
       )}
     </section>

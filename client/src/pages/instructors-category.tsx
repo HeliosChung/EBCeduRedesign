@@ -56,6 +56,7 @@ import {
 } from "@/data/taxonomy";
 import {
   queryCleanedInstructors,
+  getCleanedInstructorById,
   type CleanedInstructor,
   type PaginatedInstructorsResult,
 } from "@/services/api";
@@ -293,12 +294,7 @@ function InstructorDetailModal({
 
         <div className="p-6 space-y-5 text-sm">
           {/* Strict Admin-Only Private Panel: Not rendered in DOM for non-admin visitors */}
-          {isAdmin && (
-            <AdminInstructorPrivatePanel
-              instructorId={instructor.id}
-              instructorName={instructor.name}
-            />
-          )}
+          {isAdmin && <AdminInstructorPrivatePanel instructor={instructor} />}
 
           {/* Subcategories & Legacy Tags */}
           {(instructor.subCategories.length > 0 || instructor.legacySpecialties.length > 0) && (
@@ -429,6 +425,7 @@ export default function InstructorsCategory() {
   const [matchCategory, params] = useRoute("/instructors/:category");
   const [, setLocation] = useLocation();
   const { scale } = useTextScale();
+  const { isAdmin } = useAdminAuth();
 
   const urlParams = useMemo(() => new URLSearchParams(window.location.search), [window.location.search]);
   const initialSort = (urlParams.get("sort") as "recommended" | "featured" | "new" | "name") || "recommended";
@@ -462,6 +459,21 @@ export default function InstructorsCategory() {
       activeCategoryMeta?.description ||
       `${company.brandName} 8대 대분류 · 28개 중분류 기반 1,160명 B2B 기업교육 강사 통합 검색 및 섭외 플랫폼`,
   });
+
+  // Auto-open public profile modal when opened via shared URL (?instructorId=...)
+  useEffect(() => {
+    const sharedIdParam = new URLSearchParams(window.location.search).get("instructorId");
+    if (!sharedIdParam || !/^\d+$/.test(sharedIdParam)) return;
+    let cancelled = false;
+    getCleanedInstructorById(Number(sharedIdParam), { includeHidden: isAdmin }).then((found) => {
+      if (!cancelled && found) {
+        setModalInstructor(found);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
 
   // Reset subcategory & page when primary category changes
   useEffect(() => {
@@ -918,7 +930,16 @@ export default function InstructorsCategory() {
         instructor={modalInstructor}
         open={Boolean(modalInstructor)}
         onOpenChange={(open) => {
-          if (!open) setModalInstructor(null);
+          if (!open) {
+            setModalInstructor(null);
+            const sp = new URLSearchParams(window.location.search);
+            if (sp.has("instructorId")) {
+              sp.delete("instructorId");
+              const qs = sp.toString();
+              const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+              window.history.replaceState(null, "", cleanUrl);
+            }
+          }
         }}
       />
 
