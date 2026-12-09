@@ -212,20 +212,20 @@ function InstructorCatalogCard({
         )}
 
         {/* Action Buttons */}
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-2.5 border-t border-border/50">
+        <div className="mt-auto grid grid-cols-2 adaptive-grid-2 gap-2 pt-2.5 border-t border-border/50">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenModal(instructor)}
-            className="text-xs h-auto min-h-[44px] min-w-[44px] py-2 px-2 whitespace-normal text-center leading-snug"
+            className="w-full min-w-0 text-xs h-auto min-h-[44px] py-2 px-2 break-keep whitespace-normal text-center leading-snug"
             data-testid={`button-modal-${instructor.id}`}
           >
             상세 프로필
           </Button>
           <Button
             size="sm"
-            className="text-xs h-auto min-h-[44px] min-w-[44px] py-2 px-2 whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+            className="w-full min-w-0 text-xs h-auto min-h-[44px] py-2 px-2 break-keep whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
             asChild
             data-testid={`button-inquire-${instructor.id}`}
           >
@@ -251,7 +251,7 @@ function InstructorDetailModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto p-0">
+      <DialogContent className="max-w-2xl max-h-[88dvh] overflow-y-auto overflow-x-hidden p-0">
         <div className="bg-gradient-to-r from-[#0C4DA2] to-[#1565C0] text-white p-6">
           <DialogHeader>
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
@@ -534,7 +534,7 @@ export default function InstructorsCategory() {
   const pageNumbers = result ? getPageNumbers(result.page, result.totalPages) : [];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
 
       {/* Page Hero */}
@@ -746,7 +746,7 @@ export default function InstructorsCategory() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-[175px] min-h-[44px] text-xs bg-white" data-testid="select-sort">
+              <SelectTrigger className="w-full sm:w-[175px] min-h-[44px] text-xs bg-white" data-testid="select-sort">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

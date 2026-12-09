@@ -8,7 +8,7 @@ import PageUtilityLinks from "@/components/page-utility-links";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-[100dvh] flex flex-col bg-background">
       <Header />
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-16">
         <div className="mb-6">

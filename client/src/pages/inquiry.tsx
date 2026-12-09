@@ -77,7 +77,7 @@ export default function Inquiry() {
   });
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
 
       {/* Page Hero */}
@@ -186,11 +186,11 @@ export default function Inquiry() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-border grid grid-cols-2 gap-2">
-                  <Button variant="outline" size="sm" asChild>
+                <div className="pt-3 border-t border-border grid grid-cols-2 adaptive-grid-2 gap-2">
+                  <Button variant="outline" size="sm" className="w-full min-w-0" asChild>
                     <a href={`tel:${company.contact.phone}`}>전화 걸기</a>
                   </Button>
-                  <Button variant="outline" size="sm" asChild>
+                  <Button variant="outline" size="sm" className="w-full min-w-0" asChild>
                     <a href={`mailto:${company.contact.email}`}>메일 보내기</a>
                   </Button>
                 </div>

@@ -24,9 +24,9 @@ export default function Footer() {
                   />
                 </picture>
               </div>
-              <div>
-                <div className="text-xl font-bold leading-tight">{company.brandName}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{company.tagline}</div>
+              <div className="min-w-0">
+                <div className="text-xl font-bold leading-tight break-keep">{company.brandName}</div>
+                <div className="text-xs text-gray-400 mt-0.5 break-keep leading-snug">{company.tagline}</div>
               </div>
             </div>
             <p className="text-gray-300 text-sm leading-relaxed mb-5 max-w-md">
@@ -161,7 +161,7 @@ export default function Footer() {
                 <Mail className="w-4 h-4 mr-2.5 flex-shrink-0 text-primary" />
                 <a
                   href={`mailto:${company.contact.email}`}
-                  className="hover:text-white transition-colors"
+                  className="hover:text-white transition-colors break-all"
                 >
                   {company.contact.email}
                 </a>
@@ -183,7 +183,7 @@ export default function Footer() {
           <p data-testid="copyright">
             &copy; {company.copyrightStartYear}–{currentYear} {company.legalName} ({company.brandNameEn}). All rights reserved.
           </p>
-          <div className="flex space-x-6">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <Link
               to="/privacy"
               className="hover:text-white transition-colors"

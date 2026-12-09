@@ -624,7 +624,7 @@ export default function Admin() {
   // ================= AUTH LOGIN VIEW =================
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-[100dvh] bg-slate-50 flex items-center justify-center">
         <div className="text-sm text-muted-foreground">인증 상태 확인 중...</div>
       </div>
     );
@@ -632,7 +632,7 @@ export default function Admin() {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-slate-50 flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md space-y-4">
           <div className="text-center">
             <div className="w-12 h-12 rounded-xl bg-[#0C4DA2] text-white flex items-center justify-center font-bold text-xl mx-auto mb-3 shadow-md">
@@ -742,7 +742,7 @@ export default function Admin() {
     visibilityFilter !== "all";
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-[100dvh] bg-slate-50 flex flex-col">
       {/* Top Admin Header */}
       <header className="bg-[#0C4DA2] text-white sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4rem] py-2 flex flex-wrap items-center justify-between gap-3">
@@ -792,7 +792,7 @@ export default function Admin() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* KPI Summary Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 adaptive-grid-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Card>
             <CardContent className="p-5 flex items-center justify-between">
               <div>
@@ -1580,7 +1580,7 @@ export default function Admin() {
           if (!open) setSelectedApp(null);
         }}
       >
-        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl max-h-[85dvh] overflow-y-auto">
           {selectedApp && (
             <>
               <DialogHeader>
@@ -1642,7 +1642,7 @@ export default function Admin() {
 
       {/* Instructor Add / Edit Modal (Public Profile + Admin-Only Private Info) */}
       <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editState.id ? `강사 정보 수정 (#${editState.id})` : "신규 강사 등록"}

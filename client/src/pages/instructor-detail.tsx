@@ -80,7 +80,7 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
 
       {/* Hero Header */}
@@ -377,7 +377,7 @@ function LegacyCuratedInstructorView({ instructor }: { instructor: Instructor })
   const linkedPrograms = getProgramsByIds(instructor.programIds);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
       <div className="bg-muted/30 py-10">
         <div className="max-w-4xl mx-auto px-4">
@@ -612,7 +612,7 @@ export default function InstructorDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-[100dvh] bg-background flex flex-col">
         <Header />
         <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-16">
           <div className="h-48 rounded-2xl bg-slate-100 animate-pulse mb-6" />
@@ -632,7 +632,7 @@ export default function InstructorDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
       <main className="flex-1 max-w-4xl mx-auto px-4 py-16 text-center">
         <div className="mb-6 flex justify-center">

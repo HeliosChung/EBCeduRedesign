@@ -102,27 +102,27 @@ export default function EbcMatchWidget() {
           </p>
         </div>
 
-        <Card className="border-2 border-primary/15 shadow-lg overflow-hidden">
+        <Card className="border-2 border-primary/15 shadow-lg overflow-hidden max-w-full">
           <CardContent className="p-0">
             <div className="grid lg:grid-cols-12">
               {/* Left: 3-Step Selector */}
-              <div className="lg:col-span-7 p-6 sm:p-8 space-y-6 bg-card">
+              <div className="lg:col-span-7 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 bg-card">
                 {/* Step 1: Track */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-bold text-foreground">
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="text-sm font-bold text-foreground break-keep">
                       1단계. 희망 교육 분야 선택
                     </span>
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1"
+                      className="min-h-[44px] px-2 text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1 flex-shrink-0"
                     >
                       <RotateCcw className="w-3 h-3" />
                       초기화
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 adaptive-grid-2 gap-2.5">
                     {focusTracks.map((track) => {
                       const active = selectedTrack === track.id;
                       return (
@@ -131,23 +131,23 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedTrack(track.id)}
                           data-testid={`match-track-${track.id}`}
-                          className={`text-left p-3.5 rounded-xl border-2 transition-all ${
+                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5 shadow-sm"
                               : "border-border hover:border-primary/40 bg-background"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-start justify-between gap-2 min-w-0">
                             <span
-                              className={`text-sm font-bold ${
+                              className={`text-sm font-bold break-keep whitespace-normal leading-snug ${
                                 active ? "text-primary" : "text-foreground"
                               }`}
                             >
                               {track.label}
                             </span>
-                            {active && <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />}
+                            {active && <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />}
                           </div>
-                          <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                          <p className="text-xs text-muted-foreground mt-1 break-keep whitespace-normal leading-snug">
                             {track.subtitle}
                           </p>
                         </button>
@@ -157,11 +157,11 @@ export default function EbcMatchWidget() {
                 </div>
 
                 {/* Step 2: Audience */}
-                <div>
-                  <span className="block text-sm font-bold text-foreground mb-3">
+                <div className="min-w-0">
+                  <span className="block text-sm font-bold text-foreground mb-3 break-keep">
                     2단계. 주요 교육 대상
                   </span>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 adaptive-grid-2 gap-2.5">
                     {audienceOptions.map((aud) => {
                       const active = selectedAudience === aud.id;
                       return (
@@ -170,20 +170,22 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedAudience(aud.id)}
                           data-testid={`match-audience-${aud.id}`}
-                          className={`text-left p-3 rounded-xl border-2 transition-all ${
+                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5"
                               : "border-border hover:border-primary/40 bg-background"
                           }`}
                         >
                           <div
-                            className={`text-sm font-semibold ${
+                            className={`text-sm font-semibold break-keep whitespace-normal leading-snug ${
                               active ? "text-primary" : "text-foreground"
                             }`}
                           >
                             {aud.label}
                           </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">{aud.desc}</div>
+                          <div className="text-xs text-muted-foreground mt-1 break-keep whitespace-normal leading-snug">
+                            {aud.desc}
+                          </div>
                         </button>
                       );
                     })}
@@ -191,11 +193,11 @@ export default function EbcMatchWidget() {
                 </div>
 
                 {/* Step 3: Duration */}
-                <div>
-                  <span className="block text-sm font-bold text-foreground mb-3">
+                <div className="min-w-0">
+                  <span className="block text-sm font-bold text-foreground mb-3 break-keep">
                     3단계. 희망 시간 · 운영 형태
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 adaptive-grid-3 gap-2.5">
                     {durationOptions.map((dur) => {
                       const active = selectedDuration === dur.id;
                       return (
@@ -204,20 +206,22 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedDuration(dur.id)}
                           data-testid={`match-duration-${dur.id}`}
-                          className={`text-left p-3 rounded-xl border-2 transition-all ${
+                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5"
                               : "border-border hover:border-primary/40 bg-background"
                           }`}
                         >
                           <div
-                            className={`text-xs sm:text-sm font-semibold ${
+                            className={`text-xs sm:text-sm font-semibold break-keep whitespace-normal leading-snug ${
                               active ? "text-primary" : "text-foreground"
                             }`}
                           >
                             {dur.label}
                           </div>
-                          <div className="text-[11px] text-muted-foreground mt-0.5">{dur.desc}</div>
+                          <div className="text-xs text-muted-foreground mt-1 break-keep whitespace-normal leading-snug">
+                            {dur.desc}
+                          </div>
                         </button>
                       );
                     })}
@@ -226,8 +230,8 @@ export default function EbcMatchWidget() {
               </div>
 
               {/* Right: Live Recommendation Result */}
-              <div className="lg:col-span-5 p-6 sm:p-8 bg-primary/[0.04] border-t lg:border-t-0 lg:border-l border-border flex flex-col">
-                <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="lg:col-span-5 min-w-0 p-4 sm:p-6 lg:p-8 bg-primary/[0.04] border-t lg:border-t-0 lg:border-l border-border flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <Badge className="bg-primary text-primary-foreground text-xs">
                     EBC-Match 추천 결과
                   </Badge>
@@ -309,15 +313,17 @@ export default function EbcMatchWidget() {
                         {inst.monogram}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm text-foreground truncate">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-sm text-foreground break-keep whitespace-normal leading-snug">
                             {inst.name}
                           </span>
-                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0">
                             {inst.tier === "tier1_verified" ? "대표강사" : "맞춤큐레이션"}
                           </Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">{inst.title}</p>
+                        <p className="text-xs text-muted-foreground break-keep whitespace-normal leading-snug mt-0.5">
+                          {inst.title}
+                        </p>
                       </div>
                     </Link>
                   ))}
@@ -328,15 +334,20 @@ export default function EbcMatchWidget() {
                   <Button
                     asChild
                     size="lg"
-                    className="w-full font-semibold h-12"
+                    className="w-full font-semibold min-h-[48px] h-auto py-2.5 px-4 whitespace-normal break-keep leading-snug"
                     data-testid="button-match-inquiry"
                   >
                     <Link to={inquiryUrl}>
                       이 조합으로 24시간 내 제안서 받기
-                      <ArrowRight className="w-4 h-4 ml-2" />
+                      <ArrowRight className="w-4 h-4 ml-2 flex-shrink-0" />
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="sm" className="w-full">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="w-full min-h-[44px] h-auto py-2.5 px-4 whitespace-normal break-keep leading-snug"
+                  >
                     <Link to={`/programs?track=${selectedTrack}`}>
                       {activeTrackMeta?.shortLabel} 전체 과정 보기
                     </Link>

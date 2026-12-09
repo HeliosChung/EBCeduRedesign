@@ -118,7 +118,7 @@ export default function Notices() {
   const categories: Array<Notice["category"]> = ["general", "hrd", "consulting", "kgab"];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
 
       <div className="bg-muted/30 py-12">
@@ -153,15 +153,19 @@ export default function Notices() {
         )}
 
         <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-          <TabsList className="grid w-full max-w-xl mx-auto grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1 mb-8">
-            <TabsTrigger value="all" className="py-2 text-xs sm:text-sm" data-testid="tab-all">
+          <TabsList className="grid w-full max-w-xl mx-auto grid-cols-2 adaptive-grid-2 sm:grid-cols-5 h-auto gap-1.5 p-1.5 mb-8">
+            <TabsTrigger
+              value="all"
+              className="w-full min-w-0 min-h-[44px] py-2 px-2 text-xs sm:text-sm break-keep whitespace-normal leading-snug text-center"
+              data-testid="tab-all"
+            >
               전체
             </TabsTrigger>
             {categories.map((category) => (
               <TabsTrigger
                 key={category}
                 value={category}
-                className="py-2 text-xs sm:text-sm"
+                className="w-full min-w-0 min-h-[44px] py-2 px-2 text-xs sm:text-sm break-keep whitespace-normal leading-snug text-center"
                 data-testid={`tab-${category}`}
               >
                 {categoryNames[category]}

@@ -100,12 +100,12 @@ export default function Header() {
       </div>
 
       {/* Main Navigation Row */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center min-h-[4rem] py-2 gap-3">
+      <div className="max-w-7xl mx-auto px-[12px] sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center min-h-[60px] sm:min-h-[4rem] py-2 gap-[6px] sm:gap-3">
           {/* Brand Logo (Official Golden Gate Bridge CI) */}
           <Link
             to="/"
-            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity flex-shrink-0"
+            className="flex items-center gap-[6px] sm:gap-2.5 hover:opacity-90 transition-opacity flex-shrink-0"
             data-testid="logo"
           >
             <picture className="flex items-center flex-shrink-0">
@@ -113,14 +113,14 @@ export default function Header() {
               <img
                 src={assetUrl("/images/brand/ebcedu-ci.png")}
                 alt="이비씨에듀(EBC EDU) 공식 CI"
-                className="h-9 sm:h-11 w-auto object-contain select-none"
+                className="h-[30px] sm:h-11 w-auto object-contain select-none"
                 width={69}
                 height={44}
               />
             </picture>
             <span className="h-7 w-px bg-border/80 hidden sm:block" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="text-base sm:text-lg font-bold text-foreground leading-tight whitespace-nowrap tracking-tight">
+              <div className="text-[14px] sm:text-lg font-bold text-foreground leading-tight whitespace-nowrap tracking-tight">
                 {company.brandName}
               </div>
               <div className="text-xs font-medium text-[#0C4DA2] hidden sm:block leading-tight">
@@ -189,7 +189,7 @@ export default function Header() {
           </div>
 
           {/* Mobile Controls: Quick Text Scale Toggle + Hamburger Menu */}
-          <div className="flex lg:hidden items-center gap-2 flex-shrink-0">
+          <div className="flex lg:hidden items-center gap-[4px] sm:gap-2 flex-shrink-0">
             <TextScaleToggle variant="compact" />
 
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
@@ -197,15 +197,16 @@ export default function Header() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] p-0 flex-shrink-0"
                   aria-label="메뉴 열기"
                   data-testid="button-mobile-menu"
                 >
-                  <Menu className="h-6 w-6" />
+                  <Menu className="h-[22px] w-[22px]" />
                 </Button>
               </SheetTrigger>
               <SheetContent
                 side="right"
-                className="w-[310px] sm:w-[390px] overflow-y-auto"
+                className="w-[min(310px,90vw)] sm:w-[390px] h-[100dvh] max-h-[100dvh] overflow-y-auto overflow-x-hidden"
               >
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2.5 text-left">

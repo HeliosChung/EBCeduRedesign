@@ -105,23 +105,56 @@
 
   html {
     font-size: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     overflow-x: clip;
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-background text-foreground max-w-full;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.65;
     letter-spacing: -0.01em;
     word-break: keep-all;
     overflow-wrap: break-word;
+    min-height: 100dvh;
+    overflow-x: hidden;
     overflow-x: clip;
+  }
+
+  #root {
+    max-width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  /* Prevent any CSS Grid child from expanding past its track width on narrow phones */
+  .grid > * {
+    min-width: 0;
   }
 
   p,
   li {
     line-height: 1.65;
+  }
+}
+
+/* Mobile Narrow (<400px) & Large-Text (>=115%) Adaptive 1-Column Grid Guardrails */
+@media (max-width: 399px) {
+  .adaptive-grid-2,
+  .adaptive-grid-3 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-text-scale="115"] .adaptive-grid-2,
+  html[data-text-scale="130"] .adaptive-grid-2,
+  html[data-text-scale="115"] .adaptive-grid-3,
+  html[data-text-scale="130"] .adaptive-grid-3 {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 
@@ -143,10 +176,10 @@ html[data-text-scale="130"] a[role="button"] {
   min-height: 44px;
 }
 
-/* Mobile HCD Safe-Area Bottom Clearance for Fixed Thumb-Zone Bar */
+/* Mobile HCD Safe-Area Bottom Clearance for Fixed Thumb-Zone Bar (including 130% text & in-app browsers) */
 @media (max-width: 767px) {
   .mobile-safe-bottom {
-    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
   }
 }
 

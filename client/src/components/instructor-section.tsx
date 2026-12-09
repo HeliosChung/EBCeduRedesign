@@ -148,7 +148,7 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
             <div className="text-[11px] font-semibold text-foreground mb-1">대표 연계 과정</div>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {linkedPrograms.map((p) => (
-                <li key={p.id} className="truncate">
+                <li key={p.id} className="break-keep whitespace-normal leading-snug">
                   · [{p.code}] {p.title}
                 </li>
               ))}
@@ -212,17 +212,21 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
             )}
           </Button>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 adaptive-grid-2 gap-2">
             <Button
               variant="outline"
               size="sm"
-              className={`border-2 min-h-[40px] ${style.buttonClass}`}
+              className={`w-full min-w-0 border-2 min-h-[44px] break-keep whitespace-normal leading-snug ${style.buttonClass}`}
               asChild
               data-testid={`button-detail-${instructor.id}`}
             >
               <Link to={`/instructor/${instructor.id}`}>상세 소개</Link>
             </Button>
-            <Button size="sm" className="min-h-[40px]" asChild>
+            <Button
+              size="sm"
+              className="w-full min-w-0 min-h-[44px] break-keep whitespace-normal leading-snug"
+              asChild
+            >
               <Link to={`/inquiry?instructorId=${instructor.id}&type=${instructor.category}`}>
                 {isTier1 ? "출강 문의" : "맞춤 섭외"}
               </Link>
@@ -264,15 +268,18 @@ export default function InstructorSection() {
         {/* Option B Track Filter Tabs */}
         <div className="mb-10">
           <Tabs value={selectedTrack} onValueChange={setSelectedTrack}>
-            <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1">
-              <TabsTrigger value="all" className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap">
+            <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-2 adaptive-grid-2 sm:grid-cols-5 h-auto gap-1.5 p-1.5">
+              <TabsTrigger
+                value="all"
+                className="w-full min-w-0 min-h-[44px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal leading-snug text-center"
+              >
                 전체 ({instructorList.length})
               </TabsTrigger>
               {focusTracks.map((t) => (
                 <TabsTrigger
                   key={t.id}
                   value={t.id}
-                  className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap"
+                  className="w-full min-w-0 min-h-[44px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal leading-snug text-center"
                   data-testid={`instructor-tab-${t.id}`}
                 >
                   {t.shortLabel}

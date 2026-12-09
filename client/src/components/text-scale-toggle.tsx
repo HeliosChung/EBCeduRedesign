@@ -101,7 +101,7 @@ export default function TextScaleToggle({
           aria-label="글자 크기 축소"
           data-testid="button-scale-decrease"
           className={cn(
-            isCompact ? "min-h-[44px] min-w-[44px] px-2" : "min-h-[32px] px-2.5",
+            isCompact ? "min-h-[44px] min-w-[44px] px-[4px]" : "min-h-[32px] px-2.5",
             "font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2] inline-flex items-center justify-center",
             canDecrease
               ? "text-foreground hover:bg-slate-100 active:bg-slate-200 cursor-pointer"
@@ -119,7 +119,7 @@ export default function TextScaleToggle({
           aria-live="polite"
           data-testid="button-scale-reset"
           className={cn(
-            isCompact ? "min-h-[44px] min-w-[44px] px-2" : "min-h-[32px] px-2.5",
+            isCompact ? "min-h-[44px] min-w-[44px] px-[4px]" : "min-h-[32px] px-2.5",
             "font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2] inline-flex items-center justify-center",
             scale === 100
               ? "text-foreground hover:bg-slate-100"
@@ -137,7 +137,7 @@ export default function TextScaleToggle({
           aria-label="글자 크기 확대"
           data-testid="button-scale-increase"
           className={cn(
-            isCompact ? "min-h-[44px] min-w-[44px] px-2" : "min-h-[32px] px-2.5",
+            isCompact ? "min-h-[44px] min-w-[44px] px-[4px]" : "min-h-[32px] px-2.5",
             "font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2] inline-flex items-center justify-center",
             canIncrease
               ? "text-[#0C4DA2] hover:bg-[#0C4DA2]/10 active:bg-[#0C4DA2]/20 cursor-pointer"

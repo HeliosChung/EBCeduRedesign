@@ -345,20 +345,20 @@ export default function InquiryForm({
         </CardTitle>
 
         {/* 3-Step Visual Stepper */}
-        <ol className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="문의 작성 단계">
+        <ol className="grid grid-cols-3 adaptive-grid-3 gap-2 sm:gap-3" aria-label="문의 작성 단계">
           {STEPS.map((item) => {
             const Icon = item.icon;
             const isCurrent = step === item.id;
             const isDone = step > item.id;
             return (
-              <li key={item.id}>
+              <li key={item.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => {
                     if (item.id < step) setStep(item.id);
                   }}
                   disabled={item.id > step}
-                  className={`w-full text-left rounded-xl p-2.5 sm:p-3 border transition-all ${
+                  className={`w-full min-w-0 min-h-[44px] text-left rounded-xl p-2.5 sm:p-3 border transition-all break-keep whitespace-normal leading-snug ${
                     isCurrent
                       ? "bg-[#0C4DA2] text-white border-[#0C4DA2] shadow-sm"
                       : isDone
@@ -366,9 +366,9 @@ export default function InquiryForm({
                         : "bg-white/60 text-muted-foreground border-border opacity-70 cursor-not-allowed"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                  <div className="flex items-center gap-1.5 text-xs font-bold min-w-0">
                     <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] ${
+                      className={`w-5 h-5 flex-shrink-0 rounded-full flex items-center justify-center text-[11px] ${
                         isCurrent
                           ? "bg-white text-[#0C4DA2]"
                           : isDone
@@ -378,11 +378,11 @@ export default function InquiryForm({
                     >
                       {item.id}
                     </span>
-                    <Icon className="w-3.5 h-3.5 hidden sm:inline" />
-                    <span className="truncate">{item.title}</span>
+                    <Icon className="w-3.5 h-3.5 hidden sm:inline flex-shrink-0" />
+                    <span className="break-keep whitespace-normal leading-snug">{item.title}</span>
                   </div>
                   <p
-                    className={`text-[11px] mt-1 truncate hidden sm:block ${
+                    className={`text-[11px] mt-1 break-keep whitespace-normal leading-snug hidden sm:block ${
                       isCurrent ? "text-white/80" : "text-muted-foreground"
                     }`}
                   >
@@ -395,7 +395,7 @@ export default function InquiryForm({
         </ol>
       </CardHeader>
 
-      <CardContent className="p-6">
+      <CardContent className="p-4 sm:p-6">
         {/* Selected Instructor Banner */}
         {selectedCleaned && (
           <div className="mb-5 p-3.5 rounded-xl bg-[#0C4DA2]/5 border border-[#0C4DA2]/25 flex items-center justify-between gap-3">

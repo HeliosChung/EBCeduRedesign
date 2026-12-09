@@ -12,7 +12,7 @@ export default function TermsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-[100dvh] bg-background flex flex-col">
       <Header />
 
       <div className="bg-muted/30 py-8">

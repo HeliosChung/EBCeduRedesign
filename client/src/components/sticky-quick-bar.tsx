@@ -54,15 +54,15 @@ export default function StickyQuickBar() {
             to="/instructors"
             data-testid="mobile-cta-instructors"
             className={cn(
-              "flex-1 min-h-[48px] min-w-[44px] rounded-xl border px-2 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors active:scale-[0.98]",
+              "flex-1 min-w-0 min-h-[48px] rounded-xl border px-2 py-2 flex items-center justify-center gap-1.5 font-semibold transition-colors active:scale-[0.98]",
               isInstructorsPage
                 ? "bg-[#0C4DA2]/10 border-[#0C4DA2] text-[#0C4DA2]"
                 : "bg-slate-50 border-border text-foreground hover:bg-slate-100",
             )}
-            style={{ fontSize: "clamp(13px, 3.6vw, 15px)" }}
+            style={{ fontSize: "clamp(12px, 3.4vw, 15px)" }}
           >
             <Search className="w-4 h-4 flex-shrink-0 text-[#0C4DA2]" />
-            <span className="truncate">강사 검색</span>
+            <span className="break-keep whitespace-normal leading-tight text-center">강사 검색</span>
           </Link>
 
           {/* [빠른 섭외 문의] Primary Thumb CTA */}
@@ -70,15 +70,15 @@ export default function StickyQuickBar() {
             to="/inquiry"
             data-testid="mobile-cta-inquiry"
             className={cn(
-              "flex-[1.35] min-h-[48px] min-w-[44px] rounded-xl px-2.5 py-2 flex items-center justify-center gap-1.5 font-bold text-white shadow-sm transition-colors active:scale-[0.98]",
+              "flex-[1.35] min-w-0 min-h-[48px] rounded-xl px-2.5 py-2 flex items-center justify-center gap-1.5 font-bold text-white shadow-sm transition-colors active:scale-[0.98]",
               isInquiryPage
                 ? "bg-[#093B7E] ring-2 ring-[#0C4DA2]/40"
                 : "bg-[#0C4DA2] hover:bg-[#093B7E]",
             )}
-            style={{ fontSize: "clamp(13px, 3.6vw, 15px)" }}
+            style={{ fontSize: "clamp(12px, 3.4vw, 15px)" }}
           >
             <MessageSquareText className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">빠른 섭외 문의</span>
+            <span className="break-keep whitespace-normal leading-tight text-center">빠른 섭외 문의</span>
           </Link>
 
           {/* [맨 위로] */}
