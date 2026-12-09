@@ -146,14 +146,26 @@ export default function Inquiry() {
               <CardContent className="space-y-4 text-sm">
                 <div className="flex items-start gap-3">
                   <Phone className="w-4 h-4 text-[#0C4DA2] mt-1 flex-shrink-0" />
-                  <div>
-                    <div className="font-semibold text-foreground">대표전화 · FAX (공용)</div>
-                    <a
-                      href={`tel:${company.contact.phone}`}
-                      className="text-[#0C4DA2] font-bold text-base hover:underline"
-                    >
-                      {company.contact.phone}
-                    </a>
+                  <div className="space-y-1 min-w-0">
+                    <div className="font-semibold text-foreground">
+                      총괄 관리자 {company.representativeName} {company.representativeTitle} 직통
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <a
+                        href={`tel:${company.contact.phone}`}
+                        className="text-[#0C4DA2] font-bold text-base hover:underline"
+                      >
+                        ☎ {company.contact.phone}
+                      </a>
+                      {company.contact.mobile && (
+                        <a
+                          href={`tel:${company.contact.mobile}`}
+                          className="text-[#0C4DA2] font-bold text-base hover:underline"
+                        >
+                          📱 {company.contact.mobile}
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
 

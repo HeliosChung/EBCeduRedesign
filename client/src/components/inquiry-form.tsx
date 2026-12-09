@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import ExecutiveContactPill from "@/components/executive-contact-pill";
 import {
   Select,
   SelectContent,
@@ -338,9 +339,12 @@ export default function InquiryForm({
 
   return (
     <Card data-testid="inquiry-form" className="shadow-sm border-border/80">
-      <CardHeader className="border-b border-border/60 bg-slate-50/70 pb-5">
-        <CardTitle className="flex items-center text-xl mb-4">
-          <Send className="w-5 h-5 mr-2 text-[#0C4DA2]" />
+      <CardHeader className="border-b border-border/60 bg-slate-50/70 pb-5 space-y-4">
+        {/* Executive Direct Contact Slim Pill Bar */}
+        <ExecutiveContactPill variant="inquiry" />
+
+        <CardTitle className="flex items-center text-xl">
+          <Send className="w-5 h-5 mr-2 text-[#0C4DA2] flex-shrink-0" />
           단계별 강의 · 강사 섭외 문의서
         </CardTitle>
 

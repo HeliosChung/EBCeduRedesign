@@ -46,21 +46,24 @@ export default function EbcMatchWidget() {
   }, [selectedTrack, selectedAudience, selectedDuration]);
 
   const matchedInstructors = useMemo(() => {
+    const publicPool = instructors.filter(
+      (i) => i.id !== "han-suna" && i.id !== "jung-seungil",
+    );
     const linkedIds = Array.from(
       new Set(matchedPrograms.map((p) => p.instructorId).filter((id): id is string => Boolean(id))),
     );
     const linked = linkedIds
-      .map((id) => instructors.find((i) => i.id === id))
+      .map((id) => publicPool.find((i) => i.id === id))
       .filter((inst): inst is (typeof instructors)[number] => Boolean(inst));
 
-    const trackPool = instructors.filter(
+    const trackPool = publicPool.filter(
       (i) => i.focusTrack === selectedTrack && !linkedIds.includes(i.id),
     );
     const tier1 = trackPool.filter((i) => i.tier === "tier1_verified");
     const tier2 = trackPool.filter((i) => i.tier === "tier2_network");
     const combined = [...linked, ...tier1, ...tier2];
     if (combined.length > 0) return combined.slice(0, 2);
-    return instructors.slice(0, 2);
+    return publicPool.slice(0, 2);
   }, [selectedTrack, matchedPrograms]);
 
   const primaryProgram = matchedPrograms[0];

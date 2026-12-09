@@ -23,6 +23,7 @@ import {
 import { Link, useSearch, useLocation } from "wouter";
 import Header from "@/components/header";
 import PageUtilityLinks from "@/components/page-utility-links";
+import KgabAutobiographySection from "@/components/kgab-autobiography-section";
 import Footer from "@/components/footer";
 import {
   company,
@@ -177,22 +178,30 @@ function ProgramCard({ program }: { program: Program }) {
                   <Tag className="w-3.5 h-3.5 text-primary" />
                   추천 강사 태그
                 </h4>
-                {matchedInstructor && (
-                  <Link
-                    to={`/instructor/${matchedInstructor.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                    data-testid={`link-instructor-${program.id}`}
-                  >
+                {matchedInstructor &&
+                  matchedInstructor.id !== "han-suna" &&
+                  matchedInstructor.id !== "jung-seungil" && (
+                    <Link
+                      to={`/instructor/${matchedInstructor.id}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      data-testid={`link-instructor-${program.id}`}
+                    >
+                      <UserCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{matchedInstructor.name}</span>
+                    </Link>
+                  )}
+                {program.id === "kgab-senior-autobiography" && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0C4DA2]">
                     <UserCheck className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{matchedInstructor.name}</span>
-                  </Link>
+                    <span>정승일 박사 (이비씨에듀 이사 · 직강)</span>
+                  </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5" data-testid={`tags-instructor-${program.id}`}>
                 {program.recommendedInstructorTags.map((tag) => {
                   const tagHref =
-                    tag === "K-GAB" && matchedInstructor
-                      ? `/instructor/${matchedInstructor.id}`
+                    tag === "K-GAB"
+                      ? "/programs?track=special"
                       : `/instructors?q=${encodeURIComponent(tag)}`;
                   return (
                     <Link
@@ -333,6 +342,9 @@ export default function Programs() {
           )}
 
           <TabsContent value="all">
+            <div className="mb-12">
+              <KgabAutobiographySection embedded />
+            </div>
             <h2 className="text-2xl font-bold text-foreground mb-6">전체 교육 · 컨설팅 과정 ({programs.length})</h2>
             <div className={programGridClass} data-testid="section-all">
               {programs.map((program) => (
@@ -353,6 +365,11 @@ export default function Programs() {
                   </div>
                   <p className="text-muted-foreground text-sm sm:text-base">{track.description}</p>
                 </div>
+                {track.id === "special" && (
+                  <div className="mb-10">
+                    <KgabAutobiographySection embedded />
+                  </div>
+                )}
                 <div
                   className={programGridClass}
                   data-testid={`section-${track.id}`}

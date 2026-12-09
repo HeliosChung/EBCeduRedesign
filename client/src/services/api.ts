@@ -257,15 +257,26 @@ function writeLocalArray<T>(key: string, items: T[]): void {
 // ============================================================================
 let cachedInstructorsPromise: Promise<CleanedInstructor[]> | null = null;
 
+// Executives excluded from general public instructor catalog (preserved in /admin)
+const PUBLIC_EXCLUDED_INSTRUCTOR_NAMES = new Set(["한수나", "정승일"]);
+
+export function isPublicExcludedInstructor(name?: string | null): boolean {
+  if (!name) return false;
+  return PUBLIC_EXCLUDED_INSTRUCTOR_NAMES.has(name.trim());
+}
+
 export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> {
   if (!cachedInstructorsPromise) {
     cachedInstructorsPromise = import("@/data/instructors_cleaned.json").then((mod) =>
-      ((mod.default ?? mod) as CleanedInstructor[]).map((item) => ({
-        ...item,
-        photoUrl: assetUrl(item.photoUrl || "/images/instructors/placeholder.webp"),
-        isHidden: false,
-        isPublished: true,
-      })),
+      ((mod.default ?? mod) as CleanedInstructor[]).map((item) => {
+        const excluded = isPublicExcludedInstructor(item.name);
+        return {
+          ...item,
+          photoUrl: assetUrl(item.photoUrl || "/images/instructors/placeholder.webp"),
+          isHidden: excluded,
+          isPublished: !excluded,
+        };
+      }),
     );
   }
   const base = await cachedInstructorsPromise;
@@ -316,7 +327,10 @@ export async function getCleanedInstructorById(
   const all = await loadAllCleanedInstructors();
   const found = all.find((item) => item.id === id || item.legacyIdx === id);
   if (!found) return undefined;
-  if (!includeHidden && (found.isHidden || found.isPublished === false)) {
+  if (
+    !includeHidden &&
+    (found.isHidden || found.isPublished === false || isPublicExcludedInstructor(found.name))
+  ) {
     return undefined;
   }
   return found;
@@ -369,7 +383,10 @@ export async function queryCleanedInstructors(
   } = params;
 
   const all = (await loadAllCleanedInstructors()).filter(
-    (inst) => !inst.isHidden && inst.isPublished !== false,
+    (inst) =>
+      !inst.isHidden &&
+      inst.isPublished !== false &&
+      !isPublicExcludedInstructor(inst.name),
   );
   const q = search.trim().toLowerCase();
 

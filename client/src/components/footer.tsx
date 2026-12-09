@@ -2,6 +2,7 @@ import { Phone, Mail, MapPin, Building2, FileText } from "lucide-react";
 import { Link } from "wouter";
 import { company } from "@/data";
 import { assetUrl } from "@/lib/utils";
+import ExecutiveContactPill from "@/components/executive-contact-pill";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -177,7 +178,12 @@ export default function Footer() {
           </div>
         </div>
 
-        <hr className="border-gray-800 my-8" />
+        {/* Executive Direct Contact Slim Pill Bar */}
+        <div className="mt-8">
+          <ExecutiveContactPill variant="footer" />
+        </div>
+
+        <hr className="border-gray-800 my-6" />
 
         <div className="flex flex-col md:flex-row justify-between items-center text-gray-400 text-xs sm:text-sm gap-4">
           <p data-testid="copyright">

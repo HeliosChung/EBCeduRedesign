@@ -24,6 +24,7 @@ import { useDocumentHead } from "@/hooks/use-document-head";
 import { useTextScale } from "@/hooks/use-text-scale";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import AdminInstructorPrivatePanel from "@/components/admin-instructor-private-panel";
+import ExecutiveContactPill from "@/components/executive-contact-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -396,24 +397,27 @@ function InstructorDetailModal({
             </div>
           )}
 
-          {/* Footer CTA inside Modal */}
-          <div className="pt-4 border-t border-border flex flex-col sm:flex-row gap-2.5 justify-end">
-            <Button variant="outline" asChild onClick={() => onOpenChange(false)}>
-              <Link to={`/instructor/${instructor.id}`}>
-                <ExternalLink className="w-4 h-4 mr-1.5" />
-                전체 프로필 페이지 열기
-              </Link>
-            </Button>
-            <Button
-              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
-              asChild
-              onClick={() => onOpenChange(false)}
-            >
-              <Link to={buildInquiryLink(instructor)}>
-                <Calendar className="w-4 h-4 mr-1.5" />
-                이 강사 섭외 문의하기
-              </Link>
-            </Button>
+          {/* Executive Direct Contact Pill & Footer CTA inside Modal */}
+          <div className="pt-4 border-t border-border space-y-3">
+            <ExecutiveContactPill variant="inquiry" />
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-end">
+              <Button variant="outline" asChild onClick={() => onOpenChange(false)}>
+                <Link to={`/instructor/${instructor.id}`}>
+                  <ExternalLink className="w-4 h-4 mr-1.5" />
+                  전체 프로필 페이지 열기
+                </Link>
+              </Button>
+              <Button
+                className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+                asChild
+                onClick={() => onOpenChange(false)}
+              >
+                <Link to={buildInquiryLink(instructor)}>
+                  <Calendar className="w-4 h-4 mr-1.5" />
+                  이 강사 섭외 문의하기
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

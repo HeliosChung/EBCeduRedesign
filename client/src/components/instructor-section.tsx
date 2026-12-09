@@ -238,13 +238,19 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
   );
 }
 
+const EXCLUDED_PUBLIC_INSTRUCTOR_IDS = new Set(["han-suna", "jung-seungil"]);
+
 export default function InstructorSection() {
   const [selectedTrack, setSelectedTrack] = useState<string>("all");
 
+  const visibleInstructors = instructorList.filter(
+    (item) => !EXCLUDED_PUBLIC_INSTRUCTOR_IDS.has(item.id),
+  );
+
   const filtered =
     selectedTrack === "all"
-      ? instructorList
-      : instructorList.filter((item) => item.focusTrack === selectedTrack);
+      ? visibleInstructors
+      : visibleInstructors.filter((item) => item.focusTrack === selectedTrack);
 
   const tier1List = filtered.filter((item) => item.tier === "tier1_verified");
   const tier2List = filtered.filter((item) => item.tier === "tier2_network");
@@ -273,7 +279,7 @@ export default function InstructorSection() {
                 value="all"
                 className="w-full min-w-0 min-h-[44px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal leading-snug text-center"
               >
-                전체 ({instructorList.length})
+                전체 ({visibleInstructors.length})
               </TabsTrigger>
               {focusTracks.map((t) => (
                 <TabsTrigger
@@ -320,14 +326,22 @@ export default function InstructorSection() {
         {/* Tier 2: Verified Specialist Networks */}
         {tier2List.length > 0 && (
           <div className="mb-14" data-testid="section-networks">
-            <div className="mb-6">
-              <h3 className="text-2xl font-bold text-foreground">
-                분야별 검증 협력 강사진 (1:1 맞춤 섭외 큐레이션)
-              </h3>
-              <p className="text-sm text-muted-foreground mt-1">
-                강사님 개인의 초상권·성명권 보호 원칙에 따라 사전 동의 전 실명·사진을 무단 게시하지 않으며,
-                섭외 문의 시 24시간 내 최적의 현역 검증 강사 2~3인의 공식 프로필을 제안해 드립니다.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-2xl font-bold text-foreground">
+                  분야별 검증 협력 강사진 (1:1 맞춤 섭외 큐레이션)
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  강사님 개인의 초상권·성명권 보호 원칙에 따라 사전 동의 전 실명·사진을 무단 게시하지 않으며,
+                  섭외 문의 시 24시간 내 최적의 현역 검증 강사 2~3인의 공식 프로필을 제안해 드립니다.
+                </p>
+              </div>
+              <Button variant="outline" asChild data-testid="button-view-all-experts">
+                <Link to="/instructors">
+                  전체 강사진 보기
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {tier2List.map((group) => (

@@ -20,6 +20,7 @@ import {
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
+import KgabAutobiographySection from "@/components/kgab-autobiography-section";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { company, historyMilestones, clientRecords, businessPillars } from "@/data";
 
@@ -272,6 +273,13 @@ export default function AboutPage() {
               </Card>
             ))}
           </div>
+        </div>
+
+        <Separator className="my-12" />
+
+        {/* 특화 직영 프로그램 · 정승일 박사 K-GAB AI 자서전 쓰기 과정 */}
+        <div className="mb-12">
+          <KgabAutobiographySection embedded />
         </div>
 
         <Separator className="my-12" />

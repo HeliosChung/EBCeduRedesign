@@ -2,6 +2,7 @@ import Header from "@/components/header";
 import Hero from "@/components/hero";
 import EbcMatchWidget from "@/components/ebc-match-widget";
 import InstructorSection from "@/components/instructor-section";
+import KgabAutobiographySection from "@/components/kgab-autobiography-section";
 import QaGuaranteeSection from "@/components/qa-guarantee-section";
 import BusinessPillarsSection from "@/components/business-pillars-section";
 import ClientsSection from "@/components/clients-section";
@@ -22,6 +23,7 @@ export default function Home() {
         <Hero />
         <EbcMatchWidget />
         <InstructorSection />
+        <KgabAutobiographySection />
         <QaGuaranteeSection />
         <BusinessPillarsSection />
         <ClientsSection />
