@@ -70,23 +70,14 @@ export default function Hero() {
 
           <div className="lg:col-span-5 min-w-0">
             <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-7 border border-white/20">
-              <div className="bg-white/95 rounded-xl px-3.5 sm:px-4 py-2.5 mb-4 shadow-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-                <picture className="flex items-center flex-shrink-0">
-                  <source srcSet={assetUrl("/images/brand/ebcedu-ci.webp")} type="image/webp" />
-                  <img
-                    src={assetUrl("/images/brand/ebcedu-ci.png")}
-                    alt="이비씨에듀(EBC EDU) 공식 CI"
-                    className="h-9 sm:h-10 w-auto object-contain select-none"
-                  />
-                </picture>
-                <div className="text-right min-w-0">
-                  <div className="text-sm font-bold text-[#0C4DA2] leading-tight break-keep">
-                    {company.brandName}
-                  </div>
-                  <div className="text-[11px] text-slate-500 leading-tight mt-0.5 break-keep">
-                    Executive Business Consulting
-                  </div>
-                </div>
+              <div className="bg-white/95 rounded-xl px-4 py-3 mb-4 shadow-sm flex items-center justify-center">
+                <img
+                  src={assetUrl("/images/brand/logo-light.svg")}
+                  alt={`${company.brandName} ${company.brandNameEn}`}
+                  className="h-7 sm:h-9 w-auto max-w-full select-none"
+                  width={372}
+                  height={40}
+                />
               </div>
               <div className="grid grid-cols-2 adaptive-grid-2 gap-3 sm:gap-4 mb-4">
                 <div className="w-full min-w-0 bg-white/15 rounded-xl p-4 text-center break-keep whitespace-normal leading-snug">
