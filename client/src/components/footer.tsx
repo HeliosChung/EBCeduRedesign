@@ -11,13 +11,21 @@ export default function Footer() {
         <div className="grid md:grid-cols-12 gap-8">
           {/* Company Info & Business Registration */}
           <div className="md:col-span-5">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="bg-primary text-primary-foreground w-11 h-11 rounded-lg flex items-center justify-center font-bold text-lg">
-                EBC
+            <div className="flex items-center gap-3.5 mb-5">
+              <div className="bg-white rounded-xl px-3 py-1.5 shadow-sm ring-1 ring-white/15 inline-flex items-center justify-center flex-shrink-0">
+                <picture className="flex items-center">
+                  <source srcSet="/images/brand/ebcedu-ci.webp" type="image/webp" />
+                  <img
+                    src="/images/brand/ebcedu-ci.png"
+                    alt="이비씨에듀(EBC EDU) 공식 CI"
+                    className="h-9 w-auto object-contain select-none"
+                    loading="lazy"
+                  />
+                </picture>
               </div>
               <div>
                 <div className="text-xl font-bold leading-tight">{company.brandName}</div>
-                <div className="text-xs text-gray-400">{company.tagline}</div>
+                <div className="text-xs text-gray-400 mt-0.5">{company.tagline}</div>
               </div>
             </div>
             <p className="text-gray-300 text-sm leading-relaxed mb-5 max-w-md">

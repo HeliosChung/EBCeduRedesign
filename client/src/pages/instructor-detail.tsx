@@ -87,7 +87,7 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
           </div>
 
           <div className="flex flex-col md:flex-row items-center md:items-start gap-7">
-            <div className="w-36 h-44 rounded-2xl overflow-hidden bg-white/10 border-2 border-white/30 shadow-xl flex-shrink-0">
+            <div className="w-36 h-44 rounded-2xl overflow-hidden bg-white border-2 border-white/40 shadow-xl flex-shrink-0">
               <img
                 src={instructor.photoUrl || PLACEHOLDER_PHOTO}
                 alt={`${instructor.name} 강사 프로필`}

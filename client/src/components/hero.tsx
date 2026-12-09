@@ -69,6 +69,24 @@ export default function Hero() {
 
           <div className="lg:col-span-5">
             <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 sm:p-7 border border-white/20">
+              <div className="bg-white/95 rounded-xl px-4 py-2.5 mb-4 shadow-sm flex items-center justify-between gap-3">
+                <picture className="flex items-center flex-shrink-0">
+                  <source srcSet="/images/brand/ebcedu-ci.webp" type="image/webp" />
+                  <img
+                    src="/images/brand/ebcedu-ci.png"
+                    alt="이비씨에듀(EBC EDU) 공식 CI"
+                    className="h-10 w-auto object-contain select-none"
+                  />
+                </picture>
+                <div className="text-right min-w-0">
+                  <div className="text-sm font-bold text-[#0C4DA2] leading-tight">
+                    {company.brandName}
+                  </div>
+                  <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                    Executive Business Consulting
+                  </div>
+                </div>
+              </div>
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div className="bg-white/15 rounded-xl p-4 text-center">
                   <Award className="h-7 w-7 text-accent mb-2 mx-auto" />

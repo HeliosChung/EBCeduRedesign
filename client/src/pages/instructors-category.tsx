@@ -105,7 +105,7 @@ function InstructorCatalogCard({
         <button
           type="button"
           onClick={() => onOpenModal(instructor)}
-          className="relative w-20 h-24 rounded-xl overflow-hidden bg-slate-100 border border-border/60 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2]"
+          className="relative w-20 h-24 rounded-xl overflow-hidden bg-white border border-border/70 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2]"
           aria-label={`${instructor.name} 강사 상세 보기`}
         >
           <img
@@ -249,7 +249,7 @@ function InstructorDetailModal({
         <div className="bg-gradient-to-r from-[#0C4DA2] to-[#1565C0] text-white p-6">
           <DialogHeader>
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-              <div className="w-24 h-28 rounded-2xl overflow-hidden bg-white/10 border-2 border-white/30 flex-shrink-0 shadow-md">
+              <div className="w-24 h-28 rounded-2xl overflow-hidden bg-white border-2 border-white/40 flex-shrink-0 shadow-md">
                 <img
                   src={instructor.photoUrl || PLACEHOLDER_PHOTO}
                   alt={`${instructor.name} 강사`}

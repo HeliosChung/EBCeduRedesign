@@ -9,7 +9,7 @@ interface DocumentHeadOptions {
   noIndex?: boolean;
 }
 
-const DEFAULT_OG_IMAGE = "/images/instructors/placeholder.webp";
+const DEFAULT_OG_IMAGE = "/images/brand/ebcedu-og.png";
 const SITE_NAME = "이비씨에듀(EBC Edu)";
 
 function upsertMeta(attrName: "name" | "property", attrValue: string, content: string) {

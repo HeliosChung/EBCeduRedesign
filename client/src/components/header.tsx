@@ -78,21 +78,29 @@ export default function Header() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Brand Logo */}
+          {/* Brand Logo (Official Golden Gate Bridge CI) */}
           <Link
             to="/"
-            className="flex items-center space-x-3 hover:opacity-90 transition-opacity"
+            className="flex items-center gap-3 hover:opacity-90 transition-opacity"
             data-testid="logo"
           >
-            <div className="bg-[#0C4DA2] text-white w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg shadow-sm">
-              EBC
-            </div>
-            <div>
-              <div className="text-lg font-bold text-foreground leading-tight">
+            <picture className="flex items-center flex-shrink-0">
+              <source srcSet="/images/brand/ebcedu-ci.webp" type="image/webp" />
+              <img
+                src="/images/brand/ebcedu-ci.png"
+                alt="이비씨에듀(EBC EDU) 공식 CI"
+                className="h-10 sm:h-11 w-auto object-contain select-none"
+                width={69}
+                height={44}
+              />
+            </picture>
+            <span className="h-7 w-px bg-border/80 hidden sm:block" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-base sm:text-lg font-bold text-foreground leading-tight tracking-tight">
                 {company.brandName}
               </div>
-              <div className="text-[11px] text-muted-foreground hidden sm:block leading-tight">
-                {company.brandNameEn}
+              <div className="text-[11px] font-medium text-[#0C4DA2] hidden sm:block leading-tight">
+                {company.brandNameEn} · Since {company.heritageYear}
               </div>
             </div>
           </Link>
@@ -171,7 +179,14 @@ export default function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px] sm:w-[380px]">
               <SheetHeader>
-                <SheetTitle className="text-left">{company.brandName} 메뉴</SheetTitle>
+                <SheetTitle className="flex items-center gap-2.5 text-left">
+                  <img
+                    src="/images/brand/ebcedu-ci.png"
+                    alt="이비씨에듀 공식 CI"
+                    className="h-8 w-auto object-contain"
+                  />
+                  <span>{company.brandName}</span>
+                </SheetTitle>
               </SheetHeader>
               <div className="mt-6">
                 <Accordion type="single" collapsible className="w-full">
