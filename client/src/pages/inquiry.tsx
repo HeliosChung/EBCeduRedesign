@@ -148,24 +148,14 @@ export default function Inquiry() {
                   <Phone className="w-4 h-4 text-[#0C4DA2] mt-1 flex-shrink-0" />
                   <div className="space-y-1 min-w-0">
                     <div className="font-semibold text-foreground">
-                      총괄 관리자 {company.representativeName} {company.representativeTitle} 직통
+                      총괄 관리자 {company.representativeName} {company.representativeTitle} 대표번호
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <a
-                        href={`tel:${company.contact.phone}`}
-                        className="text-[#0C4DA2] font-bold text-base hover:underline"
-                      >
-                        ☎ {company.contact.phone}
-                      </a>
-                      {company.contact.mobile && (
-                        <a
-                          href={`tel:${company.contact.mobile}`}
-                          className="text-[#0C4DA2] font-bold text-base hover:underline"
-                        >
-                          📱 {company.contact.mobile}
-                        </a>
-                      )}
-                    </div>
+                    <a
+                      href={`tel:${company.contact.phone}`}
+                      className="inline-flex items-center min-h-[44px] text-[#0C4DA2] font-bold text-base hover:underline touch-manipulation"
+                    >
+                      ☎ {company.contact.phone}
+                    </a>
                   </div>
                 </div>
 

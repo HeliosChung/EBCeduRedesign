@@ -135,6 +135,17 @@
     min-width: 0;
   }
 
+  /* Eliminate 300ms mobile tap delay in Safari / Chrome / KakaoTalk in-app browsers */
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
   p,
   li {
     line-height: 1.65;

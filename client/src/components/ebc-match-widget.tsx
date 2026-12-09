@@ -134,10 +134,10 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedTrack(track.id)}
                           data-testid={`match-track-${track.id}`}
-                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
+                          className={`w-full h-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer touch-manipulation active:scale-[0.99] break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5 shadow-sm"
-                              : "border-border hover:border-primary/40 bg-background"
+                              : "border-border hover:border-primary/40 bg-background active:bg-slate-50"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2 min-w-0">
@@ -173,10 +173,10 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedAudience(aud.id)}
                           data-testid={`match-audience-${aud.id}`}
-                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
+                          className={`w-full h-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer touch-manipulation active:scale-[0.99] break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5"
-                              : "border-border hover:border-primary/40 bg-background"
+                              : "border-border hover:border-primary/40 bg-background active:bg-slate-50"
                           }`}
                         >
                           <div
@@ -209,10 +209,10 @@ export default function EbcMatchWidget() {
                           type="button"
                           onClick={() => setSelectedDuration(dur.id)}
                           data-testid={`match-duration-${dur.id}`}
-                          className={`w-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all break-keep whitespace-normal leading-snug ${
+                          className={`w-full h-full min-w-0 min-h-[48px] text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer touch-manipulation active:scale-[0.99] break-keep whitespace-normal leading-snug ${
                             active
                               ? "border-primary bg-primary/5"
-                              : "border-border hover:border-primary/40 bg-background"
+                              : "border-border hover:border-primary/40 bg-background active:bg-slate-50"
                           }`}
                         >
                           <div
@@ -257,9 +257,10 @@ export default function EbcMatchWidget() {
                     추천 표준 과정 ({matchedPrograms.length})
                   </h3>
                   {matchedPrograms.map((prog) => (
-                    <div
+                    <Link
                       key={prog.id}
-                      className="bg-background rounded-xl p-3.5 border border-border shadow-xs"
+                      to={`/programs?track=${prog.focusTrack}`}
+                      className="block w-full bg-background rounded-xl p-3.5 border border-border shadow-xs hover:border-primary/50 active:scale-[0.99] active:bg-slate-50 transition-all cursor-pointer touch-manipulation"
                       data-testid={`match-result-program-${prog.id}`}
                     >
                       <div className="flex items-center gap-2 mb-1">
@@ -297,7 +298,7 @@ export default function EbcMatchWidget() {
                           ))}
                         </div>
                       )}
-                    </div>
+                    </Link>
                   ))}
                 </div>
 
@@ -310,7 +311,7 @@ export default function EbcMatchWidget() {
                     <Link
                       key={inst.id}
                       to={`/instructor/${inst.id}`}
-                      className="flex items-center gap-3 bg-background rounded-xl p-3 border border-border hover:border-primary/50 transition-colors"
+                      className="flex items-center gap-3 w-full min-h-[60px] bg-background rounded-xl p-3 border border-border hover:border-primary/50 active:scale-[0.99] active:bg-slate-50 transition-all touch-manipulation"
                     >
                       <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm flex-shrink-0">
                         {inst.monogram}

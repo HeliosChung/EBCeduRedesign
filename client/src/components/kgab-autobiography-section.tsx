@@ -277,13 +277,13 @@ export default function KgabAutobiographySection({
           </div>
         </div>
 
-        {/* Bottom CTA Buttons (>= 44px HCD touch targets) */}
+        {/* Bottom CTA Buttons (>= 48px HCD touch targets) */}
         <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 adaptive-grid-2 gap-3">
           <Button
             asChild
             variant="outline"
             size="lg"
-            className="w-full min-w-0 min-h-[48px] h-auto py-3 px-4 border-2 border-[#0C4DA2] text-[#0C4DA2] hover:bg-[#0C4DA2] hover:text-white font-bold break-keep whitespace-normal leading-snug"
+            className="w-full h-full min-w-0 min-h-[48px] py-3 px-4 border-2 border-[#0C4DA2] text-[#0C4DA2] hover:bg-[#0C4DA2] hover:text-white active:scale-[0.99] font-bold break-keep whitespace-normal leading-snug touch-manipulation"
             data-testid="button-kgab-call"
           >
             <a href={`tel:${officePhone}`}>
@@ -295,7 +295,7 @@ export default function KgabAutobiographySection({
           <Button
             asChild
             size="lg"
-            className="w-full min-w-0 min-h-[48px] h-auto py-3 px-4 bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-bold shadow-sm break-keep whitespace-normal leading-snug"
+            className="w-full h-full min-w-0 min-h-[48px] py-3 px-4 bg-[#0C4DA2] hover:bg-[#093B7E] active:scale-[0.99] text-white font-bold shadow-sm break-keep whitespace-normal leading-snug touch-manipulation"
             data-testid="button-kgab-inquiry"
           >
             <Link to="/inquiry?type=kgab-senior&track=special&programId=kgab-senior-autobiography">

@@ -196,7 +196,7 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="w-full text-sm hover:bg-muted min-h-[38px]"
+            className="w-full text-sm hover:bg-muted min-h-[48px] touch-manipulation"
             data-testid={`button-toggle-${instructor.id}`}
             aria-expanded={isExpanded}
             aria-controls={`instructor-details-${instructor.id}`}
@@ -216,7 +216,7 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
             <Button
               variant="outline"
               size="sm"
-              className={`w-full min-w-0 border-2 min-h-[44px] break-keep whitespace-normal leading-snug ${style.buttonClass}`}
+              className={`w-full h-full min-w-0 border-2 min-h-[48px] break-keep whitespace-normal leading-snug touch-manipulation ${style.buttonClass}`}
               asChild
               data-testid={`button-detail-${instructor.id}`}
             >
@@ -224,7 +224,7 @@ function ExpertCard({ instructor }: { instructor: Instructor }) {
             </Button>
             <Button
               size="sm"
-              className="w-full min-w-0 min-h-[44px] break-keep whitespace-normal leading-snug"
+              className="w-full h-full min-w-0 min-h-[48px] break-keep whitespace-normal leading-snug touch-manipulation"
               asChild
             >
               <Link to={`/inquiry?instructorId=${instructor.id}&type=${instructor.category}`}>

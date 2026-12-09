@@ -106,127 +106,126 @@ function InstructorCatalogCard({
       className="instructor-card group border border-border/80 hover:border-[#0C4DA2]/40 bg-card flex flex-col overflow-hidden"
       data-testid={`card-instructor-${instructor.id}`}
     >
-      <div className="p-4 flex gap-3.5 items-start">
-        {/* WebP Portrait */}
-        <button
-          type="button"
-          onClick={() => onOpenModal(instructor)}
-          className="relative w-20 h-24 rounded-xl overflow-hidden bg-white border border-border/70 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2]"
-          aria-label={`${instructor.name} 강사 상세 보기`}
-        >
-          <img
-            src={instructor.photoUrl || PLACEHOLDER_PHOTO}
-            alt={`${instructor.name} 강사 프로필`}
-            loading="lazy"
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (!target.src.endsWith(PLACEHOLDER_PHOTO)) {
-                target.src = PLACEHOLDER_PHOTO;
-              }
-            }}
-            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-          />
-        </button>
-
-        {/* Core Identity */}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 mb-1">
-            {instructor.isFeatured && (
-              <Badge className="bg-[#0C4DA2] text-white text-xs px-1.5 py-0">추천</Badge>
-            )}
-            {instructor.isNew && (
-              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs px-1.5 py-0">
-                신규
-              </Badge>
-            )}
-            {primaryLabels.map((lbl, idx) => (
-              <Badge
-                key={idx}
-                variant="outline"
-                className="text-xs px-1.5 py-0 border-[#0C4DA2]/25 text-[#0C4DA2] bg-[#0C4DA2]/5"
-              >
-                {lbl}
-              </Badge>
-            ))}
+      {/* Entire upper profile + topics area acts as one full-width touch target */}
+      <button
+        type="button"
+        onClick={() => onOpenModal(instructor)}
+        aria-label={`${instructor.name} 강사 상세 프로필 열기`}
+        className="w-full flex-1 flex flex-col text-left cursor-pointer touch-manipulation transition-colors hover:bg-slate-50/70 active:bg-slate-100/80 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0C4DA2]"
+      >
+        <div className="p-4 flex gap-3.5 items-start w-full">
+          {/* WebP Portrait */}
+          <div className="relative w-20 h-24 rounded-xl overflow-hidden bg-white border border-border/70 flex-shrink-0">
+            <img
+              src={instructor.photoUrl || PLACEHOLDER_PHOTO}
+              alt={`${instructor.name} 강사 프로필`}
+              loading="lazy"
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.src.endsWith(PLACEHOLDER_PHOTO)) {
+                  target.src = PLACEHOLDER_PHOTO;
+                }
+              }}
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenModal(instructor)}
-            className="text-left group/name focus-visible:outline-none max-w-full"
-          >
+          {/* Core Identity */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+              {instructor.isFeatured && (
+                <Badge className="bg-[#0C4DA2] text-white text-xs px-1.5 py-0">추천</Badge>
+              )}
+              {instructor.isNew && (
+                <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs px-1.5 py-0">
+                  신규
+                </Badge>
+              )}
+              {primaryLabels.map((lbl, idx) => (
+                <Badge
+                  key={idx}
+                  variant="outline"
+                  className="text-xs px-1.5 py-0 border-[#0C4DA2]/25 text-[#0C4DA2] bg-[#0C4DA2]/5"
+                >
+                  {lbl}
+                </Badge>
+              ))}
+            </div>
+
             <h3
-              className="text-lg font-bold text-foreground group-hover/name:text-[#0C4DA2] transition-colors break-words leading-snug"
+              className="text-lg font-bold text-foreground group-hover:text-[#0C4DA2] transition-colors break-words leading-snug"
               data-testid={`name-${instructor.id}`}
             >
               {instructor.name}
               <span className="text-xs font-normal text-muted-foreground ml-1">강사</span>
             </h3>
-          </button>
 
-          <p
-            className="text-sm text-muted-foreground line-clamp-2 mt-1 leading-[1.6]"
-            title={instructor.affiliation || undefined}
-          >
-            {instructor.affiliation || instructor.career[0] || "기업교육 전문 강사"}
-          </p>
-        </div>
-      </div>
-
-      <CardContent className="px-4 pb-4 pt-0 flex flex-col flex-1">
-        {/* Representative Topics */}
-        <div className="bg-slate-50/90 rounded-lg p-3 mb-3 border border-border/50">
-          <div className="text-xs font-semibold text-[#0C4DA2] mb-1 flex items-center gap-1">
-            <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
-            대표 강의주제
+            <p
+              className="text-sm text-muted-foreground line-clamp-2 mt-1 leading-[1.6]"
+              title={instructor.affiliation || undefined}
+            >
+              {instructor.affiliation || instructor.career[0] || "기업교육 전문 강사"}
+            </p>
           </div>
-          {instructor.lectureTopics.length > 0 ? (
-            <p className="text-sm text-foreground/90 line-clamp-2 leading-[1.65]">
-              {instructor.lectureTopics.join(" · ")}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground line-clamp-2 leading-[1.65]">
-              {instructor.legacySpecialties.length > 0
-                ? `${instructor.legacySpecialties.slice(0, 4).join(", ")} 맞춤 특강`
-                : "기업 맞춤형 특강 및 워크숍"}
-            </p>
-          )}
         </div>
 
-        {/* Specialty Tags */}
-        {instructor.legacySpecialties.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-3.5">
-            {instructor.legacySpecialties.slice(0, 3).map((tag, i) => (
-              <span
-                key={i}
-                className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground"
-              >
-                #{tag}
-              </span>
-            ))}
-            {instructor.legacySpecialties.length > 3 && (
-              <span className="text-xs px-1.5 py-0.5 text-muted-foreground">
-                +{instructor.legacySpecialties.length - 3}
-              </span>
+        <div className="px-4 pb-3 w-full flex-1 flex flex-col">
+          {/* Representative Topics */}
+          <div className="bg-slate-50/90 rounded-lg p-3 mb-3 border border-border/50 w-full">
+            <div className="text-xs font-semibold text-[#0C4DA2] mb-1 flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
+              대표 강의주제
+            </div>
+            {instructor.lectureTopics.length > 0 ? (
+              <p className="text-sm text-foreground/90 line-clamp-2 leading-[1.65]">
+                {instructor.lectureTopics.join(" · ")}
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground line-clamp-2 leading-[1.65]">
+                {instructor.legacySpecialties.length > 0
+                  ? `${instructor.legacySpecialties.slice(0, 4).join(", ")} 맞춤 특강`
+                  : "기업 맞춤형 특강 및 워크숍"}
+              </p>
             )}
           </div>
-        )}
 
+          {/* Specialty Tags */}
+          {instructor.legacySpecialties.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {instructor.legacySpecialties.slice(0, 3).map((tag, i) => (
+                <span
+                  key={i}
+                  className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground"
+                >
+                  #{tag}
+                </span>
+              ))}
+              {instructor.legacySpecialties.length > 3 && (
+                <span className="text-xs px-1.5 py-0.5 text-muted-foreground">
+                  +{instructor.legacySpecialties.length - 3}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </button>
+
+      <CardContent className="px-4 pb-4 pt-0">
         {/* Action Buttons */}
-        <div className="mt-auto grid grid-cols-2 adaptive-grid-2 gap-2 pt-2.5 border-t border-border/50">
+        <div className="grid grid-cols-2 adaptive-grid-2 gap-2 pt-2.5 border-t border-border/50">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenModal(instructor)}
-            className="w-full min-w-0 text-xs h-auto min-h-[44px] py-2 px-2 break-keep whitespace-normal text-center leading-snug"
+            className="w-full h-full min-w-0 text-xs min-h-[48px] py-2 px-2 break-keep whitespace-normal text-center leading-snug touch-manipulation"
             data-testid={`button-modal-${instructor.id}`}
           >
             상세 프로필
           </Button>
           <Button
             size="sm"
-            className="w-full min-w-0 text-xs h-auto min-h-[44px] py-2 px-2 break-keep whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+            className="w-full h-full min-w-0 text-xs min-h-[48px] py-2 px-2 break-keep whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white touch-manipulation"
             asChild
             data-testid={`button-inquire-${instructor.id}`}
           >

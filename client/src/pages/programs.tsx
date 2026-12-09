@@ -197,7 +197,7 @@ function ProgramCard({ program }: { program: Program }) {
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap gap-1.5" data-testid={`tags-instructor-${program.id}`}>
+              <div className="flex flex-wrap gap-2" data-testid={`tags-instructor-${program.id}`}>
                 {program.recommendedInstructorTags.map((tag) => {
                   const tagHref =
                     tag === "K-GAB"
@@ -207,7 +207,7 @@ function ProgramCard({ program }: { program: Program }) {
                     <Link
                       key={tag}
                       to={tagHref}
-                      className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors font-medium"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-xs px-3 py-2 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground active:scale-[0.98] transition-all font-medium touch-manipulation"
                     >
                       #{tag}
                     </Link>
@@ -220,7 +220,7 @@ function ProgramCard({ program }: { program: Program }) {
 
         <Button
           asChild
-          className="w-full mt-6 h-auto min-h-[2.75rem] py-2.5 whitespace-normal text-center"
+          className="w-full mt-6 h-auto min-h-[48px] py-3 whitespace-normal text-center touch-manipulation"
           data-testid={`button-apply-${program.id}`}
         >
           <Link to={`/inquiry?programId=${program.id}&type=${program.category}&track=${program.focusTrack}`}>
@@ -310,7 +310,7 @@ export default function Programs() {
           <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-2 adaptive-grid-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-2 p-2 mb-10">
             <TabsTrigger
               value="all"
-              className="w-full min-w-0 min-h-[44px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal text-center leading-snug"
+              className="w-full h-full min-w-0 min-h-[48px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal text-center leading-snug touch-manipulation"
               data-testid="tab-all"
             >
               전체 ({programs.length})
@@ -319,7 +319,7 @@ export default function Programs() {
               <TabsTrigger
                 key={track.id}
                 value={track.id}
-                className="w-full min-w-0 min-h-[44px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal text-center leading-snug"
+                className="w-full h-full min-w-0 min-h-[48px] py-2.5 px-2 text-xs sm:text-sm break-keep whitespace-normal text-center leading-snug touch-manipulation"
                 data-testid={`tab-${track.id}`}
               >
                 {track.shortLabel}

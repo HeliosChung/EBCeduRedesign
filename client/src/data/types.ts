@@ -34,7 +34,6 @@ export interface CompanyInfo {
   addressEn: string;
   contact: {
     phone: string;
-    mobile?: string;
     fax: string;
     email: string;
     hours: string;

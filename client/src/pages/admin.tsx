@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import {
   Shield,
@@ -13,6 +13,7 @@ import {
   Database,
   RefreshCw,
   ArrowLeft,
+  ChevronRight,
   Clock,
   XCircle,
   Eye,
@@ -249,10 +250,23 @@ export default function Admin() {
   const [registeredPrivateCount, setRegisteredPrivateCount] = useState(0);
 
   // Filters & Modals
+  const [activeTab, setActiveTab] = useState<"instructors" | "inquiries" | "applications">(
+    "instructors",
+  );
   const [inquiryFilter, setInquiryFilter] = useState<string>("all");
+  const [applicationFilter, setApplicationFilter] = useState<
+    "all" | "pending" | "approved" | "rejected"
+  >("all");
+  const dashboardListRef = useRef<HTMLDivElement | null>(null);
   const [selectedInquiry, setSelectedInquiry] = useState<AdminInquiryRecord | null>(null);
   const [inquiryNotesDraft, setInquiryNotesDraft] = useState("");
   const [selectedApp, setSelectedApp] = useState<AdminApplicationRecord | null>(null);
+
+  const scrollToDashboardList = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      dashboardListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
 
   // Admin Instructor Quick Matching Filters
   const [instSearch, setInstSearch] = useState("");
@@ -730,6 +744,13 @@ export default function Admin() {
       ? inquiries
       : inquiries.filter((i) => i.status === inquiryFilter);
 
+  const filteredApplications =
+    applicationFilter === "all"
+      ? applications
+      : applicationFilter === "pending"
+        ? applications.filter((a) => a.status === "submitted" || a.status === "under_review")
+        : applications.filter((a) => a.status === applicationFilter);
+
   const newInquiryCount = inquiries.filter((i) => i.status === "new").length;
   const confirmedCount = inquiries.filter((i) => i.status === "confirmed").length;
   const pendingAppCount = applications.filter(
@@ -740,6 +761,34 @@ export default function Admin() {
     selectedDays.length > 0 ||
     selectedFeeTier !== "all" ||
     visibilityFilter !== "all";
+
+  const handleKpiSelectInstructors = () => {
+    setActiveTab("instructors");
+    setInstSearch("");
+    setSelectedDays([]);
+    setSelectedFeeTier("all");
+    setVisibilityFilter("all");
+    setInstPage(1);
+    scrollToDashboardList();
+  };
+
+  const handleKpiSelectNewInquiries = () => {
+    setActiveTab("inquiries");
+    setInquiryFilter("new");
+    scrollToDashboardList();
+  };
+
+  const handleKpiSelectConfirmedInquiries = () => {
+    setActiveTab("inquiries");
+    setInquiryFilter("confirmed");
+    scrollToDashboardList();
+  };
+
+  const handleKpiSelectPendingApplications = () => {
+    setActiveTab("applications");
+    setApplicationFilter("pending");
+    scrollToDashboardList();
+  };
 
   return (
     <div className="min-h-[100dvh] bg-slate-50 flex flex-col">
@@ -791,80 +840,132 @@ export default function Admin() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* KPI Summary Cards */}
+        {/* KPI Summary Cards (Full-Card Interactive Hit Area) */}
         <div className="grid grid-cols-2 adaptive-grid-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">전체 등록 강사</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
-                  {totalInstructors.toLocaleString()}명
-                </p>
-                <p className="text-[11px] text-[#0C4DA2] mt-0.5">
-                  섭외정보 등록: {registeredPrivateCount}명
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-[#0C4DA2]/10 text-[#0C4DA2] flex items-center justify-center">
-                <Users className="w-5 h-5" />
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={handleKpiSelectInstructors}
+            data-testid="kpi-card-instructors"
+            aria-label={`전체 등록 강사 ${totalInstructors.toLocaleString()}명 목록 보기`}
+            className={`w-full h-full min-h-[104px] text-left rounded-xl border bg-card text-card-foreground shadow-sm p-5 flex items-center justify-between gap-3 cursor-pointer touch-manipulation transition-all hover:shadow-md hover:border-[#0C4DA2]/40 active:scale-[0.99] active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C4DA2] ${
+              activeTab === "instructors" && !hasActiveMatchingFilters
+                ? "border-[#0C4DA2] ring-2 ring-[#0C4DA2]/15"
+                : "border-border"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground font-medium">전체 등록 강사</p>
+              <p className="text-2xl font-bold text-foreground mt-1">
+                {totalInstructors.toLocaleString()}명
+              </p>
+              <p className="text-[11px] text-[#0C4DA2] mt-0.5 flex items-center gap-0.5">
+                <span>섭외정보 등록: {registeredPrivateCount}명</span>
+                <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-[#0C4DA2]/10 text-[#0C4DA2] flex items-center justify-center flex-shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+          </button>
 
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">신규 접수 문의</p>
-                <p className="text-2xl font-bold text-blue-700 mt-1">{newInquiryCount}건</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
-                <Inbox className="w-5 h-5" />
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={handleKpiSelectNewInquiries}
+            data-testid="kpi-card-new-inquiries"
+            aria-label={`신규 접수 문의 ${newInquiryCount}건 바로 보기`}
+            className={`w-full h-full min-h-[104px] text-left rounded-xl border bg-card text-card-foreground shadow-sm p-5 flex items-center justify-between gap-3 cursor-pointer touch-manipulation transition-all hover:shadow-md hover:border-blue-400 active:scale-[0.99] active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              activeTab === "inquiries" && inquiryFilter === "new"
+                ? "border-blue-600 ring-2 ring-blue-500/15"
+                : "border-border"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground font-medium">신규 접수 문의</p>
+              <p className="text-2xl font-bold text-blue-700 mt-1">{newInquiryCount}건</p>
+              <p className="text-[11px] text-blue-700/80 mt-0.5 flex items-center gap-0.5">
+                <span>접수 목록 보기</span>
+                <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center flex-shrink-0">
+              <Inbox className="w-5 h-5" />
+            </div>
+          </button>
 
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">출강 확정 건수</p>
-                <p className="text-2xl font-bold text-emerald-700 mt-1">{confirmedCount}건</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={handleKpiSelectConfirmedInquiries}
+            data-testid="kpi-card-confirmed"
+            aria-label={`출강 확정 건수 ${confirmedCount}건 바로 보기`}
+            className={`w-full h-full min-h-[104px] text-left rounded-xl border bg-card text-card-foreground shadow-sm p-5 flex items-center justify-between gap-3 cursor-pointer touch-manipulation transition-all hover:shadow-md hover:border-emerald-400 active:scale-[0.99] active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              activeTab === "inquiries" && inquiryFilter === "confirmed"
+                ? "border-emerald-600 ring-2 ring-emerald-500/15"
+                : "border-border"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground font-medium">출강 확정 건수</p>
+              <p className="text-2xl font-bold text-emerald-700 mt-1">{confirmedCount}건</p>
+              <p className="text-[11px] text-emerald-700/80 mt-0.5 flex items-center gap-0.5">
+                <span>확정 필터 보기</span>
+                <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </button>
 
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">강사 승인 대기</p>
-                <p className="text-2xl font-bold text-amber-700 mt-1">{pendingAppCount}건</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                <UserCheck className="w-5 h-5" />
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            type="button"
+            onClick={handleKpiSelectPendingApplications}
+            data-testid="kpi-card-pending-apps"
+            aria-label={`강사 승인 대기 ${pendingAppCount}건 바로 보기`}
+            className={`w-full h-full min-h-[104px] text-left rounded-xl border bg-card text-card-foreground shadow-sm p-5 flex items-center justify-between gap-3 cursor-pointer touch-manipulation transition-all hover:shadow-md hover:border-amber-400 active:scale-[0.99] active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              activeTab === "applications" && applicationFilter === "pending"
+                ? "border-amber-600 ring-2 ring-amber-500/15"
+                : "border-border"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground font-medium">강사 승인 대기</p>
+              <p className="text-2xl font-bold text-amber-700 mt-1">{pendingAppCount}건</p>
+              <p className="text-[11px] text-amber-700/85 mt-0.5 flex items-center gap-0.5">
+                <span>승인 대기 보기</span>
+                <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+              <UserCheck className="w-5 h-5" />
+            </div>
+          </button>
         </div>
 
         {/* Main Management Tabs */}
-        <Tabs defaultValue="instructors" className="space-y-4">
-          <TabsList className="bg-white border border-border p-1.5 h-auto flex-wrap justify-start gap-2">
+        <div ref={dashboardListRef} className="scroll-mt-24">
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) =>
+            setActiveTab(val as "instructors" | "inquiries" | "applications")
+          }
+          className="space-y-4"
+        >
+          <TabsList className="bg-white border border-border p-1.5 h-auto flex-wrap justify-start gap-2 w-full sm:w-auto">
             <TabsTrigger
               value="instructors"
-              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+              className="min-h-[48px] flex-1 sm:flex-initial touch-manipulation data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
             >
               강사 마스터 · 빠른 매칭 ({totalInstructors.toLocaleString()})
             </TabsTrigger>
             <TabsTrigger
               value="inquiries"
-              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+              className="min-h-[48px] flex-1 sm:flex-initial touch-manipulation data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
             >
               강의 섭외 문의 ({inquiries.length})
             </TabsTrigger>
             <TabsTrigger
               value="applications"
-              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+              className="min-h-[48px] flex-1 sm:flex-initial touch-manipulation data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
             >
               신규 강사 등록 신청 ({applications.length})
             </TabsTrigger>
@@ -1400,13 +1501,46 @@ export default function Admin() {
           </TabsContent>
 
           {/* ================= TAB 3: INSTRUCTOR APPLICATIONS ================= */}
-          <TabsContent value="applications" className="space-y-3">
-            {applications.length === 0 ? (
+          <TabsContent value="applications" className="space-y-4">
+            <div className="flex flex-wrap gap-2" data-testid="admin-application-filters">
+              {(
+                [
+                  { id: "all", label: `전체 (${applications.length})` },
+                  { id: "pending", label: `승인 대기 (${pendingAppCount})` },
+                  {
+                    id: "approved",
+                    label: `승인 완료 (${applications.filter((a) => a.status === "approved").length})`,
+                  },
+                  {
+                    id: "rejected",
+                    label: `반려 (${applications.filter((a) => a.status === "rejected").length})`,
+                  },
+                ] as const
+              ).map((flt) => (
+                <Button
+                  key={flt.id}
+                  type="button"
+                  size="sm"
+                  variant={applicationFilter === flt.id ? "default" : "outline"}
+                  onClick={() => setApplicationFilter(flt.id)}
+                  data-testid={`admin-app-filter-${flt.id}`}
+                  className={
+                    applicationFilter === flt.id
+                      ? "min-h-[48px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                      : "min-h-[48px] bg-white"
+                  }
+                >
+                  {flt.label}
+                </Button>
+              ))}
+            </div>
+
+            {filteredApplications.length === 0 ? (
               <Card className="p-10 text-center text-muted-foreground">
-                접수된 신규 강사 등록 신청이 없습니다.
+                해당 상태의 신규 강사 등록 신청이 없습니다.
               </Card>
             ) : (
-              applications.map((app) => (
+              filteredApplications.map((app) => (
                 <Card key={app.id} className="bg-white">
                   <CardContent className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0 flex-1">
@@ -1498,6 +1632,7 @@ export default function Admin() {
             )}
           </TabsContent>
         </Tabs>
+        </div>
       </main>
 
       {/* Inquiry Detail & Admin Note Modal */}
