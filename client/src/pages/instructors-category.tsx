@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { useTextScale } from "@/hooks/use-text-scale";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
+import AdminInstructorPrivatePanel from "@/components/admin-instructor-private-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -243,6 +245,7 @@ function InstructorDetailModal({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const { isAdmin } = useAdminAuth();
   if (!instructor) return null;
 
   return (
@@ -289,6 +292,14 @@ function InstructorDetailModal({
         </div>
 
         <div className="p-6 space-y-5 text-sm">
+          {/* Strict Admin-Only Private Panel: Not rendered in DOM for non-admin visitors */}
+          {isAdmin && (
+            <AdminInstructorPrivatePanel
+              instructorId={instructor.id}
+              instructorName={instructor.name}
+            />
+          )}
+
           {/* Subcategories & Legacy Tags */}
           {(instructor.subCategories.length > 0 || instructor.legacySpecialties.length > 0) && (
             <div className="flex flex-wrap gap-1.5">

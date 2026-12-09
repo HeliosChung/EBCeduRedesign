@@ -25,6 +25,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
+import AdminInstructorPrivatePanel from "@/components/admin-instructor-private-panel";
 import Header from "@/components/header";
 import PageUtilityLinks from "@/components/page-utility-links";
 import Footer from "@/components/footer";
@@ -68,6 +70,7 @@ const trackStyles: Record<
 };
 
 function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstructor }) {
+  const { isAdmin } = useAdminAuth();
   const inquiryParams = new URLSearchParams({
     instructorId: String(instructor.id),
     instructorName: instructor.name,
@@ -165,6 +168,14 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
 
       {/* Main Detail Grid */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
+        {isAdmin && (
+          <div className="mb-8">
+            <AdminInstructorPrivatePanel
+              instructorId={instructor.id}
+              instructorName={instructor.name}
+            />
+          </div>
+        )}
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-6">
             {instructor.lectureTopics.length > 0 && (

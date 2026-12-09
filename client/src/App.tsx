@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteHistoryProvider } from "@/hooks/use-route-history";
 import { TextScaleProvider } from "@/hooks/use-text-scale";
+import { AdminAuthProvider } from "@/hooks/use-admin-auth";
 import StickyQuickBar from "@/components/sticky-quick-bar";
 import Home from "@/pages/home";
 import InstructorDetail from "@/pages/instructor-detail";
@@ -72,14 +73,16 @@ function AppRoutes() {
 function App() {
   return (
     <TextScaleProvider>
-      <TooltipProvider>
-        <WouterRouter base={basePath}>
-          <RouteHistoryProvider>
-            <Toaster />
-            <AppRoutes />
-          </RouteHistoryProvider>
-        </WouterRouter>
-      </TooltipProvider>
+      <AdminAuthProvider>
+        <TooltipProvider>
+          <WouterRouter base={basePath}>
+            <RouteHistoryProvider>
+              <Toaster />
+              <AppRoutes />
+            </RouteHistoryProvider>
+          </WouterRouter>
+        </TooltipProvider>
+      </AdminAuthProvider>
     </TextScaleProvider>
   );
 }

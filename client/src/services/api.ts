@@ -137,6 +137,66 @@ export interface AdminInstructorUpsertInput {
   isPublished: boolean;
 }
 
+export const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export type FeeTier = "under_30" | "30_to_50" | "50_to_100" | "over_100" | "negotiable";
+export type TaxType = "withholding_3_3" | "tax_invoice" | "both" | "other";
+
+export const FEE_TIER_OPTIONS: ReadonlyArray<{ value: FeeTier; label: string }> = [
+  { value: "under_30", label: "30만 원 미만" },
+  { value: "30_to_50", label: "30~50만 원" },
+  { value: "50_to_100", label: "50~100만 원" },
+  { value: "over_100", label: "100만 원 이상" },
+  { value: "negotiable", label: "협의 (맞춤 견적)" },
+] as const;
+
+export const TAX_TYPE_OPTIONS: ReadonlyArray<{ value: TaxType; label: string }> = [
+  { value: "withholding_3_3", label: "원천징수 (3.3%)" },
+  { value: "tax_invoice", label: "세금계산서 (사업자)" },
+  { value: "both", label: "원천징수 · 세금계산서 모두 가능" },
+  { value: "other", label: "기타 (기관별 협의)" },
+] as const;
+
+/**
+ * 관리자 전용 비공개 강사 섭외 정보 (Supabase `instructor_private_info` 1:1 매핑)
+ */
+export interface InstructorPrivateInfo {
+  instructorId: number;
+  phone: string;
+  email: string;
+  region: string;
+  feeTier: FeeTier | "";
+  feeStandard: string;
+  taxType: TaxType | "";
+  availableDays: Weekday[];
+  unavailableDays: Weekday[];
+  adminNotes: string;
+  updatedAt?: string;
+}
+
+export interface AdminInstructorQueryParams {
+  search?: string;
+  availableDays?: Weekday[];
+  feeTier?: FeeTier | "all" | "registered";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminInstructorWithPrivate extends CleanedInstructor {
+  privateInfo: InstructorPrivateInfo | null;
+}
+
+export interface PaginatedAdminInstructorsResult {
+  items: AdminInstructorWithPrivate[];
+  total: number;
+  totalAll: number;
+  registeredPrivateCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 /**
  * Supabase `resources` 테이블 대응 항목
  */
@@ -873,6 +933,254 @@ export async function upsertAdminInstructor(
   );
   writeLocalArray(LOCAL_INSTRUCTOR_OVERRIDES_KEY, [record, ...overrides]);
   return record;
+}
+
+// ============================================================================
+// 3-2. Admin-Only Instructor Private Info (Contacts, Fee, Schedule, Notes)
+//   * NEVER called on unauthenticated visitor flows.
+// ============================================================================
+const LOCAL_PRIVATE_INFO_KEY = "ebc_admin_instructor_private_info";
+
+const SEED_LOCAL_PRIVATE_INFO: Record<number, InstructorPrivateInfo> = {
+  3: {
+    instructorId: 3,
+    phone: "010-2026-0003",
+    email: "hr.kang@ebcedu-demo.kr",
+    region: "서울 · 수도권 (전국 협의)",
+    feeTier: "50_to_100",
+    feeStandard: "시간당 60만 원 / 2시간 특강 100만 원",
+    taxType: "both",
+    availableDays: ["화", "수", "목", "금"],
+    unavailableDays: ["월", "일"],
+    adminNotes: "[로컬 테스트 예시] 대기업 임원·여성리더십 출강 만족도 최상. 강의 2주 전 사전 협의 선호.",
+  },
+  6: {
+    instructorId: 6,
+    phone: "010-2026-0006",
+    email: "dh.ko@ebcedu-demo.kr",
+    region: "서울 강남 · 수도권",
+    feeTier: "30_to_50",
+    feeStandard: "시간당 40만 원 / 반일 워크숍 120만 원",
+    taxType: "tax_invoice",
+    availableDays: ["월", "수", "금"],
+    unavailableDays: ["토", "일"],
+    adminNotes: "[로컬 테스트 예시] 금융권 PB·세무 특강 전문. 법인 세금계산서 발행 가능.",
+  },
+  7: {
+    instructorId: 7,
+    phone: "010-2026-0007",
+    email: "ds.ko@ebcedu-demo.kr",
+    region: "서울 · 경기 · 지방 출강 가능",
+    feeTier: "50_to_100",
+    feeStandard: "2시간 특강 80만 원 (지방 교통비 별도)",
+    taxType: "withholding_3_3",
+    availableDays: ["월", "화", "목", "토"],
+    unavailableDays: ["일"],
+    adminNotes: "[로컬 테스트 예시] 은퇴설계·자산관리 베스트셀러 저자. 오전/오후 탄력 조율 가능.",
+  },
+};
+
+function readLocalPrivateMap(): Record<number, InstructorPrivateInfo> {
+  try {
+    const raw = localStorage.getItem(LOCAL_PRIVATE_INFO_KEY);
+    const saved = raw ? (JSON.parse(raw) as Record<string, InstructorPrivateInfo>) : {};
+    const merged: Record<number, InstructorPrivateInfo> = { ...SEED_LOCAL_PRIVATE_INFO };
+    for (const [k, v] of Object.entries(saved)) {
+      const id = Number(k);
+      if (Number.isFinite(id)) merged[id] = v;
+    }
+    return merged;
+  } catch {
+    return { ...SEED_LOCAL_PRIVATE_INFO };
+  }
+}
+
+function writeLocalPrivateMap(map: Record<number, InstructorPrivateInfo>): void {
+  try {
+    localStorage.setItem(LOCAL_PRIVATE_INFO_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
+function mapDbPrivateRow(row: any): InstructorPrivateInfo {
+  return {
+    instructorId: Number(row.instructor_id),
+    phone: row.phone || "",
+    email: row.email || "",
+    region: row.region || "",
+    feeTier: (row.fee_tier as FeeTier) || "",
+    feeStandard: row.fee_standard || "",
+    taxType: (row.tax_type as TaxType) || "",
+    availableDays: Array.isArray(row.available_days) ? (row.available_days as Weekday[]) : [],
+    unavailableDays: Array.isArray(row.unavailable_days) ? (row.unavailable_days as Weekday[]) : [],
+    adminNotes: row.admin_notes || "",
+    updatedAt: row.updated_at || undefined,
+  };
+}
+
+export async function fetchAllInstructorPrivateInfoMap(): Promise<
+  Record<number, InstructorPrivateInfo>
+> {
+  if (supabase) {
+    const { data, error } = await supabase.from("instructor_private_info").select("*");
+    if (error) throw new Error(error.message);
+    const map: Record<number, InstructorPrivateInfo> = {};
+    for (const row of data || []) {
+      const parsed = mapDbPrivateRow(row);
+      map[parsed.instructorId] = parsed;
+    }
+    return map;
+  }
+  return readLocalPrivateMap();
+}
+
+export async function getInstructorPrivateInfo(
+  instructorId: number,
+): Promise<InstructorPrivateInfo | null> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("instructor_private_info")
+      .select("*")
+      .eq("instructor_id", instructorId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapDbPrivateRow(data);
+  }
+  const map = readLocalPrivateMap();
+  return map[instructorId] || null;
+}
+
+export async function upsertInstructorPrivateInfo(
+  info: InstructorPrivateInfo,
+): Promise<InstructorPrivateInfo> {
+  const normalized: InstructorPrivateInfo = {
+    instructorId: info.instructorId,
+    phone: info.phone.trim(),
+    email: info.email.trim(),
+    region: info.region.trim(),
+    feeTier: info.feeTier || "",
+    feeStandard: info.feeStandard.trim(),
+    taxType: info.taxType || "",
+    availableDays: info.availableDays,
+    unavailableDays: info.unavailableDays.filter((d) => !info.availableDays.includes(d)),
+    adminNotes: info.adminNotes.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (supabase) {
+    const { data: userData } = await supabase.auth.getUser();
+    const { error } = await supabase.from("instructor_private_info").upsert(
+      {
+        instructor_id: normalized.instructorId,
+        phone: normalized.phone || null,
+        email: normalized.email || null,
+        region: normalized.region || null,
+        fee_tier: normalized.feeTier || null,
+        fee_standard: normalized.feeStandard || null,
+        tax_type: normalized.taxType || null,
+        available_days: normalized.availableDays,
+        unavailable_days: normalized.unavailableDays,
+        admin_notes: normalized.adminNotes || null,
+        updated_by: userData.user?.id ?? null,
+      },
+      { onConflict: "instructor_id" },
+    );
+    if (error) throw new Error(error.message);
+    return normalized;
+  }
+
+  const map = readLocalPrivateMap();
+  map[normalized.instructorId] = normalized;
+  writeLocalPrivateMap(map);
+  return normalized;
+}
+
+export async function queryAdminInstructors(
+  params: AdminInstructorQueryParams = {},
+): Promise<PaginatedAdminInstructorsResult> {
+  const { search = "", availableDays = [], feeTier = "all", page = 1, pageSize = 15 } = params;
+
+  const [allInstructors, privateMap] = await Promise.all([
+    loadAllCleanedInstructors(),
+    fetchAllInstructorPrivateInfoMap(),
+  ]);
+
+  const q = search.trim().toLowerCase();
+
+  const enriched: AdminInstructorWithPrivate[] = allInstructors.map((inst) => ({
+    ...inst,
+    privateInfo: privateMap[inst.id] || null,
+  }));
+
+  const registeredPrivateCount = enriched.filter((x) => {
+    const p = x.privateInfo;
+    return Boolean(p && (p.phone || p.email || p.feeStandard || p.feeTier || p.availableDays.length));
+  }).length;
+
+  const filtered = enriched.filter((inst) => {
+    const p = inst.privateInfo;
+
+    // Filter by required available days (AND match: instructor must be available on all selected days)
+    if (availableDays.length > 0) {
+      if (!p || !availableDays.every((day) => p.availableDays.includes(day))) {
+        return false;
+      }
+    }
+
+    // Filter by fee tier
+    if (feeTier === "registered") {
+      if (!p || (!p.feeTier && !p.feeStandard && !p.phone)) return false;
+    } else if (feeTier !== "all") {
+      if (!p || p.feeTier !== feeTier) return false;
+    }
+
+    // Keyword search (includes private region, phone, notes for admin convenience)
+    if (q) {
+      const haystack = [
+        String(inst.id),
+        inst.name,
+        inst.affiliation || "",
+        ...inst.lectureTopics,
+        ...inst.legacySpecialties,
+        p?.region || "",
+        p?.phone || "",
+        p?.feeStandard || "",
+        p?.adminNotes || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!q.split(/\s+/).every((tok) => haystack.includes(tok))) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  // Sort: instructors with private contact/fee info first when filtering, else featured -> id
+  filtered.sort((a, b) => {
+    const aHas = a.privateInfo ? 1 : 0;
+    const bHas = b.privateInfo ? 1 : 0;
+    if (aHas !== bHas) return bHas - aHas;
+    if (a.isFeatured !== b.isFeatured) return a.isFeatured ? -1 : 1;
+    return a.id - b.id;
+  });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+
+  return {
+    items: filtered.slice(start, start + pageSize),
+    total,
+    totalAll: allInstructors.length,
+    registeredPrivateCount,
+    page: safePage,
+    pageSize,
+    totalPages,
+  };
 }
 
 // ============================================================================

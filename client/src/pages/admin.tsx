@@ -16,8 +16,15 @@ import {
   Clock,
   XCircle,
   Eye,
+  PhoneCall,
+  CalendarCheck2,
+  Banknote,
+  Lock,
+  MapPin,
+  RotateCcw,
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -46,19 +53,26 @@ import {
   getPrimaryCategory,
   type PrimaryCategorySlug,
 } from "@/data/taxonomy";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { assetUrl } from "@/lib/utils";
 import {
+  WEEKDAYS,
+  FEE_TIER_OPTIONS,
+  TAX_TYPE_OPTIONS,
   fetchAdminInquiries,
   updateInquiryStatus,
   fetchAdminApplications,
   updateApplicationStatus,
-  queryCleanedInstructors,
+  queryAdminInstructors,
   upsertAdminInstructor,
+  upsertInstructorPrivateInfo,
   type AdminInquiryRecord,
   type AdminApplicationRecord,
-  type CleanedInstructor,
+  type AdminInstructorWithPrivate,
   type InquiryStatus,
   type ApplicationStatus,
+  type Weekday,
+  type FeeTier,
+  type TaxType,
 } from "@/services/api";
 
 const INQUIRY_STATUS_META: Record<InquiryStatus, { label: string; className: string }> = {
@@ -76,6 +90,18 @@ const APP_STATUS_META: Record<ApplicationStatus, { label: string; className: str
   rejected: { label: "반려", className: "bg-red-100 text-red-700 border-red-200" },
 };
 
+const formatPhoneInput = (value: string) => {
+  const nums = value.replace(/[^\d]/g, "");
+  if (nums.length <= 3) return nums;
+  if (nums.startsWith("02")) {
+    if (nums.length <= 5) return `${nums.slice(0, 2)}-${nums.slice(2)}`;
+    if (nums.length <= 9) return `${nums.slice(0, 2)}-${nums.slice(2, 5)}-${nums.slice(5)}`;
+    return `${nums.slice(0, 2)}-${nums.slice(2, 6)}-${nums.slice(6, 10)}`;
+  }
+  if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
+  return `${nums.slice(0, 3)}-${nums.slice(3, 7)}-${nums.slice(7, 11)}`;
+};
+
 interface InstructorEditState {
   id?: number;
   name: string;
@@ -91,6 +117,16 @@ interface InstructorEditState {
   isFeatured: boolean;
   isNew: boolean;
   isPublished: boolean;
+  // Admin-only private fields
+  phone: string;
+  email: string;
+  region: string;
+  feeTier: FeeTier | "";
+  feeStandard: string;
+  taxType: TaxType | "";
+  availableDays: Weekday[];
+  unavailableDays: Weekday[];
+  adminNotes: string;
 }
 
 const EMPTY_EDIT_STATE: InstructorEditState = {
@@ -107,9 +143,19 @@ const EMPTY_EDIT_STATE: InstructorEditState = {
   isFeatured: false,
   isNew: true,
   isPublished: true,
+  phone: "",
+  email: "",
+  region: "",
+  feeTier: "",
+  feeStandard: "",
+  taxType: "",
+  availableDays: [],
+  unavailableDays: [],
+  adminNotes: "",
 };
 
-function toEditState(inst: CleanedInstructor): InstructorEditState {
+function toEditState(inst: AdminInstructorWithPrivate): InstructorEditState {
+  const p = inst.privateInfo;
   return {
     id: inst.id,
     name: inst.name,
@@ -126,6 +172,15 @@ function toEditState(inst: CleanedInstructor): InstructorEditState {
     isFeatured: inst.isFeatured,
     isNew: inst.isNew,
     isPublished: inst.isPublished !== false,
+    phone: p?.phone || "",
+    email: p?.email || "",
+    region: p?.region || "",
+    feeTier: p?.feeTier || "",
+    feeStandard: p?.feeStandard || "",
+    taxType: p?.taxType || "",
+    availableDays: p?.availableDays || [],
+    unavailableDays: p?.unavailableDays || [],
+    adminNotes: p?.adminNotes || "",
   };
 }
 
@@ -137,11 +192,17 @@ export default function Admin() {
   });
 
   const { toast } = useToast();
+  const {
+    isAdmin,
+    authChecked,
+    adminEmail,
+    isSupabaseMode,
+    signInWithSupabase,
+    enterLocalAdminMode,
+    signOut,
+  } = useAdminAuth();
 
-  // Auth State
-  const [authChecked, setAuthChecked] = useState(!isSupabaseConfigured);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [adminEmail, setAdminEmail] = useState<string>("");
+  // Login Form State
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -150,42 +211,27 @@ export default function Admin() {
   const [loadingData, setLoadingData] = useState(false);
   const [inquiries, setInquiries] = useState<AdminInquiryRecord[]>([]);
   const [applications, setApplications] = useState<AdminApplicationRecord[]>([]);
-  const [instructors, setInstructors] = useState<CleanedInstructor[]>([]);
+  const [instructors, setInstructors] = useState<AdminInstructorWithPrivate[]>([]);
   const [totalInstructors, setTotalInstructors] = useState(0);
+  const [filteredInstCount, setFilteredInstCount] = useState(0);
+  const [registeredPrivateCount, setRegisteredPrivateCount] = useState(0);
 
   // Filters & Modals
   const [inquiryFilter, setInquiryFilter] = useState<string>("all");
   const [selectedInquiry, setSelectedInquiry] = useState<AdminInquiryRecord | null>(null);
   const [inquiryNotesDraft, setInquiryNotesDraft] = useState("");
   const [selectedApp, setSelectedApp] = useState<AdminApplicationRecord | null>(null);
+
+  // Admin Instructor Quick Matching Filters
   const [instSearch, setInstSearch] = useState("");
+  const [selectedDays, setSelectedDays] = useState<Weekday[]>([]);
+  const [selectedFeeTier, setSelectedFeeTier] = useState<FeeTier | "all" | "registered">("all");
   const [instPage, setInstPage] = useState(1);
   const [instTotalPages, setInstTotalPages] = useState(1);
+
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editState, setEditState] = useState<InstructorEditState>(EMPTY_EDIT_STATE);
   const [savingInstructor, setSavingInstructor] = useState(false);
-
-  // Check existing Supabase Auth session
-  useEffect(() => {
-    if (!supabase) {
-      setAuthChecked(true);
-      return;
-    }
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) {
-        setIsAuthenticated(true);
-        setAdminEmail(data.session.user.email || "");
-      }
-      setAuthChecked(true);
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(Boolean(session?.user));
-      setAdminEmail(session?.user?.email || "");
-    });
-    return () => subscription.unsubscribe();
-  }, []);
 
   const loadDashboardData = useCallback(async () => {
     setLoadingData(true);
@@ -193,12 +239,20 @@ export default function Admin() {
       const [inqList, appList, instRes] = await Promise.all([
         fetchAdminInquiries(),
         fetchAdminApplications(),
-        queryCleanedInstructors({ search: instSearch, page: instPage, pageSize: 15 }),
+        queryAdminInstructors({
+          search: instSearch,
+          availableDays: selectedDays,
+          feeTier: selectedFeeTier,
+          page: instPage,
+          pageSize: 15,
+        }),
       ]);
       setInquiries(inqList);
       setApplications(appList);
       setInstructors(instRes.items);
-      setTotalInstructors(instRes.categoryCounts.all ?? instRes.total);
+      setTotalInstructors(instRes.totalAll);
+      setFilteredInstCount(instRes.total);
+      setRegisteredPrivateCount(instRes.registeredPrivateCount);
       setInstTotalPages(instRes.totalPages);
     } catch (err: any) {
       toast({
@@ -209,24 +263,19 @@ export default function Admin() {
     } finally {
       setLoadingData(false);
     }
-  }, [instSearch, instPage, toast]);
+  }, [instSearch, selectedDays, selectedFeeTier, instPage, toast]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAdmin) {
       loadDashboardData();
     }
-  }, [isAuthenticated, loadDashboardData]);
+  }, [isAdmin, loadDashboardData]);
 
   const handleSupabaseLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
     setLoginLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail.trim(),
-        password: loginPassword,
-      });
-      if (error) throw error;
+      await signInWithSupabase(loginEmail, loginPassword);
       toast({ title: "관리자 로그인 성공", description: `${loginEmail} 계정으로 접속했습니다.` });
     } catch (err: any) {
       toast({
@@ -237,14 +286,6 @@ export default function Admin() {
     } finally {
       setLoginLoading(false);
     }
-  };
-
-  const handleLogout = async () => {
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
-    setIsAuthenticated(false);
-    setAdminEmail("");
   };
 
   const handleInquiryStatusChange = async (
@@ -274,6 +315,21 @@ export default function Admin() {
   ) => {
     try {
       const res = await updateApplicationStatus(app, nextStatus);
+      // When approving, also seed the applicant's private contact info into instructor_private_info!
+      if (nextStatus === "approved" && res.approvedInstructorId) {
+        await upsertInstructorPrivateInfo({
+          instructorId: res.approvedInstructorId,
+          phone: app.phone || "",
+          email: app.email || "",
+          region: "",
+          feeTier: "negotiable",
+          feeStandard: app.expectedFeeNote || "",
+          taxType: "",
+          availableDays: [],
+          unavailableDays: [],
+          adminNotes: `강사등록 신청서 승인 전환 (${new Date().toISOString().slice(0, 10)})`,
+        });
+      }
       await loadDashboardData();
       setSelectedApp(null);
       toast({
@@ -282,12 +338,35 @@ export default function Admin() {
             ? "강사 승인 및 DB 등록 완료"
             : `신청 상태 변경 (${APP_STATUS_META[nextStatus].label})`,
         description: res.approvedInstructorId
-          ? `${app.applicantName} 강사가 강사 목록(ID #${res.approvedInstructorId})에 즉시 등록되었습니다.`
+          ? `${app.applicantName} 강사가 강사 목록(ID #${res.approvedInstructorId}) 및 비공개 연락처 DB에 등록되었습니다.`
           : undefined,
       });
     } catch (err: any) {
       toast({ title: "처리 실패", description: err?.message, variant: "destructive" });
     }
+  };
+
+  const toggleEditDay = (day: Weekday, target: "available" | "unavailable") => {
+    setEditState((prev) => {
+      if (target === "available") {
+        const exists = prev.availableDays.includes(day);
+        return {
+          ...prev,
+          availableDays: exists
+            ? prev.availableDays.filter((d) => d !== day)
+            : [...prev.availableDays, day],
+          unavailableDays: prev.unavailableDays.filter((d) => d !== day),
+        };
+      }
+      const exists = prev.unavailableDays.includes(day);
+      return {
+        ...prev,
+        unavailableDays: exists
+          ? prev.unavailableDays.filter((d) => d !== day)
+          : [...prev.unavailableDays, day],
+        availableDays: prev.availableDays.filter((d) => d !== day),
+      };
+    });
   };
 
   const handleSaveInstructor = async (e: React.FormEvent) => {
@@ -324,9 +403,22 @@ export default function Admin() {
         isPublished: editState.isPublished,
       });
 
+      await upsertInstructorPrivateInfo({
+        instructorId: saved.id,
+        phone: editState.phone,
+        email: editState.email,
+        region: editState.region,
+        feeTier: editState.feeTier,
+        feeStandard: editState.feeStandard,
+        taxType: editState.taxType,
+        availableDays: editState.availableDays,
+        unavailableDays: editState.unavailableDays,
+        adminNotes: editState.adminNotes,
+      });
+
       toast({
-        title: editState.id ? "강사 정보 수정 완료" : "신규 강사 등록 완료",
-        description: `${saved.name} 강사 (ID #${saved.id})가 저장되었습니다.`,
+        title: editState.id ? "강사 및 섭외 정보 수정 완료" : "신규 강사 등록 완료",
+        description: `${saved.name} 강사 (ID #${saved.id})의 공개 프로필과 비공개 섭외 정보가 저장되었습니다.`,
       });
       setEditModalOpen(false);
       await loadDashboardData();
@@ -335,6 +427,13 @@ export default function Admin() {
     } finally {
       setSavingInstructor(false);
     }
+  };
+
+  const toggleFilterDay = (day: Weekday) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
+    );
+    setInstPage(1);
   };
 
   // ================= AUTH LOGIN VIEW =================
@@ -346,7 +445,7 @@ export default function Admin() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAdmin) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md space-y-4">
@@ -356,7 +455,7 @@ export default function Admin() {
             </div>
             <h1 className="text-2xl font-bold text-foreground">운영진 관리자 콘솔</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              강사 관리 · 섭외 문의 · 강사 등록 승인 백오피스
+              강사 섭외 연락처·단가 관리 · 문의 처리 · 강사 등록 승인
             </p>
           </div>
 
@@ -364,16 +463,16 @@ export default function Admin() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Shield className="w-5 h-5 text-[#0C4DA2]" />
-                {isSupabaseConfigured ? "Supabase 관리자 로그인" : "로컬 테스트 미리보기 모드"}
+                {isSupabaseMode ? "Supabase 관리자 로그인" : "로컬 테스트 미리보기 모드"}
               </CardTitle>
               <CardDescription>
-                {isSupabaseConfigured
+                {isSupabaseMode
                   ? "Supabase Auth에 등록된 운영진 계정으로 로그인하세요."
-                  : "현재 Supabase 환경변수가 미설정 상태입니다. 로컬 테스트 모드로 모든 어드민 기능을 체험할 수 있습니다."}
+                  : "로그인 시 /admin 관리 기능과 /instructors 강사 상세 모달의 [관리자 전용 섭외 패널]이 함께 활성화됩니다."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {isSupabaseConfigured ? (
+              {isSupabaseMode ? (
                 <form onSubmit={handleSupabaseLogin} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium">관리자 이메일</label>
@@ -409,20 +508,17 @@ export default function Admin() {
               ) : (
                 <div className="space-y-4">
                   <div className="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <strong>실서버 연동 안내:</strong> `.env.local` 또는 Vercel 환경변수에{" "}
-                    <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code>를 설정하면
-                    자동으로 Supabase Auth 로그인 및 실 DB 모드로 전환됩니다.
+                    <strong>보안 분리 안내:</strong> 일반 방문자에게는 강사 연락처·단가·메모가 DOM에
+                    전혀 렌더링되지 않습니다. 아래 버튼으로 관리자 세션에 입장하면 즉시 열람·편집이
+                    가능합니다.
                   </div>
                   <Button
                     type="button"
-                    onClick={() => {
-                      setIsAuthenticated(true);
-                      setAdminEmail("local-preview@ebcedu.local");
-                    }}
+                    onClick={enterLocalAdminMode}
                     className="w-full bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
                     data-testid="admin-local-enter"
                   >
-                    로컬 테스트 모드로 입장하기
+                    로컬 테스트 모드로 관리자 입장하기
                   </Button>
                 </div>
               )}
@@ -454,29 +550,31 @@ export default function Admin() {
   const pendingAppCount = applications.filter(
     (a) => a.status === "submitted" || a.status === "under_review",
   ).length;
+  const hasActiveMatchingFilters =
+    Boolean(instSearch) || selectedDays.length > 0 || selectedFeeTier !== "all";
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Top Admin Header */}
       <header className="bg-[#0C4DA2] text-white sticky top-0 z-40 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4rem] py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link to="/" className="font-bold text-lg tracking-tight hover:opacity-90">
               EBCedu <span className="font-normal text-white/80 text-sm">Admin</span>
             </Link>
             <Badge
               className={
-                isSupabaseConfigured
-                  ? "bg-emerald-500/20 text-emerald-100 border-emerald-300/30 text-[11px]"
-                  : "bg-amber-400/20 text-amber-100 border-amber-300/30 text-[11px]"
+                isSupabaseMode
+                  ? "bg-emerald-500/20 text-emerald-100 border-emerald-300/30 text-xs"
+                  : "bg-amber-400/20 text-amber-100 border-amber-300/30 text-xs"
               }
             >
               <Database className="w-3 h-3 mr-1" />
-              {isSupabaseConfigured ? "Supabase 실연동" : "로컬 테스트 모드"}
+              {isSupabaseMode ? "Supabase 실연동" : "로컬 테스트 모드"}
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
             <span className="text-xs text-white/80 hidden md:inline">{adminEmail}</span>
             <Button
               size="sm"
@@ -484,22 +582,18 @@ export default function Admin() {
               className="text-white hover:bg-white/15"
               onClick={loadDashboardData}
               disabled={loadingData}
+              aria-label="새로고침"
             >
               <RefreshCw className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`} />
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-white hover:bg-white/15"
-              asChild
-            >
-              <Link to="/">사이트 보기</Link>
+            <Button size="sm" variant="ghost" className="text-white hover:bg-white/15" asChild>
+              <Link to="/instructors">강사목록(관리자뷰)</Link>
             </Button>
             <Button
               size="sm"
               variant="secondary"
               className="bg-white/15 hover:bg-white/25 text-white border-0"
-              onClick={handleLogout}
+              onClick={signOut}
             >
               <LogOut className="w-4 h-4 mr-1" />
               로그아웃
@@ -517,6 +611,9 @@ export default function Admin() {
                 <p className="text-xs text-muted-foreground font-medium">전체 등록 강사</p>
                 <p className="text-2xl font-bold text-foreground mt-1">
                   {totalInstructors.toLocaleString()}명
+                </p>
+                <p className="text-[11px] text-[#0C4DA2] mt-0.5">
+                  섭외정보 등록: {registeredPrivateCount}명
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-[#0C4DA2]/10 text-[#0C4DA2] flex items-center justify-center">
@@ -563,39 +660,376 @@ export default function Admin() {
         </div>
 
         {/* Main Management Tabs */}
-        <Tabs defaultValue="inquiries" className="space-y-4">
-          <TabsList className="bg-white border border-border p-1 h-auto flex-wrap justify-start">
-            <TabsTrigger value="inquiries" className="data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white">
+        <Tabs defaultValue="instructors" className="space-y-4">
+          <TabsList className="bg-white border border-border p-1.5 h-auto flex-wrap justify-start gap-2">
+            <TabsTrigger
+              value="instructors"
+              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+            >
+              강사 마스터 · 빠른 매칭 ({totalInstructors.toLocaleString()})
+            </TabsTrigger>
+            <TabsTrigger
+              value="inquiries"
+              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+            >
               강의 섭외 문의 ({inquiries.length})
             </TabsTrigger>
-            <TabsTrigger value="applications" className="data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white">
+            <TabsTrigger
+              value="applications"
+              className="min-h-[44px] data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white"
+            >
               신규 강사 등록 신청 ({applications.length})
-            </TabsTrigger>
-            <TabsTrigger value="instructors" className="data-[state=active]:bg-[#0C4DA2] data-[state=active]:text-white">
-              강사 마스터 관리 ({totalInstructors.toLocaleString()})
             </TabsTrigger>
           </TabsList>
 
-          {/* ================= TAB 1: INQUIRIES ================= */}
-          <TabsContent value="inquiries" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                {(["all", "new", "in_progress", "quoted", "confirmed", "closed"] as const).map(
-                  (st) => (
+          {/* ================= TAB 1: INSTRUCTORS MASTER + QUICK MATCHING ================= */}
+          <TabsContent value="instructors" className="space-y-4">
+            {/* Quick Matching Filter Panel */}
+            <Card className="bg-white border-[#0C4DA2]/20" data-testid="admin-quick-match-panel">
+              <CardContent className="p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Input
+                      value={instSearch}
+                      onChange={(e) => {
+                        setInstSearch(e.target.value);
+                        setInstPage(1);
+                      }}
+                      placeholder="강사명, 소속, 지역, 연락처, 강사료 메모 검색..."
+                      className="pl-10 bg-white"
+                      data-testid="admin-instructor-search"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {hasActiveMatchingFilters && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setInstSearch("");
+                          setSelectedDays([]);
+                          setSelectedFeeTier("all");
+                          setInstPage(1);
+                        }}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                        필터 초기화
+                      </Button>
+                    )}
                     <Button
-                      key={st}
+                      className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+                      onClick={() => {
+                        setEditState(EMPTY_EDIT_STATE);
+                        setEditModalOpen(true);
+                      }}
+                      data-testid="admin-add-instructor"
+                    >
+                      <Plus className="w-4 h-4 mr-1.5" />
+                      신규 강사 등록
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Quick Filter Row 1: Available Weekdays (월~일) */}
+                <div className="space-y-2 pt-3 border-t border-border/60">
+                  <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <CalendarCheck2 className="w-4 h-4 text-emerald-700" />
+                    강의 가능 요일 빠른 매칭 (복수 선택 시 모두 가능한 강사 표시)
+                  </div>
+                  <div className="flex flex-wrap gap-2" data-testid="admin-filter-days">
+                    {WEEKDAYS.map((day) => {
+                      const active = selectedDays.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => toggleFilterDay(day)}
+                          data-testid={`admin-day-filter-${day}`}
+                          className={`min-h-[44px] min-w-[44px] rounded-lg border text-sm font-bold transition-colors ${
+                            active
+                              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                              : "bg-slate-50 text-foreground border-border hover:border-emerald-500"
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Filter Row 2: Fee Tier */}
+                <div className="space-y-2 pt-3 border-t border-border/60">
+                  <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <Banknote className="w-4 h-4 text-[#0C4DA2]" />
+                    강사료 구간 빠른 필터
+                  </div>
+                  <div className="flex flex-wrap gap-2" data-testid="admin-filter-fee">
+                    <Button
+                      type="button"
                       size="sm"
-                      variant={inquiryFilter === st ? "default" : "outline"}
-                      onClick={() => setInquiryFilter(st)}
+                      variant={selectedFeeTier === "all" ? "default" : "outline"}
+                      onClick={() => {
+                        setSelectedFeeTier("all");
+                        setInstPage(1);
+                      }}
                       className={
-                        inquiryFilter === st ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white" : "bg-white"
+                        selectedFeeTier === "all"
+                          ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                          : "bg-white"
                       }
                     >
-                      {st === "all" ? "전체" : INQUIRY_STATUS_META[st].label}
+                      전체 ({totalInstructors.toLocaleString()})
                     </Button>
-                  ),
-                )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={selectedFeeTier === "registered" ? "default" : "outline"}
+                      onClick={() => {
+                        setSelectedFeeTier("registered");
+                        setInstPage(1);
+                      }}
+                      className={
+                        selectedFeeTier === "registered"
+                          ? "bg-amber-600 hover:bg-amber-700 text-white"
+                          : "bg-amber-50/70 border-amber-300 text-amber-950"
+                      }
+                    >
+                      섭외정보 등록됨 ({registeredPrivateCount})
+                    </Button>
+                    {FEE_TIER_OPTIONS.map((opt) => (
+                      <Button
+                        key={opt.value}
+                        type="button"
+                        size="sm"
+                        variant={selectedFeeTier === opt.value ? "default" : "outline"}
+                        onClick={() => {
+                          setSelectedFeeTier(opt.value);
+                          setInstPage(1);
+                        }}
+                        data-testid={`admin-fee-filter-${opt.value}`}
+                        className={
+                          selectedFeeTier === opt.value
+                            ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                            : "bg-white"
+                        }
+                      >
+                        {opt.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Admin Instructors Table */}
+            <Card className="bg-white overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50/80 border-b border-border flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  매칭 결과 <strong className="text-foreground">{filteredInstCount.toLocaleString()}명</strong>
+                </span>
+                <span>섭외정보 등록 강사가 상단에 우선 표시됩니다</span>
               </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 border-b border-border text-xs text-muted-foreground">
+                    <tr>
+                      <th className="py-3 px-4">강사 / 소속</th>
+                      <th className="py-3 px-4">연락처 · 지역 (비공개)</th>
+                      <th className="py-3 px-4">강사료 · 세무</th>
+                      <th className="py-3 px-4">가능 요일</th>
+                      <th className="py-3 px-4 text-right">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {instructors.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center text-muted-foreground">
+                          선택한 요일·강사료 조건에 맞는 강사가 없습니다.
+                        </td>
+                      </tr>
+                    ) : (
+                      instructors.map((inst) => {
+                        const p = inst.privateInfo;
+                        const feeLabel = FEE_TIER_OPTIONS.find((f) => f.value === p?.feeTier)?.label;
+                        const taxLabel = TAX_TYPE_OPTIONS.find((t) => t.value === p?.taxType)?.label;
+                        return (
+                          <tr key={inst.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={inst.photoUrl}
+                                  alt={inst.name}
+                                  onError={(e) => {
+                                    e.currentTarget.src = assetUrl(
+                                      "/images/instructors/placeholder.webp",
+                                    );
+                                  }}
+                                  className="w-10 h-11 rounded object-cover object-top bg-slate-100 border border-border flex-shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-mono text-[11px] text-muted-foreground">
+                                      #{inst.id}
+                                    </span>
+                                    <span className="font-bold text-foreground">{inst.name}</span>
+                                    {inst.isFeatured && (
+                                      <Badge className="bg-[#0C4DA2] text-white text-[10px] px-1.5 py-0">
+                                        추천
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-muted-foreground line-clamp-1 max-w-[220px]">
+                                    {inst.affiliation || "-"}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {inst.primaryCategories.slice(0, 2).map((slug) => (
+                                      <Badge key={slug} variant="secondary" className="text-[10px] px-1.5 py-0">
+                                        {getPrimaryCategory(slug)?.shortName || slug}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-3 px-4 text-xs">
+                              {p?.phone ? (
+                                <a
+                                  href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}
+                                  className="inline-flex items-center gap-1.5 font-bold text-[#0C4DA2] hover:underline py-1"
+                                >
+                                  <PhoneCall className="w-3.5 h-3.5" />
+                                  {p.phone}
+                                </a>
+                              ) : (
+                                <span className="text-muted-foreground">연락처 미등록</span>
+                              )}
+                              {p?.region && (
+                                <div className="text-muted-foreground flex items-center gap-1 mt-0.5">
+                                  <MapPin className="w-3 h-3 flex-shrink-0" />
+                                  <span>{p.region}</span>
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4 text-xs">
+                              {feeLabel || p?.feeStandard ? (
+                                <div className="space-y-0.5">
+                                  {feeLabel && (
+                                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[11px]">
+                                      {feeLabel}
+                                    </Badge>
+                                  )}
+                                  {p?.feeStandard && (
+                                    <div className="text-foreground/90 max-w-[200px] line-clamp-1">
+                                      {p.feeStandard}
+                                    </div>
+                                  )}
+                                  {taxLabel && (
+                                    <div className="text-[11px] text-muted-foreground">
+                                      {taxLabel}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground">미등록</span>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4">
+                              {p?.availableDays && p.availableDays.length > 0 ? (
+                                <div className="flex flex-wrap gap-1 max-w-[140px]">
+                                  {p.availableDays.map((d) => (
+                                    <span
+                                      key={d}
+                                      className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[11px]"
+                                    >
+                                      {d}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">미지정</span>
+                              )}
+                            </td>
+
+                            <td className="py-3 px-4 text-right">
+                              <div className="inline-flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="text-xs"
+                                  onClick={() => {
+                                    setEditState(toEditState(inst));
+                                    setEditModalOpen(true);
+                                  }}
+                                  data-testid={`admin-edit-inst-${inst.id}`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5 mr-1" />
+                                  수정
+                                </Button>
+                                <Button size="sm" variant="ghost" className="text-xs" asChild>
+                                  <Link to={`/instructor/${inst.id}`}>보기</Link>
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="p-3.5 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  페이지 {instPage} / {instTotalPages}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={instPage <= 1}
+                    onClick={() => setInstPage((p) => Math.max(1, p - 1))}
+                  >
+                    이전
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={instPage >= instTotalPages}
+                    onClick={() => setInstPage((p) => Math.min(instTotalPages, p + 1))}
+                  >
+                    다음
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </TabsContent>
+
+          {/* ================= TAB 2: INQUIRIES ================= */}
+          <TabsContent value="inquiries" className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {(["all", "new", "in_progress", "quoted", "confirmed", "closed"] as const).map(
+                (st) => (
+                  <Button
+                    key={st}
+                    size="sm"
+                    variant={inquiryFilter === st ? "default" : "outline"}
+                    onClick={() => setInquiryFilter(st)}
+                    className={
+                      inquiryFilter === st ? "bg-[#0C4DA2] hover:bg-[#093B7E] text-white" : "bg-white"
+                    }
+                  >
+                    {st === "all" ? "전체" : INQUIRY_STATUS_META[st].label}
+                  </Button>
+                ),
+              )}
             </div>
 
             <div className="space-y-3">
@@ -617,7 +1051,13 @@ export default function Admin() {
                             <span className="text-xs text-muted-foreground">({inq.department})</span>
                           )}
                           <span className="text-xs text-muted-foreground">
-                            · {inq.contactName} / {inq.contactPhone}
+                            · {inq.contactName} /{" "}
+                            <a
+                              href={`tel:${inq.contactPhone.replace(/[^\d+]/g, "")}`}
+                              className="text-[#0C4DA2] font-semibold hover:underline"
+                            >
+                              {inq.contactPhone}
+                            </a>
                           </span>
                         </div>
 
@@ -652,7 +1092,7 @@ export default function Admin() {
                             handleInquiryStatusChange(inq.id, val as InquiryStatus, inq.adminNotes)
                           }
                         >
-                          <SelectTrigger className="w-[125px] h-9 text-xs bg-white">
+                          <SelectTrigger className="w-[130px] text-xs bg-white">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -683,7 +1123,7 @@ export default function Admin() {
             </div>
           </TabsContent>
 
-          {/* ================= TAB 2: INSTRUCTOR APPLICATIONS ================= */}
+          {/* ================= TAB 3: INSTRUCTOR APPLICATIONS ================= */}
           <TabsContent value="applications" className="space-y-3">
             {applications.length === 0 ? (
               <Card className="p-10 text-center text-muted-foreground">
@@ -706,7 +1146,15 @@ export default function Admin() {
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground flex flex-wrap gap-3">
-                        <span>연락처: {app.phone}</span>
+                        <span>
+                          연락처:{" "}
+                          <a
+                            href={`tel:${app.phone.replace(/[^\d+]/g, "")}`}
+                            className="text-[#0C4DA2] font-semibold hover:underline"
+                          >
+                            {app.phone}
+                          </a>
+                        </span>
                         <span>이메일: {app.email}</span>
                         {app.expectedFeeNote && <span>희망 강사료: {app.expectedFeeNote}</span>}
                       </div>
@@ -714,13 +1162,13 @@ export default function Admin() {
                         {app.categoryIds.map((cid) => {
                           const cat = PRIMARY_CATEGORIES.find((c) => c.id === cid);
                           return cat ? (
-                            <Badge key={cid} variant="secondary" className="text-[11px]">
+                            <Badge key={cid} variant="secondary" className="text-xs">
                               {cat.name}
                             </Badge>
                           ) : null;
                         })}
                         {app.lectureTopics.slice(0, 3).map((t, i) => (
-                          <Badge key={i} variant="outline" className="text-[11px]">
+                          <Badge key={i} variant="outline" className="text-xs">
                             {t}
                           </Badge>
                         ))}
@@ -773,146 +1221,6 @@ export default function Admin() {
               ))
             )}
           </TabsContent>
-
-          {/* ================= TAB 3: INSTRUCTORS MASTER ================= */}
-          <TabsContent value="instructors" className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative w-full sm:w-96">
-                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  value={instSearch}
-                  onChange={(e) => {
-                    setInstSearch(e.target.value);
-                    setInstPage(1);
-                  }}
-                  placeholder="강사명, 소속, 강의주제 검색..."
-                  className="pl-9 bg-white"
-                />
-              </div>
-
-              <Button
-                className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
-                onClick={() => {
-                  setEditState(EMPTY_EDIT_STATE);
-                  setEditModalOpen(true);
-                }}
-                data-testid="admin-add-instructor"
-              >
-                <Plus className="w-4 h-4 mr-1.5" />
-                신규 강사 등록
-              </Button>
-            </div>
-
-            <Card className="bg-white overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 border-b border-border text-xs text-muted-foreground">
-                    <tr>
-                      <th className="py-3 px-4">ID</th>
-                      <th className="py-3 px-4">강사명 / 소속</th>
-                      <th className="py-3 px-4">8대 대분류</th>
-                      <th className="py-3 px-4">상태</th>
-                      <th className="py-3 px-4 text-right">관리</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {instructors.map((inst) => (
-                      <tr key={inst.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
-                          #{inst.id}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3">
-                            <img
-                              src={inst.photoUrl}
-                              alt={inst.name}
-                              onError={(e) => {
-                                e.currentTarget.src = "/images/instructors/placeholder.webp";
-                              }}
-                              className="w-9 h-10 rounded object-cover object-top bg-slate-100 border border-border"
-                            />
-                            <div>
-                              <div className="font-semibold text-foreground">{inst.name}</div>
-                              <div className="text-xs text-muted-foreground line-clamp-1 max-w-xs">
-                                {inst.affiliation || "-"}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex flex-wrap gap-1">
-                            {inst.primaryCategories.slice(0, 2).map((slug) => (
-                              <Badge key={slug} variant="secondary" className="text-[11px]">
-                                {getPrimaryCategory(slug)?.shortName || slug}
-                              </Badge>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex gap-1">
-                            {inst.isFeatured && (
-                              <Badge className="bg-[#0C4DA2] text-white text-[10px]">추천</Badge>
-                            )}
-                            {inst.isNew && (
-                              <Badge className="bg-emerald-100 text-emerald-700 text-[10px]">
-                                신규
-                              </Badge>
-                            )}
-                            {!inst.isFeatured && !inst.isNew && (
-                              <span className="text-xs text-muted-foreground">일반</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="inline-flex gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 text-xs"
-                              onClick={() => {
-                                setEditState(toEditState(inst));
-                                setEditModalOpen(true);
-                              }}
-                            >
-                              <Pencil className="w-3.5 h-3.5 mr-1" />
-                              수정
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-8 text-xs" asChild>
-                              <Link to={`/instructor/${inst.id}`}>보기</Link>
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="p-3.5 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  페이지 {instPage} / {instTotalPages}
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={instPage <= 1}
-                    onClick={() => setInstPage((p) => Math.max(1, p - 1))}
-                  >
-                    이전
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={instPage >= instTotalPages}
-                    onClick={() => setInstPage((p) => Math.min(instTotalPages, p + 1))}
-                  >
-                    다음
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
         </Tabs>
       </main>
 
@@ -936,8 +1244,16 @@ export default function Admin() {
               <div className="space-y-4 text-sm">
                 <div className="rounded-lg bg-slate-50 border border-border p-3.5 space-y-1 text-xs">
                   <div>희망 분야: {selectedInquiry.topicOrCategory || "-"}</div>
-                  <div>교육 대상 / 인원: {selectedInquiry.targetAudience} / {selectedInquiry.expectedHeadcount ? `${selectedInquiry.expectedHeadcount}명` : "미입력"}</div>
-                  <div>희망 일정 / 방식: {selectedInquiry.preferredDate || "미정"} / {selectedInquiry.locationOrFormat || "-"}</div>
+                  <div>
+                    교육 대상 / 인원: {selectedInquiry.targetAudience} /{" "}
+                    {selectedInquiry.expectedHeadcount
+                      ? `${selectedInquiry.expectedHeadcount}명`
+                      : "미입력"}
+                  </div>
+                  <div>
+                    희망 일정 / 방식: {selectedInquiry.preferredDate || "미정"} /{" "}
+                    {selectedInquiry.locationOrFormat || "-"}
+                  </div>
                   <div>예상 예산: {selectedInquiry.budgetRange || "-"}</div>
                 </div>
                 <div>
@@ -994,12 +1310,15 @@ export default function Admin() {
               <DialogHeader>
                 <DialogTitle>{selectedApp.applicantName} 강사 등록 지원서</DialogTitle>
                 <DialogDescription>
-                  {selectedApp.affiliation || "소속 미입력"} · {selectedApp.phone} · {selectedApp.email}
+                  {selectedApp.affiliation || "소속 미입력"} · {selectedApp.phone} ·{" "}
+                  {selectedApp.email}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 text-sm">
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground mb-1">대표 강의 주제</div>
+                  <div className="text-xs font-semibold text-muted-foreground mb-1">
+                    대표 강의 주제
+                  </div>
                   <ul className="list-disc pl-5 space-y-1">
                     {selectedApp.lectureTopics.map((t, i) => (
                       <li key={i}>{t}</li>
@@ -1020,7 +1339,9 @@ export default function Admin() {
                 )}
                 {selectedApp.externalActivities && (
                   <div>
-                    <div className="text-xs font-semibold text-muted-foreground mb-1">출강/대외활동</div>
+                    <div className="text-xs font-semibold text-muted-foreground mb-1">
+                      출강/대외활동
+                    </div>
                     <p className="whitespace-pre-line text-xs">{selectedApp.externalActivities}</p>
                   </div>
                 )}
@@ -1043,127 +1364,301 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
-      {/* Instructor Add / Edit Modal */}
+      {/* Instructor Add / Edit Modal (Public Profile + Admin-Only Private Info) */}
       <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[88vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editState.id ? `강사 정보 수정 (#${editState.id})` : "신규 강사 등록"}
             </DialogTitle>
             <DialogDescription>
-              강사 프로필 정보를 입력·수정하면 즉시 강사소개 페이지에 반영됩니다.
+              공개 프로필 정보와 관리자 전용 섭외 연락처·강사료·강의 가능 요일을 함께 관리합니다.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSaveInstructor} className="space-y-4 text-sm">
-            <div className="grid sm:grid-cols-2 gap-3">
+          <form onSubmit={handleSaveInstructor} className="space-y-5 text-sm">
+            {/* Section A: Admin-Only Private Booking Info */}
+            <div className="rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
+                <Lock className="w-4 h-4 text-amber-700" />
+                관리자 전용 비공개 섭외 정보 (일반 방문자 미노출)
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold block mb-1">휴대전화</label>
+                  <Input
+                    value={editState.phone}
+                    onChange={(e) =>
+                      setEditState({ ...editState, phone: formatPhoneInput(e.target.value) })
+                    }
+                    placeholder="010-1234-5678"
+                    className="bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">이메일</label>
+                  <Input
+                    type="email"
+                    value={editState.email}
+                    onChange={(e) => setEditState({ ...editState, email: e.target.value })}
+                    placeholder="instructor@domain.com"
+                    className="bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-semibold block mb-1">거주 / 활동 지역</label>
+                  <Input
+                    value={editState.region}
+                    onChange={(e) => setEditState({ ...editState, region: e.target.value })}
+                    placeholder="서울·수도권 / 전국"
+                    className="bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">강사료 구간</label>
+                  <Select
+                    value={editState.feeTier || "none"}
+                    onValueChange={(v) =>
+                      setEditState({
+                        ...editState,
+                        feeTier: v === "none" ? "" : (v as FeeTier),
+                      })
+                    }
+                  >
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="구간 선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">미지정</SelectItem>
+                      {FEE_TIER_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">세무 / 정산 구분</label>
+                  <Select
+                    value={editState.taxType || "none"}
+                    onValueChange={(v) =>
+                      setEditState({
+                        ...editState,
+                        taxType: v === "none" ? "" : (v as TaxType),
+                      })
+                    }
+                  >
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="구분 선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">미지정</SelectItem>
+                      {TAX_TYPE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-semibold block mb-1">강사명 *</label>
+                <label className="text-xs font-semibold block mb-1">강사료 상세 기준</label>
                 <Input
-                  required
-                  value={editState.name}
-                  onChange={(e) => setEditState({ ...editState, name: e.target.value })}
-                  placeholder="홍길동"
+                  value={editState.feeStandard}
+                  onChange={(e) => setEditState({ ...editState, feeStandard: e.target.value })}
+                  placeholder="예: 시간당 40만 원 / 2시간 70만 원 (지방 교통비 별도)"
+                  className="bg-white"
                 />
               </div>
-              <div>
-                <label className="text-xs font-semibold block mb-1">현직 / 소속</label>
-                <Input
-                  value={editState.affiliation}
-                  onChange={(e) => setEditState({ ...editState, affiliation: e.target.value })}
-                  placeholder="○○연구소 대표 / ○○대 교수"
-                />
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-emerald-800 block mb-1.5">
+                    강의 가능 요일
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {WEEKDAYS.map((day) => {
+                      const active = editState.availableDays.includes(day);
+                      return (
+                        <button
+                          key={`ed-av-${day}`}
+                          type="button"
+                          onClick={() => toggleEditDay(day, "available")}
+                          className={`min-h-[44px] min-w-[44px] rounded-lg border text-xs font-bold ${
+                            active
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "bg-white text-foreground border-border"
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-red-700 block mb-1.5">
+                    강의 불가 요일
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {WEEKDAYS.map((day) => {
+                      const active = editState.unavailableDays.includes(day);
+                      return (
+                        <button
+                          key={`ed-un-${day}`}
+                          type="button"
+                          onClick={() => toggleEditDay(day, "unavailable")}
+                          className={`min-h-[44px] min-w-[44px] rounded-lg border text-xs font-bold ${
+                            active
+                              ? "bg-red-600 text-white border-red-600"
+                              : "bg-white text-foreground border-border"
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-semibold block mb-1.5">8대 대분류 (복수 선택)</label>
-              <div className="flex flex-wrap gap-1.5">
-                {PRIMARY_CATEGORIES.map((cat) => {
-                  const selected = editState.primaryCategories.includes(cat.slug);
-                  return (
-                    <button
-                      key={cat.slug}
-                      type="button"
-                      onClick={() => {
-                        const next = selected
-                          ? editState.primaryCategories.filter((s) => s !== cat.slug)
-                          : [...editState.primaryCategories, cat.slug];
-                        setEditState({ ...editState, primaryCategories: next });
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-xs border ${
-                        selected
-                          ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
-                          : "bg-white text-foreground border-border"
-                      }`}
-                    >
-                      {cat.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold block mb-1">대표 강의 주제 (줄바꿈 구분)</label>
-              <Textarea
-                value={editState.lectureTopicsText}
-                onChange={(e) => setEditState({ ...editState, lectureTopicsText: e.target.value })}
-                className="min-h-[70px]"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold block mb-1">주요 경력 (줄바꿈 구분)</label>
-              <Textarea
-                value={editState.careerText}
-                onChange={(e) => setEditState({ ...editState, careerText: e.target.value })}
-                className="min-h-[90px]"
-              />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold block mb-1">학력 (줄바꿈 구분)</label>
+                <label className="text-xs font-semibold block mb-1">섭외 히스토리 메모</label>
                 <Textarea
-                  value={editState.educationText}
-                  onChange={(e) => setEditState({ ...editState, educationText: e.target.value })}
-                  className="min-h-[70px]"
+                  value={editState.adminNotes}
+                  onChange={(e) => setEditState({ ...editState, adminNotes: e.target.value })}
+                  placeholder="과거 출강 만족도, 선호 일정, 유의사항 등을 기록하세요."
+                  className="bg-white min-h-[76px]"
                 />
               </div>
+            </div>
+
+            {/* Section B: Public Profile Info */}
+            <div className="space-y-3">
+              <div className="text-xs font-bold text-[#0C4DA2] pb-1 border-b border-border/60">
+                공개 프로필 정보 (홈페이지 노출)
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold block mb-1">강사명 *</label>
+                  <Input
+                    required
+                    value={editState.name}
+                    onChange={(e) => setEditState({ ...editState, name: e.target.value })}
+                    placeholder="홍길동"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">현직 / 소속</label>
+                  <Input
+                    value={editState.affiliation}
+                    onChange={(e) => setEditState({ ...editState, affiliation: e.target.value })}
+                    placeholder="○○연구소 대표 / ○○대 교수"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-semibold block mb-1">대외활동 / 출강처</label>
+                <label className="text-xs font-semibold block mb-1.5">8대 대분류 (복수 선택)</label>
+                <div className="flex flex-wrap gap-2">
+                  {PRIMARY_CATEGORIES.map((cat) => {
+                    const selected = editState.primaryCategories.includes(cat.slug);
+                    return (
+                      <button
+                        key={cat.slug}
+                        type="button"
+                        onClick={() => {
+                          const next = selected
+                            ? editState.primaryCategories.filter((s) => s !== cat.slug)
+                            : [...editState.primaryCategories, cat.slug];
+                          setEditState({ ...editState, primaryCategories: next });
+                        }}
+                        className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-full text-xs border ${
+                          selected
+                            ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
+                            : "bg-white text-foreground border-border"
+                        }`}
+                      >
+                        {cat.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold block mb-1">대표 강의 주제 (줄바꿈 구분)</label>
                 <Textarea
-                  value={editState.externalActivitiesText}
+                  value={editState.lectureTopicsText}
                   onChange={(e) =>
-                    setEditState({ ...editState, externalActivitiesText: e.target.value })
+                    setEditState({ ...editState, lectureTopicsText: e.target.value })
                   }
                   className="min-h-[70px]"
                 />
               </div>
-            </div>
 
-            <div className="flex flex-wrap gap-6 pt-2 border-t border-border">
-              <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                <Switch
-                  checked={editState.isFeatured}
-                  onCheckedChange={(v) => setEditState({ ...editState, isFeatured: v })}
+              <div>
+                <label className="text-xs font-semibold block mb-1">주요 경력 (줄바꿈 구분)</label>
+                <Textarea
+                  value={editState.careerText}
+                  onChange={(e) => setEditState({ ...editState, careerText: e.target.value })}
+                  className="min-h-[84px]"
                 />
-                이달의 추천강사
-              </label>
-              <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                <Switch
-                  checked={editState.isNew}
-                  onCheckedChange={(v) => setEditState({ ...editState, isNew: v })}
-                />
-                신규강사 뱃지
-              </label>
-              <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                <Switch
-                  checked={editState.isPublished}
-                  onCheckedChange={(v) => setEditState({ ...editState, isPublished: v })}
-                />
-                홈페이지 공개
-              </label>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold block mb-1">학력 (줄바꿈 구분)</label>
+                  <Textarea
+                    value={editState.educationText}
+                    onChange={(e) =>
+                      setEditState({ ...editState, educationText: e.target.value })
+                    }
+                    className="min-h-[70px]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold block mb-1">대외활동 / 출강처</label>
+                  <Textarea
+                    value={editState.externalActivitiesText}
+                    onChange={(e) =>
+                      setEditState({ ...editState, externalActivitiesText: e.target.value })
+                    }
+                    className="min-h-[70px]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-6 pt-2 border-t border-border">
+                <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium cursor-pointer">
+                  <Switch
+                    checked={editState.isFeatured}
+                    onCheckedChange={(v) => setEditState({ ...editState, isFeatured: v })}
+                  />
+                  이달의 추천강사
+                </label>
+                <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium cursor-pointer">
+                  <Switch
+                    checked={editState.isNew}
+                    onCheckedChange={(v) => setEditState({ ...editState, isNew: v })}
+                  />
+                  신규강사 뱃지
+                </label>
+                <label className="inline-flex items-center gap-2 min-h-[44px] text-xs font-medium cursor-pointer">
+                  <Switch
+                    checked={editState.isPublished}
+                    onCheckedChange={(v) => setEditState({ ...editState, isPublished: v })}
+                  />
+                  홈페이지 공개
+                </label>
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t">
