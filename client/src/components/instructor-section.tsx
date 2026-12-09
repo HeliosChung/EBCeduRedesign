@@ -12,12 +12,14 @@ import {
   ShieldCheck,
   UserPlus,
   CheckCircle2,
+  Lock,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "wouter";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import {
   instructors as instructorList,
   focusTracks,
@@ -242,6 +244,7 @@ const EXCLUDED_PUBLIC_INSTRUCTOR_IDS = new Set(["han-suna", "jung-seungil"]);
 
 export default function InstructorSection() {
   const [selectedTrack, setSelectedTrack] = useState<string>("all");
+  const { isAdmin } = useAdminAuth();
 
   const visibleInstructors = instructorList.filter(
     (item) => !EXCLUDED_PUBLIC_INSTRUCTOR_IDS.has(item.id),
@@ -270,6 +273,45 @@ export default function InstructorSection() {
             협력 강사 네트워크(Tier 2)를 투명하고 안전하게 운영합니다.
           </p>
         </div>
+
+        {/* Strict Admin-Only Global Quick Dispatch Bar on Home (0 DOM nodes when !isAdmin) */}
+        {isAdmin && (
+          <div
+            data-testid="home-admin-instructor-bar"
+            className="mb-8 rounded-xl border-2 border-amber-300 bg-amber-50/85 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-lg bg-amber-500 text-white inline-flex items-center justify-center flex-shrink-0">
+                <Lock className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-amber-950 break-keep">
+                  관리자 모드 활성 · 전체 강사 연락처 열람 · 즉시 수정 · 고객 SNS 공유 가능
+                </div>
+                <p className="text-xs text-amber-900/80 break-keep mt-0.5">
+                  강사 검색 화면에서 어떤 강사를 열어도 연락처·강사료·음성메모·SNS 공유 버튼이 즉시 표시됩니다.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto flex-shrink-0">
+              <Button
+                asChild
+                size="sm"
+                className="flex-1 sm:flex-initial min-h-[48px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+              >
+                <Link to="/instructors">강사 검색 · SNS 즉시 공유</Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="flex-1 sm:flex-initial min-h-[48px] bg-white border-amber-300 text-amber-950 hover:bg-amber-100"
+              >
+                <Link to="/admin">관리자 콘솔</Link>
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Option B Track Filter Tabs */}
         <div className="mb-10">

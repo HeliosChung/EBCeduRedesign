@@ -69,7 +69,13 @@ const trackStyles: Record<
   },
 };
 
-function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstructor }) {
+function CleanedInstructorDetailView({
+  instructor,
+  onInstructorUpdated,
+}: {
+  instructor: CleanedInstructor;
+  onInstructorUpdated: (updated: CleanedInstructor) => void;
+}) {
   const { isAdmin } = useAdminAuth();
   const inquiryParams = new URLSearchParams({
     instructorId: String(instructor.id),
@@ -170,7 +176,10 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
         {isAdmin && (
           <div className="mb-8">
-            <AdminInstructorPrivatePanel instructor={instructor} />
+            <AdminInstructorPrivatePanel
+              instructor={instructor}
+              onInstructorUpdated={onInstructorUpdated}
+            />
           </div>
         )}
         <div className="grid md:grid-cols-3 gap-8">
@@ -624,7 +633,12 @@ export default function InstructorDetail() {
   }
 
   if (cleanedInstructor) {
-    return <CleanedInstructorDetailView instructor={cleanedInstructor} />;
+    return (
+      <CleanedInstructorDetailView
+        instructor={cleanedInstructor}
+        onInstructorUpdated={(updated) => setCleanedInstructor(updated)}
+      />
+    );
   }
 
   if (curatedInstructor) {

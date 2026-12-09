@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Menu, Phone } from "lucide-react";
+import { Menu, Phone, Lock, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
 import {
@@ -15,6 +15,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { navigationConfig, type MenuItem } from "./nav.config";
 import TextScaleToggle from "./text-scale-toggle";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { company } from "@/data";
 import { cn, assetUrl } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const { isAdmin, adminEmail, signOut } = useAdminAuth();
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
@@ -77,6 +79,38 @@ export default function Header() {
         scrolled && "shadow-md",
       )}
     >
+      {/* Global Admin Session Indicator Bar (Strictly rendered ONLY when authenticated as admin) */}
+      {isAdmin && (
+        <div
+          data-testid="global-admin-mode-bar"
+          className="bg-[#0A2E5C] text-white border-b border-amber-400/50"
+        >
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-2 min-w-0">
+            <Link
+              to="/admin"
+              data-testid="header-admin-console-link"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 text-xs font-bold transition-colors touch-manipulation min-w-0"
+            >
+              <Lock className="w-3.5 h-3.5 flex-shrink-0 text-amber-300" aria-hidden="true" />
+              <span className="truncate">
+                관리자 모드
+                {adminEmail ? ` (${adminEmail})` : ""}
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              data-testid="header-admin-logout"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 active:scale-[0.98] text-white border border-white/25 text-xs font-bold transition-all cursor-pointer touch-manipulation flex-shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+              <span>로그아웃</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Desktop Top Utility Bar: Contact + HCI Typography Scale Toggle */}
       <div className="hidden lg:block bg-slate-50/90 border-b border-border/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">

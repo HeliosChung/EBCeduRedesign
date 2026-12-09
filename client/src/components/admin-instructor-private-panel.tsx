@@ -11,6 +11,9 @@ import {
   Pencil,
   Save,
   X,
+  Eye,
+  EyeOff,
+  UserCog,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,12 +27,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import {
   WEEKDAYS,
   FEE_TIER_OPTIONS,
   TAX_TYPE_OPTIONS,
   getInstructorPrivateInfo,
   upsertInstructorPrivateInfo,
+  upsertAdminInstructor,
   type CleanedInstructor,
   type InstructorPrivateInfo,
   type Weekday,
@@ -42,7 +47,27 @@ import { prependAdminMemoSummary } from "@/lib/admin-memo-parser";
 
 interface AdminInstructorPrivatePanelProps {
   instructor: CleanedInstructor;
+  initialEditMode?: boolean;
   onSaved?: (info: InstructorPrivateInfo) => void;
+  onInstructorUpdated?: (updated: CleanedInstructor) => void;
+}
+
+interface InlineProfileDraft {
+  name: string;
+  affiliation: string;
+  lectureTopicsText: string;
+  careerText: string;
+  isHidden: boolean;
+}
+
+function makeProfileDraft(inst: CleanedInstructor): InlineProfileDraft {
+  return {
+    name: inst.name || "",
+    affiliation: inst.affiliation || "",
+    lectureTopicsText: (inst.lectureTopics || []).join("\n"),
+    careerText: (inst.career || []).join("\n"),
+    isHidden: Boolean(inst.isHidden || inst.isPublished === false),
+  };
 }
 
 const formatPhoneInput = (value: string) => {
@@ -74,13 +99,16 @@ function makeEmptyPrivateInfo(instructorId: number): InstructorPrivateInfo {
 
 export default function AdminInstructorPrivatePanel({
   instructor,
+  initialEditMode = false,
   onSaved,
+  onInstructorUpdated,
 }: AdminInstructorPrivatePanelProps) {
+  const { isAdmin } = useAdminAuth();
   const instructorId = instructor.id;
   const instructorName = instructor.name;
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(initialEditMode);
   const [saving, setSaving] = useState(false);
   const [info, setInfo] = useState<InstructorPrivateInfo>(() =>
     makeEmptyPrivateInfo(instructorId),
@@ -88,11 +116,19 @@ export default function AdminInstructorPrivatePanel({
   const [draft, setDraft] = useState<InstructorPrivateInfo>(() =>
     makeEmptyPrivateInfo(instructorId),
   );
+  const [profileDraft, setProfileDraft] = useState<InlineProfileDraft>(() =>
+    makeProfileDraft(instructor),
+  );
 
   useEffect(() => {
+    setProfileDraft(makeProfileDraft(instructor));
+  }, [instructor]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
     let cancelled = false;
     setLoading(true);
-    setEditing(false);
+    setEditing(initialEditMode);
     getInstructorPrivateInfo(instructorId).then((loaded) => {
       if (!cancelled) {
         const next = loaded || makeEmptyPrivateInfo(instructorId);
@@ -104,7 +140,10 @@ export default function AdminInstructorPrivatePanel({
     return () => {
       cancelled = true;
     };
-  }, [instructorId]);
+  }, [instructorId, initialEditMode, isAdmin]);
+
+  // Strict defense-in-depth DOM guard for unauthenticated visitors
+  if (!isAdmin) return null;
 
   const toggleDay = (day: Weekday, target: "available" | "unavailable") => {
     setDraft((prev) => {
@@ -168,16 +207,56 @@ export default function AdminInstructorPrivatePanel({
   };
 
   const handleSave = async () => {
+    const trimmedName = profileDraft.name.trim();
+    if (!trimmedName) {
+      toast({
+        title: "강사명을 입력해 주세요",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSaving(true);
     try {
+      const splitLines = (text: string) =>
+        text
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+      const updatedInstructor = await upsertAdminInstructor({
+        id: instructor.id,
+        name: trimmedName,
+        affiliation: profileDraft.affiliation.trim(),
+        photoUrl: instructor.photoUrl,
+        hasOriginalPhoto: instructor.hasOriginalPhoto,
+        primaryCategories:
+          instructor.primaryCategories.length > 0
+            ? instructor.primaryCategories
+            : ["leadership-comm"],
+        subCategories: instructor.subCategories || [],
+        lectureTopics: splitLines(profileDraft.lectureTopicsText),
+        education: instructor.education || [],
+        career: splitLines(profileDraft.careerText),
+        externalActivities: instructor.externalActivities || [],
+        publications: instructor.publications || [],
+        etc: instructor.etc || "",
+        isFeatured: instructor.isFeatured,
+        isNew: instructor.isNew,
+        isHidden: profileDraft.isHidden,
+        isPublished: !profileDraft.isHidden,
+      });
+
       const saved = await upsertInstructorPrivateInfo(draft);
       setInfo(saved);
       setDraft(saved);
+      setProfileDraft(makeProfileDraft(updatedInstructor));
       setEditing(false);
       onSaved?.(saved);
+      onInstructorUpdated?.(updatedInstructor);
       toast({
-        title: "관리자 섭외 정보가 저장되었습니다",
-        description: `${instructorName} 강사의 연락처·단가·일정 정보가 반영되었습니다.`,
+        title: "프로필 및 관리자 정보가 저장되었습니다",
+        description: `${updatedInstructor.name} 강사의 프로필·연락처·단가·노출 설정이 즉시 반영되었습니다.`,
       });
     } catch (err: any) {
       toast({
@@ -237,13 +316,14 @@ export default function AdminInstructorPrivatePanel({
             variant="outline"
             onClick={() => {
               setDraft(info);
+              setProfileDraft(makeProfileDraft(instructor));
               setEditing(true);
             }}
-            className="bg-white border-amber-300 text-amber-950 hover:bg-amber-100 text-xs"
+            className="bg-white border-amber-300 text-amber-950 hover:bg-amber-100 text-xs min-h-[48px]"
             data-testid="admin-private-edit-btn"
           >
             <Pencil className="w-3.5 h-3.5 mr-1" />
-            {hasAnyInfo ? "섭외 정보 수정" : "섭외 정보 입력"}
+            프로필 정보 수정
           </Button>
         ) : (
           <div className="flex items-center gap-2">
@@ -253,9 +333,10 @@ export default function AdminInstructorPrivatePanel({
               variant="outline"
               onClick={() => {
                 setDraft(info);
+                setProfileDraft(makeProfileDraft(instructor));
                 setEditing(false);
               }}
-              className="bg-white text-xs"
+              className="bg-white text-xs min-h-[48px]"
             >
               <X className="w-3.5 h-3.5 mr-1" />
               취소
@@ -265,7 +346,7 @@ export default function AdminInstructorPrivatePanel({
               size="sm"
               disabled={saving}
               onClick={handleSave}
-              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white text-xs"
+              className="bg-[#0C4DA2] hover:bg-[#093B7E] text-white text-xs min-h-[48px]"
               data-testid="admin-private-save-btn"
             >
               <Save className="w-3.5 h-3.5 mr-1" />
@@ -278,8 +359,101 @@ export default function AdminInstructorPrivatePanel({
       {loading ? (
         <div className="h-20 rounded-lg bg-amber-100/60 animate-pulse" />
       ) : editing ? (
-        /* ================= EDIT MODE ================= */
-        <div className="space-y-3 text-xs">
+        /* ================= UNIFIED INLINE EDIT MODE ================= */
+        <div className="space-y-4 text-xs" data-testid="admin-inline-edit-form">
+          {/* Section 1: Public Profile Quick Edit (No /admin redirect needed) */}
+          <div className="rounded-lg bg-white/95 border border-amber-200 p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+              <div className="inline-flex items-center gap-1.5 font-bold text-[#0C4DA2]">
+                <UserCog className="w-4 h-4 flex-shrink-0" />
+                <span>공개 프로필 빠른 수정 (오탈자 · 노출 상태)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setProfileDraft((prev) => ({ ...prev, isHidden: !prev.isHidden }))
+                }
+                data-testid="admin-inline-visibility-toggle"
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer touch-manipulation ${
+                  profileDraft.isHidden
+                    ? "bg-red-50 text-red-700 border-red-300"
+                    : "bg-emerald-50 text-emerald-800 border-emerald-300"
+                }`}
+              >
+                {profileDraft.isHidden ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" />
+                    일반 화면 숨김
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5" />
+                    일반 화면 노출 중
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-foreground block mb-1">강사명 *</label>
+                <Input
+                  value={profileDraft.name}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                  placeholder="강사 성명"
+                  className="bg-white"
+                  data-testid="admin-inline-name-input"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-foreground block mb-1">소속 · 현직</label>
+                <Input
+                  value={profileDraft.affiliation}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({ ...prev, affiliation: e.target.value }))
+                  }
+                  placeholder="현직 소속/직함"
+                  className="bg-white"
+                  data-testid="admin-inline-affiliation-input"
+                />
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-foreground block mb-1">
+                  대표 강의주제 (줄바꿈 구분)
+                </label>
+                <Textarea
+                  value={profileDraft.lectureTopicsText}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({
+                      ...prev,
+                      lectureTopicsText: e.target.value,
+                    }))
+                  }
+                  className="bg-white min-h-[76px]"
+                  data-testid="admin-inline-topics-input"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-foreground block mb-1">
+                  주요 경력 (줄바꿈 구분)
+                </label>
+                <Textarea
+                  value={profileDraft.careerText}
+                  onChange={(e) =>
+                    setProfileDraft((prev) => ({ ...prev, careerText: e.target.value }))
+                  }
+                  className="bg-white min-h-[76px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Admin Private Recruiting Info */}
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="font-semibold text-amber-950 block mb-1">휴대전화 (원터치 발신)</label>

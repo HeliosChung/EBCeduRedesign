@@ -19,11 +19,13 @@ import {
   ExternalLink,
   UserPlus,
   Building2,
+  Pencil,
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { useTextScale } from "@/hooks/use-text-scale";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import AdminInstructorPrivatePanel from "@/components/admin-instructor-private-panel";
+import AdminClientShareButton from "@/components/admin-client-share-button";
 import ExecutiveContactPill from "@/components/executive-contact-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -93,10 +95,13 @@ function getPageNumbers(current: number, total: number): Array<number | "ellipsi
 function InstructorCatalogCard({
   instructor,
   onOpenModal,
+  onQuickEdit,
 }: {
   instructor: CleanedInstructor;
   onOpenModal: (inst: CleanedInstructor) => void;
+  onQuickEdit?: (inst: CleanedInstructor) => void;
 }) {
+  const { isAdmin } = useAdminAuth();
   const primaryLabels = instructor.primaryCategories
     .slice(0, 2)
     .map((slug) => getPrimaryCategory(slug)?.shortName || slug);
@@ -232,6 +237,33 @@ function InstructorCatalogCard({
             <Link to={buildInquiryLink(instructor)}>섭외 문의</Link>
           </Button>
         </div>
+
+        {/* Strict Admin-Only Quick Controls on Public Catalog Cards (0 DOM nodes when !isAdmin) */}
+        {isAdmin && (
+          <div
+            data-testid={`card-admin-bar-${instructor.id}`}
+            className="mt-2 pt-2 border-t border-amber-200 bg-amber-50/70 -mx-4 px-4 pb-1 -mb-1 space-y-1.5"
+          >
+            <div className="grid grid-cols-2 adaptive-grid-2 gap-1.5">
+              <AdminClientShareButton
+                instructor={instructor}
+                variant="compact"
+                className="w-full min-h-[48px] px-2 text-xs"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => (onQuickEdit ? onQuickEdit(instructor) : onOpenModal(instructor))}
+                data-testid={`card-admin-edit-${instructor.id}`}
+                className="w-full min-h-[48px] px-2 text-xs bg-white border-amber-300 text-amber-950 hover:bg-amber-100 touch-manipulation"
+              >
+                <Pencil className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
+                <span>프로필 수정</span>
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -240,11 +272,15 @@ function InstructorCatalogCard({
 function InstructorDetailModal({
   instructor,
   open,
+  initialEditMode,
   onOpenChange,
+  onInstructorUpdated,
 }: {
   instructor: CleanedInstructor | null;
   open: boolean;
+  initialEditMode?: boolean;
   onOpenChange: (v: boolean) => void;
+  onInstructorUpdated?: (updated: CleanedInstructor) => void;
 }) {
   const { isAdmin } = useAdminAuth();
   if (!instructor) return null;
@@ -294,7 +330,13 @@ function InstructorDetailModal({
 
         <div className="p-6 space-y-5 text-sm">
           {/* Strict Admin-Only Private Panel: Not rendered in DOM for non-admin visitors */}
-          {isAdmin && <AdminInstructorPrivatePanel instructor={instructor} />}
+          {isAdmin && (
+            <AdminInstructorPrivatePanel
+              instructor={instructor}
+              initialEditMode={initialEditMode}
+              onInstructorUpdated={onInstructorUpdated}
+            />
+          )}
 
           {/* Subcategories & Legacy Tags */}
           {(instructor.subCategories.length > 0 || instructor.legacySpecialties.length > 0) && (
@@ -447,6 +489,26 @@ export default function InstructorsCategory() {
   const [loading, setLoading] = useState<boolean>(true);
   const [result, setResult] = useState<PaginatedInstructorsResult | null>(null);
   const [modalInstructor, setModalInstructor] = useState<CleanedInstructor | null>(null);
+  const [modalInitialEdit, setModalInitialEdit] = useState<boolean>(false);
+
+  const handleInstructorUpdated = (updated: CleanedInstructor) => {
+    setModalInstructor(updated);
+    setResult((prev) => {
+      if (!prev) return prev;
+      if (updated.isHidden || updated.isPublished === false) {
+        const nextItems = prev.items.filter((item) => item.id !== updated.id);
+        return {
+          ...prev,
+          items: nextItems,
+          total: Math.max(0, prev.total - 1),
+        };
+      }
+      return {
+        ...prev,
+        items: prev.items.map((item) => (item.id === updated.id ? updated : item)),
+      };
+    });
+  };
 
   const activeCategoryMeta = activeCategory !== "all" ? getPrimaryCategory(activeCategory) : undefined;
   const subCategoriesForActive = useMemo(
@@ -820,7 +882,14 @@ export default function InstructorsCategory() {
                 <InstructorCatalogCard
                   key={inst.id}
                   instructor={inst}
-                  onOpenModal={(item) => setModalInstructor(item)}
+                  onOpenModal={(item) => {
+                    setModalInitialEdit(false);
+                    setModalInstructor(item);
+                  }}
+                  onQuickEdit={(item) => {
+                    setModalInitialEdit(true);
+                    setModalInstructor(item);
+                  }}
                 />
               ))}
             </div>
@@ -932,9 +1001,12 @@ export default function InstructorsCategory() {
       <InstructorDetailModal
         instructor={modalInstructor}
         open={Boolean(modalInstructor)}
+        initialEditMode={modalInitialEdit}
+        onInstructorUpdated={handleInstructorUpdated}
         onOpenChange={(open) => {
           if (!open) {
             setModalInstructor(null);
+            setModalInitialEdit(false);
             const sp = new URLSearchParams(window.location.search);
             if (sp.has("instructorId")) {
               sp.delete("instructorId");

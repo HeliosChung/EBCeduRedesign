@@ -229,14 +229,15 @@ export default function Admin() {
     authChecked,
     adminEmail,
     isSupabaseMode,
-    signInWithSupabase,
-    enterLocalAdminMode,
+    lockedSecondsLeft,
+    signIn,
     signOut,
   } = useAdminAuth();
 
   // Login Form State
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
 
   // Dashboard Data State
@@ -327,13 +328,20 @@ export default function Admin() {
   const handleSupabaseLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginLoading(true);
+    setLoginError("");
     try {
-      await signInWithSupabase(loginEmail, loginPassword);
-      toast({ title: "관리자 로그인 성공", description: `${loginEmail} 계정으로 접속했습니다.` });
-    } catch (err: any) {
+      await signIn(loginEmail, loginPassword);
+      setLoginPassword("");
       toast({
-        title: "로그인 실패",
-        description: err?.message || "이메일 또는 비밀번호를 확인해 주세요.",
+        title: "관리자 인증 완료",
+        description: `${loginEmail.trim()} 계정으로 전역 관리자 모드가 활성화되었습니다.`,
+      });
+    } catch (err: any) {
+      const msg = err?.message || "이메일 또는 비밀번호를 확인해 주세요.";
+      setLoginError(msg);
+      toast({
+        title: "관리자 인증 실패",
+        description: msg,
         variant: "destructive",
       });
     } finally {
@@ -662,65 +670,85 @@ export default function Admin() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Shield className="w-5 h-5 text-[#0C4DA2]" />
-                {isSupabaseMode ? "Supabase 관리자 로그인" : "로컬 테스트 미리보기 모드"}
+                {isSupabaseMode ? "Supabase 관리자 인증" : "이비씨에듀 관리자 보안 로그인"}
               </CardTitle>
               <CardDescription>
                 {isSupabaseMode
-                  ? "Supabase Auth에 등록된 운영진 계정으로 로그인하세요."
-                  : "로그인 시 /admin 관리 기능과 /instructors 강사 상세 모달의 [관리자 전용 섭외 패널]이 함께 활성화됩니다."}
+                  ? "허가된 운영진 화이트리스트 계정(Supabase Auth)으로 로그인하세요."
+                  : "허가된 관리자 이메일과 마스터 비밀번호 인증을 통과한 경우에만 전역 관리자 모드가 활성화됩니다."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {isSupabaseMode ? (
-                <form onSubmit={handleSupabaseLogin} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">관리자 이메일</label>
-                    <Input
-                      type="email"
-                      required
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="admin@ebcedu.co.kr"
-                      data-testid="admin-login-email"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-medium">비밀번호</label>
-                    <Input
-                      type="password"
-                      required
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="••••••••"
-                      data-testid="admin-login-password"
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={loginLoading}
-                    className="w-full bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
-                    data-testid="admin-login-submit"
-                  >
-                    {loginLoading ? "로그인 중..." : "로그인"}
-                  </Button>
-                </form>
-              ) : (
-                <div className="space-y-4">
-                  <div className="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <strong>보안 분리 안내:</strong> 일반 방문자에게는 강사 연락처·단가·메모가 DOM에
-                    전혀 렌더링되지 않습니다. 아래 버튼으로 관리자 세션에 입장하면 즉시 열람·편집이
-                    가능합니다.
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={enterLocalAdminMode}
-                    className="w-full bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
-                    data-testid="admin-local-enter"
-                  >
-                    로컬 테스트 모드로 관리자 입장하기
-                  </Button>
+              <div className="rounded-lg bg-slate-50 border border-border p-3 text-xs text-muted-foreground leading-relaxed">
+                <strong className="text-foreground">보안 안내:</strong> 비로그인 방문자에게는 강사
+                연락처·강사료·내부 메모·SNS 공유·수정 버튼이 DOM에 전혀 렌더링되지 않습니다. 로그인
+                세션은 브라우저 탭 종료 시 또는 8시간 후 자동 만료됩니다.
+              </div>
+
+              <form onSubmit={handleSupabaseLogin} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="admin-login-email" className="text-sm font-medium">
+                    관리자 이메일 (화이트리스트)
+                  </label>
+                  <Input
+                    id="admin-login-email"
+                    type="email"
+                    required
+                    autoComplete="username"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="sdhankr@gmail.com"
+                    data-testid="admin-login-email"
+                  />
                 </div>
-              )}
+                <div className="space-y-1.5">
+                  <label htmlFor="admin-login-password" className="text-sm font-medium">
+                    {isSupabaseMode ? "비밀번호" : "관리자 마스터 비밀번호"}
+                  </label>
+                  <Input
+                    id="admin-login-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    data-testid="admin-login-password"
+                  />
+                </div>
+
+                {loginError && (
+                  <div
+                    role="alert"
+                    data-testid="admin-login-error"
+                    className="rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-xs font-medium text-red-700"
+                  >
+                    {loginError}
+                  </div>
+                )}
+
+                {lockedSecondsLeft > 0 && (
+                  <div
+                    role="alert"
+                    className="rounded-lg bg-amber-50 border border-amber-300 px-3 py-2.5 text-xs font-semibold text-amber-900"
+                  >
+                    보안 잠금 활성 중: {lockedSecondsLeft}초 후 다시 로그인할 수 있습니다.
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={loginLoading || lockedSecondsLeft > 0}
+                  className="w-full min-h-[48px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white font-semibold"
+                  data-testid="admin-login-submit"
+                >
+                  {loginLoading
+                    ? "인증 확인 중..."
+                    : lockedSecondsLeft > 0
+                      ? `잠금 해제 대기 (${lockedSecondsLeft}초)`
+                      : "관리자 인증 로그인"}
+                </Button>
+              </form>
 
               <div className="pt-2 border-t border-border text-center">
                 <Link
