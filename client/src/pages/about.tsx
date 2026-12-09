@@ -22,6 +22,7 @@ import Footer from "@/components/footer";
 import PageUtilityLinks from "@/components/page-utility-links";
 import KgabAutobiographySection from "@/components/kgab-autobiography-section";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { ClientRecordCard } from "@/components/clients-section";
 import { company, historyMilestones, clientRecords, businessPillars } from "@/data";
 
 const coreValues = [
@@ -289,17 +290,9 @@ export default function AboutPage() {
           <h2 className="text-2xl sm:text-3xl font-bold text-center text-foreground mb-8">
             {language === "ko" ? "주요 고객사 및 수행 실적" : "Key Clients & Track Record"}
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start adaptive-grid-2">
             {clientRecords.map((c) => (
-              <Card key={c.id}>
-                <CardContent className="p-5">
-                  <Badge variant="secondary" className="text-xs mb-2">
-                    {c.sector}
-                  </Badge>
-                  <div className="font-bold text-foreground mb-1">{c.clientName}</div>
-                  <div className="text-xs text-primary font-medium">{c.projectTitle}</div>
-                </CardContent>
-              </Card>
+              <ClientRecordCard key={c.id} record={c} />
             ))}
           </div>
         </div>

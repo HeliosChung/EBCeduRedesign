@@ -73,7 +73,8 @@ export interface FocusTrackMeta {
 
 export interface ClientTrackRecord {
   id: string;
-  sector: "대기업" | "금융권" | "공공·유통·대학";
+  sector: "대기업" | "금융권" | "공공·정부" | "유통·대학";
+  sectorBadge?: string;
   clientName: string;
   projectTitle: string;
   summary: string;

@@ -27,21 +27,21 @@ interface KgabAutobiographySectionProps {
 
 const PATENTS = [
   {
-    no: "특허 출원 1호",
+    no: "특허 출원 1호 · 10-2026-0235494",
     icon: Mic,
     title: "음성 구술 서사 평준화 · 주체적 편집권 인증 · 5차원 생애사 아카이빙",
     summary:
       "제임스 비렌(James E. Birren) 지시적 자서전(GAB) 이론을 AI 파이프라인으로 구현. 음성 구술에서 사건·감각·감정을 추출해 1,200~1,500자로 서사를 평준화하고, 저자 본인의 주체적 퇴고('빨간 펜 3단어 수술' · 원저자 음성 승인)를 통과한 원고를 실물 종이책(POD)으로 출판합니다.",
   },
   {
-    no: "특허 출원 2호",
+    no: "특허 출원 2호 · 10-2026-0255126",
     icon: Users,
     title: "무설정 초대 링크 · 한국어 호칭·조사 결합 · 침묵 복원 세대공감 대화 자서전",
     summary:
       "복잡한 앱 설치나 로그인 없이 초대 링크 하나로 가족·세대가 함께 대화하며, 시니어의 말 멈춤(침묵)을 복원하는 누적 구술 및 음향 인터록 기술로 자연스러운 세대공감 대화 자서전을 완성합니다.",
   },
   {
-    no: "특허 출원 3호",
+    no: "특허 출원 3호 · 10-2026-0255128",
     icon: Video,
     title: "사진·짧은 영상 멀티모달 장면 산책 · 무서버 온디바이스 영상 자서전 자동 생성",
     summary:
@@ -153,7 +153,7 @@ export default function KgabAutobiographySection({
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-white/80 mt-0.5 leading-snug break-keep">
-                경영학 박사 · 평생교육사 · 사회복지사 · 『누구나 쉽게 쓰는 AI 자서전 수업』 시리즈 01~03 저자
+                한양대 경영학 박사 · 연세대 HRD 석사 · 교보생명·교보문고 31년 · 사회복지사 1급 · 평생교육사 · 『AI 자서전 수업』 시리즈 저자
               </p>
             </div>
           </div>

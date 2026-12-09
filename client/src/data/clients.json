@@ -1,60 +1,172 @@
 {
   "clients": [
     {
-      "id": "samsung-cio",
+      "id": "samsung-group",
       "sector": "대기업",
-      "clientName": "삼성그룹 · 삼성SDS",
-      "projectTitle": "CIO 양성과정 · 미래전략가 · Six Sigma · Stanford 영재과정",
-      "summary": "1999년부터 삼성그룹 CIO·미래기획가 양성과정, Six Sigma 및 SCM 해외 벤치마킹, 삼성SDS IT꿈나무(스탠포드대 제휴) 프로그램을 다년간 수행했습니다."
+      "sectorBadge": "대기업",
+      "clientName": "삼성그룹",
+      "projectTitle": "CIO 양성과정 · 미래전략가 · Six Sigma 연수",
+      "summary": "1999년부터 삼성그룹 CIO·미래기획가 양성과정, Six Sigma 및 SCM 해외 벤치마킹 프로그램을 다년간 수행했습니다."
+    },
+    {
+      "id": "samsung-sds",
+      "sector": "대기업",
+      "sectorBadge": "대기업",
+      "clientName": "삼성SDS",
+      "projectTitle": "IT꿈나무(스탠포드대 제휴) 글로벌 인재과정",
+      "summary": "삼성SDS IT꿈나무(스탠포드대 제휴) 및 글로벌 IT 역량 강화 프로그램을 수행했습니다."
     },
     {
       "id": "woongjin",
       "sector": "대기업",
+      "sectorBadge": "대기업",
       "clientName": "웅진그룹",
       "projectTitle": "전 팀장 성과주의 코칭과정 (7차수)",
       "summary": "그룹사 전 팀장을 대상으로 현장 성과 창출과 구성원 동기부여를 결합한 맞춤형 성과주의 코칭 과정을 개발·운영했습니다."
     },
     {
-      "id": "kt-nongshim",
+      "id": "kt",
       "sector": "대기업",
-      "clientName": "KT · 농심",
-      "projectTitle": "글로벌 전략 및 기업 벤치마킹 연수",
-      "summary": "기업별 핵심 경영 이슈에 맞춘 Action Learning 기반 해외 선진기업 벤치마킹과 현업 적용 워크숍을 기획·운영했습니다."
+      "sectorBadge": "대기업",
+      "clientName": "KT",
+      "projectTitle": "글로벌 전략 및 선진기업 벤치마킹 연수",
+      "summary": "핵심 경영 이슈에 맞춘 Action Learning 기반 해외 선진기업 벤치마킹과 현업 적용 워크숍을 기획·운영했습니다."
+    },
+    {
+      "id": "nongshim",
+      "sector": "대기업",
+      "sectorBadge": "대기업",
+      "clientName": "농심",
+      "projectTitle": "핵심인재 Action Learning 및 현업 적용 워크숍",
+      "summary": "조직 혁신과 실행력 강화를 위한 맞춤형 액션러닝 및 리더십 워크숍을 수행했습니다."
+    },
+    {
+      "id": "ssangyong-cne",
+      "sector": "대기업",
+      "sectorBadge": "대기업",
+      "clientName": "쌍용C&E",
+      "projectTitle": "현장관리자 마스터 리더십 향상 과정 (동해·영월공장 3차수·16H)",
+      "summary": "동해·영월공장 현장관리자를 대상으로 3차수·16시간 마스터 리더십 향상 과정을 운영했습니다."
+    },
+    {
+      "id": "jy-yeongdong",
+      "sector": "대기업",
+      "sectorBadge": "대기업",
+      "clientName": "제이영동고속도로",
+      "projectTitle": "현장근로자 특별안전보건교육 및 터널·순찰 리스크 컨설팅",
+      "summary": "현장근로자 특별안전보건교육과 터널·순찰 업무 리스크 컨설팅을 수행했습니다."
     },
     {
       "id": "kyobo-life",
       "sector": "금융권",
-      "clientName": "교보생명 · 알리안츠 · PCA · 대한생명",
-      "projectTitle": "전사 영업관리자(BM·RM) 육성 (AMTC · ROS)",
-      "summary": "미국 LIMRA 제휴 기반 영업관리자 리크루팅(EMRC)·코칭(EMCC)·리더십(EMLC) 프로그램과 전사 영업관리자 육성과정을 수행했습니다."
+      "sectorBadge": "금융권",
+      "clientName": "교보생명",
+      "projectTitle": "전사 영업관리자(BM·RM) 육성 (AMTC·ROS)",
+      "summary": "미국 LIMRA 제휴 기반 영업관리자 리크루팅(EMRC)·코칭(EMCC)·리더십(EMLC) 및 전사 영업관리자 육성과정을 수행했습니다."
     },
     {
-      "id": "banks",
+      "id": "hanwha-life",
       "sector": "금융권",
-      "clientName": "신한은행 · 하나은행",
-      "projectTitle": "금융권 핵심인재 역량강화 및 글로벌 연수",
-      "summary": "금융 환경 변화에 대응하는 영업·마케팅·리더십 실무 교육과 해외 선진 금융기관 벤치마킹 과정을 지원했습니다."
+      "sectorBadge": "금융권",
+      "clientName": "한화생명 (구 대한생명)",
+      "projectTitle": "영업관리자 코칭·리더십 역량강화 과정",
+      "summary": "보험 영업현장 관리자 리더십 및 성과 코칭 프로그램을 운영했습니다."
     },
     {
-      "id": "kyobo-book",
-      "sector": "공공·유통·대학",
-      "clientName": "교보문고",
-      "projectTitle": "임원선발 및 전 임원 역량 Assessment Center 컨설팅",
-      "summary": "객관적 역량 진단 도구(ECAT)를 기반으로 임원 선발 기준 수립 및 전 임원 대상 역량 평가센터(Assessment Center)를 구축·운영했습니다."
+      "id": "allianz-pca",
+      "sector": "금융권",
+      "sectorBadge": "금융권",
+      "clientName": "알리안츠 · PCA생명",
+      "projectTitle": "글로벌 기준 영업관리자 육성 프로그램",
+      "summary": "외국계 생보사 영업관리자 리크루팅 및 코칭 체계를 구축·운영했습니다."
+    },
+    {
+      "id": "shinhan-bank",
+      "sector": "금융권",
+      "sectorBadge": "금융권",
+      "clientName": "신한은행",
+      "projectTitle": "금융권 핵심인재 역량강화 및 글로벌 연수",
+      "summary": "급변하는 금융 환경에 대응하는 영업·마케팅·리더십 실무 교육 및 해외 선진 금융기관 벤치마킹을 수행했습니다."
+    },
+    {
+      "id": "hana-bank",
+      "sector": "금융권",
+      "sectorBadge": "금융권",
+      "clientName": "하나은행",
+      "projectTitle": "영업·마케팅 리더십 및 글로벌 금융 벤치마킹",
+      "summary": "금융권 핵심 인재 대상 실무 리더십 및 글로벌 연수 과정을 지원했습니다."
     },
     {
       "id": "kotra",
-      "sector": "공공·유통·대학",
-      "clientName": "KOTRA 아카데미 · 정보통신부",
-      "projectTitle": "연수사업 표준화 컨설팅 및 정부 해외 벤치마킹",
-      "summary": "KOTRA 아카데미 연수사업·프로그램 운영 표준화 컨설팅과 정보통신부 Backup Center·SUN Microsystems 해외 전략 벤치마킹을 수행했습니다."
+      "sector": "공공·정부",
+      "sectorBadge": "공공·정부",
+      "clientName": "KOTRA 아카데미",
+      "projectTitle": "연수사업 및 프로그램 운영 표준화 컨설팅",
+      "summary": "KOTRA 아카데미 연수사업·교육 프로그램 운영 체계 표준화 컨설팅을 수행했습니다."
     },
     {
-      "id": "universities",
-      "sector": "공공·유통·대학",
-      "clientName": "한양대학교 · 대학 누리사업",
-      "projectTitle": "Global IT Expert Program 및 대학 연수과정",
+      "id": "mic",
+      "sector": "공공·정부",
+      "sectorBadge": "공공·정부",
+      "clientName": "정보통신부 (현 과학기술정보통신부)",
+      "projectTitle": "Backup Center·SUN Microsystems 해외 전략 벤치마킹",
+      "summary": "정부 핵심 IT 정책 및 해외 선진 인프라 전략 벤치마킹 연수를 수행했습니다."
+    },
+    {
+      "id": "ktr",
+      "sector": "공공·정부",
+      "sectorBadge": "공공·연구",
+      "clientName": "한국화학융합시험연구원 (KTR)",
+      "projectTitle": "승진후보자 역량평가(CBI) 체계 구축 및 7개 센터 CX 진단 컨설팅",
+      "summary": "승진후보자 역량평가(CBI) 체계를 구축하고 인사이트워커스 7개 센터 고객경험(CX) 진단 컨설팅을 수행했습니다."
+    },
+    {
+      "id": "gj-foundation",
+      "sector": "공공·정부",
+      "sectorBadge": "공공·정부",
+      "clientName": "광주경제진흥상생일자리재단",
+      "projectTitle": "소상공인 상생보험 제안서 평가위원 및 경영주치의 컨설팅",
+      "summary": "광주 소상공인 상생보험 제안서 평가위원으로 참여하고 소상공인 경영주치의 컨설팅을 수행했습니다."
+    },
+    {
+      "id": "sbiz-edu",
+      "sector": "공공·정부",
+      "sectorBadge": "공공·정부",
+      "clientName": "한국소상공인교육진흥원",
+      "projectTitle": "부천 강남시장 디지털 상인대학 생성형 AI(Gemini) 실습 교육",
+      "summary": "부천 강남시장 상인을 대상으로 생성형 AI(Gemini) 실습 중심 디지털 상인대학 교육을 진행했습니다."
+    },
+    {
+      "id": "gangseo-care",
+      "sector": "공공·정부",
+      "sectorBadge": "복지·공공",
+      "clientName": "강서나눔돌봄센터",
+      "projectTitle": "사회복지 현장 AI 실무·홍보물 제작 직무역량 강화 실습 교육",
+      "summary": "사회복지 현장 종사자 대상 AI 실무 및 홍보물 제작 직무역량 강화 실습 교육을 진행했습니다."
+    },
+    {
+      "id": "kyobo-book",
+      "sector": "유통·대학",
+      "sectorBadge": "유통·기업",
+      "clientName": "교보문고",
+      "projectTitle": "임원선발 및 전 임원 역량 Assessment Center 컨설팅",
+      "summary": "객관적 역량 진단 도구(ECAT)를 기반으로 임원 선발 기준 수립 및 전 임원 대상 역량평가센터(Assessment Center)를 구축·운영했습니다."
+    },
+    {
+      "id": "hanyang",
+      "sector": "유통·대학",
+      "sectorBadge": "대학",
+      "clientName": "한양대학교",
+      "projectTitle": "대학 누리사업 · Global IT Expert Program",
       "summary": "미국 주요 대학·기업 네트워크와 연계한 글로벌 IT 전문가 과정 및 대학 특성화 연수 프로그램을 기획·운영했습니다."
+    },
+    {
+      "id": "knut",
+      "sector": "유통·대학",
+      "sectorBadge": "대학",
+      "clientName": "국립한국교통대학교",
+      "projectTitle": "중소기업 CEO ChatGPT 활용 R&D 계획서 기초·심화과정 및 RISE 평생학습 자문",
+      "summary": "중소기업 CEO 대상 ChatGPT 활용 R&D 계획서 작성 기초·심화과정을 운영하고 RISE 평생학습 자문을 수행했습니다."
     }
   ],
   "milestones": [
@@ -110,12 +222,12 @@
       "details": [
         "제임스 비렌(James E. Birren) 이론 기반 한국형 지시적 자서전(K-GAB) 교육·강사 양성과정 및 3부작 교재 체계 구축",
         "생성형 AI·음성 구술 기반 자서전 웹앱 및 교육·업무 자동화 SW 솔루션 자체 개발",
-        "교육컨설팅·출판·SW 개발이 유기적으로 결합된 통합 성장 파트너로 도약"
+        "KTR 역량평가·쌍용C&E 리더십·제이영동고속도로 안전보건 및 AI 교육 등 공공·산업 현장 수행 확대"
       ],
       "detailsEn": [
         "Developed Korean Guided Autobiography (K-GAB) senior curriculum, instructor training & 3-volume series",
         "Engineered AI/voice-assisted education web apps and workflow automation software solutions",
-        "Advancing as an integrated partner uniting HRD consulting, publishing, and AI/SW development"
+        "Expanded delivery across KTR competency assessment, Ssangyong C&E leadership, highway safety and AI training"
       ]
     }
   ]
