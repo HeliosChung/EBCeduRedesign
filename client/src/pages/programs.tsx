@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { useTextScale } from "@/hooks/use-text-scale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +78,7 @@ function ProgramCard({ program }: { program: Program }) {
 
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center gap-1.5 mb-2">
-          <Badge variant="outline" className="text-[11px] font-mono">
+          <Badge variant="outline" className="text-xs font-mono">
             {program.code}
           </Badge>
           <Badge
@@ -87,12 +88,12 @@ function ProgramCard({ program }: { program: Program }) {
             {program.focusTrackLabel}
           </Badge>
           {program.assetGrade === "A" && (
-            <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 text-[11px]">
+            <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 text-xs">
               최신 실전 교안
             </Badge>
           )}
           {program.isPopular === "true" && (
-            <Badge variant="secondary" className="bg-accent text-accent-foreground text-[11px]">
+            <Badge variant="secondary" className="bg-accent text-accent-foreground text-xs">
               대표 과정
             </Badge>
           )}
@@ -103,7 +104,7 @@ function ProgramCard({ program }: { program: Program }) {
         </h3>
 
         <p
-          className="text-muted-foreground text-sm leading-relaxed mt-1"
+          className="text-muted-foreground text-sm leading-[1.65] mt-1.5"
           data-testid={`description-${program.id}`}
         >
           {program.description}
@@ -112,27 +113,27 @@ function ProgramCard({ program }: { program: Program }) {
 
       <CardContent className="pt-0 flex flex-col flex-1">
         <div className="space-y-4 flex-1">
-          <div className="space-y-1.5 text-xs sm:text-sm bg-muted/50 rounded-lg p-3">
-            <div className="flex items-center text-foreground">
-              <Clock className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
+          <div className="space-y-1.5 text-sm bg-muted/50 rounded-lg p-3">
+            <div className="flex items-start text-foreground">
+              <Clock className="w-4 h-4 mr-2 mt-1 text-primary flex-shrink-0" />
               <span data-testid={`duration-${program.id}`}>{program.duration}</span>
             </div>
-            <div className="flex items-center text-muted-foreground">
-              <Users className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
+            <div className="flex items-start text-muted-foreground">
+              <Users className="w-4 h-4 mr-2 mt-1 text-primary flex-shrink-0" />
               <span>{program.target}</span>
             </div>
-            <div className="flex items-center text-muted-foreground">
-              <Monitor className="w-4 h-4 mr-2 text-primary flex-shrink-0" />
+            <div className="flex items-start text-muted-foreground">
+              <Monitor className="w-4 h-4 mr-2 mt-1 text-primary flex-shrink-0" />
               <span>{program.delivery}</span>
             </div>
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-semibold text-xs text-foreground">핵심 특징</h4>
+            <h4 className="font-semibold text-sm text-foreground">핵심 특징</h4>
             <ul className="space-y-1.5">
               {program.features.map((feature, index) => (
-                <li key={index} className="flex items-start text-xs text-muted-foreground">
-                  <CheckCircle className="w-3.5 h-3.5 mr-2 mt-0.5 text-green-600 flex-shrink-0" />
+                <li key={index} className="flex items-start text-sm text-muted-foreground leading-[1.65]">
+                  <CheckCircle className="w-4 h-4 mr-2 mt-1 text-green-600 flex-shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
@@ -141,13 +142,13 @@ function ProgramCard({ program }: { program: Program }) {
 
           {program.expectedOutcomes.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-border">
-              <h4 className="font-semibold text-xs text-foreground flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <h4 className="font-semibold text-sm text-foreground flex items-center gap-1">
+                <Sparkles className="w-4 h-4 text-primary" />
                 기대효과
               </h4>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {program.expectedOutcomes.map((outcome, index) => (
-                  <li key={index} className="text-xs text-muted-foreground leading-relaxed pl-2 border-l-2 border-primary/30">
+                  <li key={index} className="text-sm text-muted-foreground leading-[1.65] pl-2.5 border-l-2 border-primary/30">
                     {outcome}
                   </li>
                 ))}
@@ -156,12 +157,12 @@ function ProgramCard({ program }: { program: Program }) {
           )}
 
           <div className="space-y-1.5 pt-2 border-t border-border">
-            <h4 className="font-semibold text-xs text-foreground">주요 모듈</h4>
+            <h4 className="font-semibold text-sm text-foreground">주요 모듈</h4>
             <div className="flex flex-wrap gap-1.5">
               {program.curriculum.map((mod, idx) => (
                 <span
                   key={idx}
-                  className="text-[11px] px-2 py-0.5 bg-muted rounded text-muted-foreground"
+                  className="text-xs px-2.5 py-0.5 bg-muted rounded text-muted-foreground"
                 >
                   {mod}
                 </span>
@@ -171,19 +172,19 @@ function ProgramCard({ program }: { program: Program }) {
 
           {(program.recommendedInstructorTags.length > 0 || matchedInstructor) && (
             <div className="space-y-1.5 pt-2 border-t border-border">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="font-semibold text-xs text-foreground flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-semibold text-sm text-foreground flex items-center gap-1">
                   <Tag className="w-3.5 h-3.5 text-primary" />
                   추천 강사 태그
                 </h4>
                 {matchedInstructor && (
                   <Link
                     to={`/instructor/${matchedInstructor.id}`}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline truncate max-w-[60%]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     data-testid={`link-instructor-${program.id}`}
                   >
-                    <UserCheck className="w-3 h-3 flex-shrink-0" />
-                    <span className="truncate">{matchedInstructor.name}</span>
+                    <UserCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{matchedInstructor.name}</span>
                   </Link>
                 )}
               </div>
@@ -197,7 +198,7 @@ function ProgramCard({ program }: { program: Program }) {
                     <Link
                       key={tag}
                       to={tagHref}
-                      className="text-[11px] px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors font-medium"
+                      className="text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors font-medium"
                     >
                       #{tag}
                     </Link>
@@ -208,10 +209,14 @@ function ProgramCard({ program }: { program: Program }) {
           )}
         </div>
 
-        <Button asChild className="w-full mt-6" data-testid={`button-apply-${program.id}`}>
+        <Button
+          asChild
+          className="w-full mt-6 h-auto min-h-[2.75rem] py-2.5 whitespace-normal text-center"
+          data-testid={`button-apply-${program.id}`}
+        >
           <Link to={`/inquiry?programId=${program.id}&type=${program.category}&track=${program.focusTrack}`}>
             맞춤 제안 · 강사 섭외 문의
-            <ArrowRight className="w-4 h-4 ml-2" />
+            <ArrowRight className="w-4 h-4 ml-2 flex-shrink-0" />
           </Link>
         </Button>
       </CardContent>
@@ -222,6 +227,9 @@ function ProgramCard({ program }: { program: Program }) {
 export default function Programs() {
   const searchString = useSearch();
   const [, setLocation] = useLocation();
+  const { scale } = useTextScale();
+  const programGridClass =
+    scale === 130 ? "grid md:grid-cols-2 gap-6" : "grid md:grid-cols-2 lg:grid-cols-3 gap-6";
   const urlParams = new URLSearchParams(searchString);
   const trackParam = urlParams.get("track");
   const pillarParam = urlParams.get("pillar");
@@ -290,10 +298,10 @@ export default function Programs() {
       {/* Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Tabs value={selectedTrack} onValueChange={handleTabChange}>
-          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-2 sm:grid-cols-5 h-auto gap-1 p-1 mb-10">
+          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-1.5 p-1.5 mb-10">
             <TabsTrigger
               value="all"
-              className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap"
+              className="py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
               data-testid="tab-all"
             >
               전체 ({programs.length})
@@ -302,7 +310,7 @@ export default function Programs() {
               <TabsTrigger
                 key={track.id}
                 value={track.id}
-                className="py-2.5 px-2 text-xs sm:text-sm whitespace-nowrap"
+                className="py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
                 data-testid={`tab-${track.id}`}
               >
                 {track.shortLabel}
@@ -316,7 +324,7 @@ export default function Programs() {
                 <Star className="w-6 h-6 text-accent mr-3" />
                 <h2 className="text-2xl font-bold text-foreground">2026 핵심 대표 과정</h2>
               </div>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="section-popular">
+              <div className={programGridClass} data-testid="section-popular">
                 {popularPrograms.map((program) => (
                   <ProgramCard key={program.id} program={program} />
                 ))}
@@ -326,7 +334,7 @@ export default function Programs() {
 
           <TabsContent value="all">
             <h2 className="text-2xl font-bold text-foreground mb-6">전체 교육 · 컨설팅 과정 ({programs.length})</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="section-all">
+            <div className={programGridClass} data-testid="section-all">
               {programs.map((program) => (
                 <ProgramCard key={program.id} program={program} />
               ))}
@@ -346,7 +354,7 @@ export default function Programs() {
                   <p className="text-muted-foreground text-sm sm:text-base">{track.description}</p>
                 </div>
                 <div
-                  className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+                  className={programGridClass}
                   data-testid={`section-${track.id}`}
                 >
                   {categoryList.map((program) => (

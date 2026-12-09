@@ -21,6 +21,7 @@ import {
   Building2,
 } from "lucide-react";
 import { useDocumentHead } from "@/hooks/use-document-head";
+import { useTextScale } from "@/hooks/use-text-scale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -126,10 +127,10 @@ function InstructorCatalogCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 mb-1">
             {instructor.isFeatured && (
-              <Badge className="bg-[#0C4DA2] text-white text-[10px] px-1.5 py-0">추천</Badge>
+              <Badge className="bg-[#0C4DA2] text-white text-xs px-1.5 py-0">추천</Badge>
             )}
             {instructor.isNew && (
-              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0">
+              <Badge variant="secondary" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs px-1.5 py-0">
                 신규
               </Badge>
             )}
@@ -137,7 +138,7 @@ function InstructorCatalogCard({
               <Badge
                 key={idx}
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 border-[#0C4DA2]/25 text-[#0C4DA2] bg-[#0C4DA2]/5"
+                className="text-xs px-1.5 py-0 border-[#0C4DA2]/25 text-[#0C4DA2] bg-[#0C4DA2]/5"
               >
                 {lbl}
               </Badge>
@@ -147,10 +148,10 @@ function InstructorCatalogCard({
           <button
             type="button"
             onClick={() => onOpenModal(instructor)}
-            className="text-left group/name focus-visible:outline-none"
+            className="text-left group/name focus-visible:outline-none max-w-full"
           >
             <h3
-              className="text-lg font-bold text-foreground group-hover/name:text-[#0C4DA2] transition-colors truncate"
+              className="text-lg font-bold text-foreground group-hover/name:text-[#0C4DA2] transition-colors break-words leading-snug"
               data-testid={`name-${instructor.id}`}
             >
               {instructor.name}
@@ -159,7 +160,7 @@ function InstructorCatalogCard({
           </button>
 
           <p
-            className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-snug min-h-[2rem]"
+            className="text-sm text-muted-foreground line-clamp-2 mt-1 leading-[1.6]"
             title={instructor.affiliation || undefined}
           >
             {instructor.affiliation || instructor.career[0] || "기업교육 전문 강사"}
@@ -169,17 +170,17 @@ function InstructorCatalogCard({
 
       <CardContent className="px-4 pb-4 pt-0 flex flex-col flex-1">
         {/* Representative Topics */}
-        <div className="bg-slate-50/90 rounded-lg p-2.5 mb-3 border border-border/50 min-h-[3.5rem]">
-          <div className="text-[11px] font-semibold text-[#0C4DA2] mb-1 flex items-center gap-1">
-            <BookOpen className="w-3 h-3" />
+        <div className="bg-slate-50/90 rounded-lg p-3 mb-3 border border-border/50">
+          <div className="text-xs font-semibold text-[#0C4DA2] mb-1 flex items-center gap-1">
+            <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
             대표 강의주제
           </div>
           {instructor.lectureTopics.length > 0 ? (
-            <p className="text-xs text-foreground/90 line-clamp-2 leading-relaxed">
+            <p className="text-sm text-foreground/90 line-clamp-2 leading-[1.65]">
               {instructor.lectureTopics.join(" · ")}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+            <p className="text-sm text-muted-foreground line-clamp-2 leading-[1.65]">
               {instructor.legacySpecialties.length > 0
                 ? `${instructor.legacySpecialties.slice(0, 4).join(", ")} 맞춤 특강`
                 : "기업 맞춤형 특강 및 워크숍"}
@@ -189,17 +190,17 @@ function InstructorCatalogCard({
 
         {/* Specialty Tags */}
         {instructor.legacySpecialties.length > 0 && (
-          <div className="flex flex-wrap gap-1 mb-3.5">
+          <div className="flex flex-wrap gap-1.5 mb-3.5">
             {instructor.legacySpecialties.slice(0, 3).map((tag, i) => (
               <span
                 key={i}
-                className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground"
+                className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground"
               >
                 #{tag}
               </span>
             ))}
             {instructor.legacySpecialties.length > 3 && (
-              <span className="text-[11px] px-1.5 py-0.5 text-muted-foreground">
+              <span className="text-xs px-1.5 py-0.5 text-muted-foreground">
                 +{instructor.legacySpecialties.length - 3}
               </span>
             )}
@@ -207,20 +208,20 @@ function InstructorCatalogCard({
         )}
 
         {/* Action Buttons */}
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-2 border-t border-border/50">
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-2.5 border-t border-border/50">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenModal(instructor)}
-            className="text-xs h-9"
+            className="text-xs h-auto min-h-[2.35rem] py-1.5 px-2 whitespace-normal text-center leading-snug"
             data-testid={`button-modal-${instructor.id}`}
           >
             상세 프로필
           </Button>
           <Button
             size="sm"
-            className="text-xs h-9 bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+            className="text-xs h-auto min-h-[2.35rem] py-1.5 px-2 whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
             asChild
             data-testid={`button-inquire-${instructor.id}`}
           >
@@ -415,6 +416,7 @@ function InstructorDetailModal({
 export default function InstructorsCategory() {
   const [matchCategory, params] = useRoute("/instructors/:category");
   const [, setLocation] = useLocation();
+  const { scale } = useTextScale();
 
   const urlParams = useMemo(() => new URLSearchParams(window.location.search), [window.location.search]);
   const initialSort = (urlParams.get("sort") as "recommended" | "featured" | "new" | "name") || "recommended";
@@ -565,7 +567,9 @@ export default function InstructorsCategory() {
       {/* Filter & Taxonomy Bar */}
       <div
         id="instructor-catalog-top"
-        className="bg-slate-50 border-b border-border sticky top-16 z-30"
+        className={`bg-slate-50 border-b border-border ${
+          scale === 130 ? "relative" : "lg:sticky lg:top-[6.25rem] z-30"
+        }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
           {/* 8 Primary Category Pills */}
@@ -776,7 +780,13 @@ export default function InstructorsCategory() {
         {!loading && result && result.items.length > 0 && (
           <>
             <div
-              className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"
+              className={
+                scale === 130
+                  ? "grid sm:grid-cols-2 lg:grid-cols-3 gap-5"
+                  : scale === 115
+                    ? "grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"
+                    : "grid sm:grid-cols-2 lg:grid-cols-4 gap-5"
+              }
               data-testid="instructors-grid"
             >
               {result.items.map((inst) => (

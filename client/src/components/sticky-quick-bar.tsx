@@ -5,7 +5,7 @@ import { company } from "@/data";
 export default function StickyQuickBar() {
   return (
     <div
-      className="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 bg-slate-900 text-white p-1.5 rounded-full shadow-2xl border border-slate-700"
+      className="fixed bottom-4 right-4 z-40 max-w-[calc(100vw-2rem)] flex items-center gap-1.5 bg-slate-900 text-white p-1.5 rounded-full shadow-2xl border border-slate-700"
       data-testid="sticky-quick-bar"
     >
       <a
