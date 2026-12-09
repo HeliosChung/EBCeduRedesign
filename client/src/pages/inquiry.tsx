@@ -161,11 +161,13 @@ export default function Inquiry() {
 
                 <div className="flex items-start gap-3">
                   <Mail className="w-4 h-4 text-[#0C4DA2] mt-1 flex-shrink-0" />
-                  <div>
-                    <div className="font-semibold text-foreground">공식 이메일</div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-foreground">
+                      총괄 관리자 {company.representativeName} {company.representativeTitle} 공식 이메일
+                    </div>
                     <a
                       href={`mailto:${company.contact.email}`}
-                      className="text-[#0C4DA2] hover:underline break-all"
+                      className="inline-flex items-center min-h-[44px] text-[#0C4DA2] font-semibold hover:underline break-all touch-manipulation"
                     >
                       {company.contact.email}
                     </a>

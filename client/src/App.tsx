@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { RouteHistoryProvider } from "@/hooks/use-route-history";
 import { TextScaleProvider } from "@/hooks/use-text-scale";
 import { AdminAuthProvider } from "@/hooks/use-admin-auth";
+import InAppBrowserBanner from "@/components/in-app-browser-banner";
 import StickyQuickBar from "@/components/sticky-quick-bar";
 import Home from "@/pages/home";
 import InstructorDetail from "@/pages/instructor-detail";
@@ -47,6 +48,7 @@ function AppRoutes() {
 
   return (
     <>
+      <InAppBrowserBanner />
       <ScrollToTop />
       <Switch>
         <Route path="/" component={Home} />
