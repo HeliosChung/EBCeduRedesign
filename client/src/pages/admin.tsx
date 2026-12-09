@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Shield,
   Users,
@@ -227,6 +227,7 @@ export default function Admin() {
   });
 
   const { toast } = useToast();
+  const [, navigateTo] = useLocation();
   const {
     isAdmin,
     authChecked,
@@ -338,6 +339,17 @@ export default function Admin() {
       loadDashboardData();
     }
   }, [isAdmin, loadDashboardData]);
+
+  // 푸터 [관리자] 링크로 진입해 로그인에 성공하면 직전에 보던 일반 페이지로 복귀
+  const wasAdminOnMount = useRef(isAdmin);
+  useEffect(() => {
+    if (!isAdmin || wasAdminOnMount.current) return;
+    wasAdminOnMount.current = true;
+    const from = new URLSearchParams(window.location.search).get("from");
+    if (from && from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/admin")) {
+      navigateTo(from);
+    }
+  }, [isAdmin, navigateTo]);
 
   const handleSupabaseLogin = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,11 +1,17 @@
 import { Phone, Mail, MapPin, Building2, FileText } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { company } from "@/data";
 import { assetUrl } from "@/lib/utils";
 import ExecutiveContactPill from "@/components/executive-contact-pill";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const [location] = useLocation();
+  const { isAdmin } = useAdminAuth();
+  const adminHref = isAdmin
+    ? "/admin"
+    : `/admin?from=${encodeURIComponent(`${location}${typeof window !== "undefined" ? window.location.search : ""}`)}`;
 
   return (
     <footer className="bg-[#0B132B] text-white pt-14 pb-28 md:pb-24 mobile-safe-bottom">
@@ -193,20 +199,27 @@ export default function Footer() {
           <p data-testid="copyright">
             &copy; {company.copyrightStartYear}–{currentYear} {company.legalName} ({company.brandNameEn}). All rights reserved.
           </p>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <Link
               to="/privacy"
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors min-h-[44px] inline-flex items-center"
               data-testid="link-privacy"
             >
               개인정보처리방침
             </Link>
             <Link
               to="/terms"
-              className="hover:text-white transition-colors"
+              className="hover:text-white transition-colors min-h-[44px] inline-flex items-center"
               data-testid="link-terms"
             >
               이용약관
+            </Link>
+            <Link
+              to={adminHref}
+              className="text-xs text-gray-500 hover:text-gray-300 transition-colors min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-3 touch-manipulation cursor-pointer"
+              data-testid="link-admin-entry"
+            >
+              {isAdmin ? "🔐 관리자 대시보드" : "관리자"}
             </Link>
           </div>
         </div>
