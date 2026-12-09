@@ -30,6 +30,8 @@ import {
 import { useDocumentHead } from "@/hooks/use-document-head";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import AdminClientShareButton from "@/components/admin-client-share-button";
+import AdminMemoAssistant, { type MemoAssistantPatch } from "@/components/admin-memo-assistant";
+import { prependAdminMemoSummary } from "@/lib/admin-memo-parser";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -570,6 +572,44 @@ export default function Admin() {
         ...prev,
         primaryCategories: nextPrimary,
         subCategories: nextSub,
+      };
+    });
+  };
+
+  const handleApplyEditMemoPatch = (patch: MemoAssistantPatch) => {
+    setEditState((prev) => {
+      const avail = new Set<Weekday>(prev.availableDays);
+      const unavail = new Set<Weekday>(prev.unavailableDays);
+      for (const d of patch.addAvailableDays || []) {
+        avail.add(d);
+        unavail.delete(d);
+      }
+      for (const d of patch.addUnavailableDays || []) {
+        unavail.add(d);
+        avail.delete(d);
+      }
+      let nextTax = prev.taxType;
+      if (patch.taxType) {
+        if (
+          (prev.taxType === "withholding_3_3" && patch.taxType === "tax_invoice") ||
+          (prev.taxType === "tax_invoice" && patch.taxType === "withholding_3_3")
+        ) {
+          nextTax = "both";
+        } else {
+          nextTax = patch.taxType;
+        }
+      }
+      return {
+        ...prev,
+        feeStandard: patch.feeStandard ?? prev.feeStandard,
+        feeTier: patch.feeTier ?? prev.feeTier,
+        taxType: nextTax,
+        region: prev.region || patch.region || "",
+        availableDays: WEEKDAYS.filter((d) => avail.has(d)),
+        unavailableDays: WEEKDAYS.filter((d) => unavail.has(d)),
+        adminNotes: patch.prependNote
+          ? prependAdminMemoSummary(prev.adminNotes, patch.prependNote)
+          : prev.adminNotes,
       };
     });
   };
@@ -1764,13 +1804,19 @@ export default function Admin() {
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold block mb-1">섭외 히스토리 메모</label>
+              <div className="space-y-2.5">
+                <label className="text-xs font-semibold block">
+                  섭외 히스토리 메모 · 음성 받아쓰기 · 카톡 자동 정리
+                </label>
+                <AdminMemoAssistant
+                  currentNotes={editState.adminNotes}
+                  onApplyPatch={handleApplyEditMemoPatch}
+                />
                 <Textarea
                   value={editState.adminNotes}
                   onChange={(e) => setEditState({ ...editState, adminNotes: e.target.value })}
                   placeholder="과거 출강 만족도, 선호 일정, 유의사항 등을 기록하세요."
-                  className="bg-white min-h-[76px]"
+                  className="bg-white min-h-[100px]"
                 />
               </div>
             </div>
