@@ -12,6 +12,7 @@ import {
   Briefcase,
   TrendingUp,
   BookHeart,
+  Brain,
   Cpu,
   ShieldCheck,
   CheckCircle2,
@@ -357,7 +358,12 @@ function CleanedInstructorDetailView({ instructor }: { instructor: CleanedInstru
 
 function LegacyCuratedInstructorView({ instructor }: { instructor: Instructor }) {
   const style = trackStyles[instructor.focusTrack] || trackStyles.leadership;
-  const Icon = instructor.category === "publishing-sw" ? Cpu : style.icon;
+  const Icon =
+    instructor.id === "network-neuroscience"
+      ? Brain
+      : instructor.category === "publishing-sw"
+        ? Cpu
+        : style.icon;
   const isTier1 = instructor.tier === "tier1_verified";
   const linkedPrograms = getProgramsByIds(instructor.programIds);
 

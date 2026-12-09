@@ -85,7 +85,7 @@ export default function Footer() {
                   className="hover:text-white transition-colors"
                   data-testid="footer-link-special"
                 >
-                  특화 · K-GAB · 출판 · AI/SW
+                  특화 · K-GAB · 뇌과학 · 출판/SW
                 </Link>
               </li>
               <li>

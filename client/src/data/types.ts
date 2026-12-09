@@ -129,6 +129,8 @@ export interface Program {
   target: string;
   delivery: string;
   features: string[];
+  expectedOutcomes: string[];
+  recommendedInstructorTags: string[];
   curriculum: string[];
   imageUrl: string;
   instructorId: string | null;

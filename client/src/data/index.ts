@@ -62,7 +62,7 @@ export const focusTrackLabelMap: Record<FocusTrackKey, string> = {
   leadership: "리더십 · 소통",
   "hrd-job": "직무 · HRD · 안전",
   "ai-trend": "AI · 경영트렌드 (AX)",
-  special: "특화 · K-GAB · 출판/SW",
+  special: "특화 · K-GAB · 뇌과학 · 출판/SW",
 };
 
 export function getBusinessPillarById(id: string): BusinessPillar | undefined {

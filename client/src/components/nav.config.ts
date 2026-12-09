@@ -57,9 +57,9 @@ export const navigationConfig: MenuItem[] = [
     to: "/programs",
     children: [
       {
-        title: "전체 12대 대표 교육과정",
+        title: "전체 13대 대표 교육과정",
         to: "/programs",
-        description: "이비씨에듀 표준 기업교육 · AX 컨설팅 전체 라인업",
+        description: "이비씨에듀 표준 기업교육 · AX · K-GAB · 뇌과학 전체 라인업",
       },
       {
         title: "① 리더십 · 소통 과정",
@@ -77,9 +77,9 @@ export const navigationConfig: MenuItem[] = [
         description: "생성형 AI 실무, 기업·소상공인·서점 AX, AI 책쓰기",
       },
       {
-        title: "특화 · K-GAB · 출판/SW",
+        title: "특화 · K-GAB · 뇌과학 · 출판/SW",
         to: "/programs?track=special",
-        description: "K-GAB 시니어 자서전, 뇌과학 인문치유, POD 출판",
+        description: "K-GAB 시니어 자서전, 뇌과학 인지건강 특강, POD 출판·SW",
       },
     ],
   },

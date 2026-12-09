@@ -30,10 +30,10 @@
     {
       "id": "special",
       "order": "04",
-      "label": "특화 · K-GAB · 출판/SW",
-      "shortLabel": "K-GAB·출판/SW",
-      "subtitle": "시니어 K-GAB 자서전 · 뇌과학 인문치유 · POD 출판 · AI 웹앱",
-      "description": "제임스 비렌 기반 한국형 지시적 자서전(K-GAB) 평생교육과 전문서적 POD 출판, AI 교육·업무 자동화 SW 개발을 통합 제공하는 이비씨에듀 고유 특화 트랙입니다.",
+      "label": "특화 · K-GAB · 뇌과학 · 출판/SW",
+      "shortLabel": "K-GAB·뇌과학·SW",
+      "subtitle": "K-GAB AI 자서전 · 뇌과학 인지건강 특강 · POD 출판 · AI 웹앱",
+      "description": "제임스 비렌 기반 한국형 지시적 자서전(K-GAB) 평생교육, 뇌과학 인지건강·인문치유 특강, 그리고 전문서적 POD 출판·AI 교육 SW 개발을 독립 특화 과정으로 제공하는 트랙입니다.",
       "pillar": "kgab-senior"
     }
   ],

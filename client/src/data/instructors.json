@@ -194,7 +194,7 @@
     "monogram": "AX",
     "programIds": ["ai-practical-master", "ax-enterprise-smb-consulting", "ai-book-instructor-workshop"],
     "representativeTopics": [
-      "AI 시대 미래트렌드·뇌과학·창의혁신 인사이트 특강 (Why)",
+      "AI 시대 미래트렌드·디지털 전환·창의혁신 인사이트 특강 (Why)",
       "생성형 AI 업무자동화·마케팅·제조/소상공인 AX 핸즈온 워크숍 (How)",
       "지역 서점·전통시장·중소기업 디지털 전환 밀착 코칭"
     ],
@@ -230,17 +230,17 @@
     "consentStatus": "not_applicable",
     "ebcVerified": true,
     "name": "시니어 평생교육 · K-GAB 전문 강사단",
-    "title": "지시적 자서전(K-GAB) 퍼실리테이션 · 시니어 디지털 리터러시 · 뇌건강",
+    "title": "지시적 자서전(K-GAB) 퍼실리테이션 · 시니어 AI 리터러시 · POD 출판 코칭",
     "category": "kgab-senior",
     "categoryLabel": "시니어 · K-GAB",
     "focusTrack": "special",
-    "focusTrackLabel": "특화 · K-GAB · 출판/SW",
+    "focusTrackLabel": "특화 · K-GAB · 뇌과학 · 출판/SW",
     "monogram": "GAB",
     "programIds": ["kgab-senior-autobiography"],
     "representativeTopics": [
       "제임스 비렌 기반 K-GAB 10주 AI 자서전 수업 및 강사 양성과정",
-      "시니어 스마트폰 음성 구술·AI 기초 리터러시 코칭",
-      "백세 뇌 건강·생애설계 인문치유 특강 및 출판기념회 운영"
+      "시니어 스마트폰 음성 구술·지능형 필사 비서 기초 리터러시 코칭",
+      "소그룹 원석(Raw Stone) 낭독 퍼실리테이션 및 실물 자서전 출판기념회 운영"
     ],
     "experience": [
       "제임스 비렌(James E. Birren) GAB 이론 기반 표준 10주 교안 운영",
@@ -259,12 +259,56 @@
       "시리즈 01·02·03 공식 교재 기반 표준 강의 교안 활용"
     ],
     "papers": [],
-    "biography": "고령층과 신중년의 디지털·글쓰기 문턱을 낮추고, 삶의 소중한 기억을 심리적 치유와 한 권의 실물 책으로 완성하도록 돕는 시니어 평생교육 전문 강사단입니다.",
+    "biography": "고령층과 신중년의 디지털·글쓰기 문턱을 낮추고, 삶의 소중한 기억을 심리적 치유와 한 권의 실물 책으로 완성하도록 돕는 시니어 평생교육 K-GAB 전문 강사단입니다.",
     "specializations": [
       "K-GAB 10주 자서전 수업 운영",
       "시니어 스마트폰·AI 기초 코칭",
       "소그룹 낭독 퍼실리테이션",
       "기관 맞춤형 출판기념회 기획"
+    ]
+  },
+  {
+    "id": "network-neuroscience",
+    "roleType": "network",
+    "tier": "tier2_network",
+    "consentStatus": "not_applicable",
+    "ebcVerified": true,
+    "name": "뇌과학 · 인지건강 · 인문치유 전문 강사단",
+    "title": "인지신경과학 · 스트레스/회복탄력성 · 백세 뇌건강 · 인문 명사특강 네트워크",
+    "category": "hrd",
+    "categoryLabel": "기업교육 · HRD",
+    "focusTrack": "special",
+    "focusTrackLabel": "특화 · K-GAB · 뇌과학 · 출판/SW",
+    "monogram": "NS",
+    "programIds": ["neuroscience-brain-healing"],
+    "representativeTopics": [
+      "뇌가 즐거워지는 과학: 신경가소성·변화 수용성·창의적 사고 특강",
+      "번아웃·직무 스트레스 해소를 위한 뇌과학 기반 감정 조절 및 회복탄력성",
+      "백세 시대 인지건강·치매 예방 및 인문치유 웰빙 워크숍"
+    ],
+    "experience": [
+      "뇌공학·인지신경과학 박사, 정신건강 의학 전문가 및 인문치유 명사 네트워크",
+      "대기업·금융권 전사 기조특강부터 공공기관·지자체 시민 건강 강좌까지 맞춤 매칭",
+      "과학적 근거에 기반한 번아웃 회복·인지기능 유지·습관 설계 실전 강의 운영"
+    ],
+    "skills": ["뇌과학", "과학·기술", "건강·힐링", "스타 특강"],
+    "education": [
+      "뇌공학·인지과학·의학·심리학 분야 학계 교수 및 저명 베스트셀러 저자 네트워크"
+    ],
+    "teachingHistory": [
+      "대기업·공기업 임직원 대상 뇌과학 기반 변화혁신·스트레스 관리·몰입 특강 수행",
+      "지자체·도서관·평생학습관 대상 백세 시대 인지건강 및 인문치유 강좌 운영"
+    ],
+    "publications": [
+      "뇌과학·정신건강·인지심리·인문치유 분야 주요 저서 및 특강 교안 보유 강사진"
+    ],
+    "papers": [],
+    "biography": "최신 뇌과학과 인지신경과학, 정신건강 의학의 통찰을 현장의 언어로 풀어내어, 조직의 번아웃 회복·창의적 변화 적응과 백세 시대 건강한 뇌 습관 형성을 돕는 전문 강사 네트워크입니다.",
+    "specializations": [
+      "인지신경과학·뇌과학 명사 특강",
+      "직무 스트레스·번아웃 뇌건강 회복",
+      "신경가소성 기반 변화관리·창의성",
+      "중장년·시니어 인지건강·인문치유"
     ]
   },
   {
@@ -278,7 +322,7 @@
     "category": "publishing-sw",
     "categoryLabel": "출판 · AI/SW 개발",
     "focusTrack": "special",
-    "focusTrackLabel": "특화 · K-GAB · 출판/SW",
+    "focusTrackLabel": "특화 · K-GAB · 뇌과학 · 출판/SW",
     "monogram": "SW",
     "programIds": ["sw-publishing-solution", "ai-book-instructor-workshop"],
     "representativeTopics": [

@@ -3,6 +3,7 @@ import {
   Briefcase,
   TrendingUp,
   BookHeart,
+  Brain,
   Cpu,
   ArrowRight,
   ChevronDown,
@@ -62,7 +63,12 @@ const trackVisuals: Record<
 function ExpertCard({ instructor }: { instructor: Instructor }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const style = trackVisuals[instructor.focusTrack] || trackVisuals.leadership;
-  const Icon = instructor.category === "publishing-sw" ? Cpu : style.icon;
+  const Icon =
+    instructor.id === "network-neuroscience"
+      ? Brain
+      : instructor.category === "publishing-sw"
+        ? Cpu
+        : style.icon;
   const isTier1 = instructor.tier === "tier1_verified";
   const linkedPrograms = getProgramsByIds(instructor.programIds).slice(0, 2);
 

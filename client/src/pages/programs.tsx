@@ -15,6 +15,9 @@ import {
   ArrowRight,
   Monitor,
   Star,
+  Sparkles,
+  Tag,
+  UserCheck,
 } from "lucide-react";
 import { Link, useSearch, useLocation } from "wouter";
 import Header from "@/components/header";
@@ -24,6 +27,7 @@ import {
   company,
   programs,
   focusTracks,
+  getInstructorById,
   getProgramFallbackUrl,
   type Program,
   type FocusTrackKey,
@@ -53,6 +57,7 @@ const pillarToTrackMap: Record<PillarKey, FocusTrackKey> = {
 
 function ProgramCard({ program }: { program: Program }) {
   const [imgSrc, setImgSrc] = useState(program.imageUrl);
+  const matchedInstructor = program.instructorId ? getInstructorById(program.instructorId) : undefined;
 
   return (
     <Card
@@ -134,6 +139,22 @@ function ProgramCard({ program }: { program: Program }) {
             </ul>
           </div>
 
+          {program.expectedOutcomes.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <h4 className="font-semibold text-xs text-foreground flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-primary" />
+                기대효과
+              </h4>
+              <ul className="space-y-1">
+                {program.expectedOutcomes.map((outcome, index) => (
+                  <li key={index} className="text-xs text-muted-foreground leading-relaxed pl-2 border-l-2 border-primary/30">
+                    {outcome}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="space-y-1.5 pt-2 border-t border-border">
             <h4 className="font-semibold text-xs text-foreground">주요 모듈</h4>
             <div className="flex flex-wrap gap-1.5">
@@ -147,6 +168,44 @@ function ProgramCard({ program }: { program: Program }) {
               ))}
             </div>
           </div>
+
+          {(program.recommendedInstructorTags.length > 0 || matchedInstructor) && (
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-semibold text-xs text-foreground flex items-center gap-1">
+                  <Tag className="w-3.5 h-3.5 text-primary" />
+                  추천 강사 태그
+                </h4>
+                {matchedInstructor && (
+                  <Link
+                    to={`/instructor/${matchedInstructor.id}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline truncate max-w-[60%]"
+                    data-testid={`link-instructor-${program.id}`}
+                  >
+                    <UserCheck className="w-3 h-3 flex-shrink-0" />
+                    <span className="truncate">{matchedInstructor.name}</span>
+                  </Link>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5" data-testid={`tags-instructor-${program.id}`}>
+                {program.recommendedInstructorTags.map((tag) => {
+                  const tagHref =
+                    tag === "K-GAB" && matchedInstructor
+                      ? `/instructor/${matchedInstructor.id}`
+                      : `/instructors?q=${encodeURIComponent(tag)}`;
+                  return (
+                    <Link
+                      key={tag}
+                      to={tagHref}
+                      className="text-[11px] px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-colors font-medium"
+                    >
+                      #{tag}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <Button asChild className="w-full mt-6" data-testid={`button-apply-${program.id}`}>
@@ -197,7 +256,7 @@ export default function Programs() {
   useDocumentHead({
     title: `2026 기업교육과정 · 프로그램 | ${company.brandName}`,
     description:
-      "리더십·소통, 직무·HRD·산업안전보건, 생성형 AI·AX 컨설팅, 시니어 K-GAB 및 출판·SW까지 이비씨에듀의 2026 표준 교육과정 라인업을 확인하세요.",
+      "리더십·소통, 직무·HRD·산업안전보건, 생성형 AI·AX 컨설팅, 시니어 K-GAB, 뇌과학 인지건강 특강 및 출판·SW까지 이비씨에듀의 2026 표준 교육과정 라인업을 확인하세요.",
   });
 
   const popularPrograms = programs.filter((p) => p.isPopular === "true");
@@ -218,7 +277,7 @@ export default function Programs() {
               2026 STANDARD CURRICULUM CATALOG
             </Badge>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4">
-              주력 3대 분야 · 12대 대표 교육과정
+              주력 3대 분야 · {programs.length}대 대표 교육과정
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto">
               기업·공공기관·소상공인 현장에서 바로 성과로 이어지도록 설계된{" "}

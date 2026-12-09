@@ -46,13 +46,22 @@ export default function EbcMatchWidget() {
   }, [selectedTrack, selectedAudience, selectedDuration]);
 
   const matchedInstructors = useMemo(() => {
-    const trackPool = instructors.filter((i) => i.focusTrack === selectedTrack);
+    const linkedIds = Array.from(
+      new Set(matchedPrograms.map((p) => p.instructorId).filter((id): id is string => Boolean(id))),
+    );
+    const linked = linkedIds
+      .map((id) => instructors.find((i) => i.id === id))
+      .filter((inst): inst is (typeof instructors)[number] => Boolean(inst));
+
+    const trackPool = instructors.filter(
+      (i) => i.focusTrack === selectedTrack && !linkedIds.includes(i.id),
+    );
     const tier1 = trackPool.filter((i) => i.tier === "tier1_verified");
     const tier2 = trackPool.filter((i) => i.tier === "tier2_network");
-    const combined = [...tier1, ...tier2];
+    const combined = [...linked, ...tier1, ...tier2];
     if (combined.length > 0) return combined.slice(0, 2);
     return instructors.slice(0, 2);
-  }, [selectedTrack]);
+  }, [selectedTrack, matchedPrograms]);
 
   const primaryProgram = matchedPrograms[0];
   const primaryInstructor = matchedInstructors[0];
@@ -269,6 +278,18 @@ export default function EbcMatchWidget() {
                           {prog.target.split(" · ").slice(0, 2).join(" · ")}
                         </span>
                       </div>
+                      {prog.recommendedInstructorTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {prog.recommendedInstructorTags.slice(0, 4).map((tag) => (
+                            <span
+                              key={tag}
+                              className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
