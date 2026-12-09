@@ -45,9 +45,7 @@ export function ClientRecordCard({ record }: { record: ClientTrackRecord }) {
         <Icon className="w-3 h-3 mr-1 flex-shrink-0" />
         {record.sectorBadge || record.sector}
       </Badge>
-      <div className="flex h-14 w-full items-center justify-center">
-        <ClientLogoBadge id={record.id} label={record.clientName} />
-      </div>
+      <ClientLogoBadge id={record.id} label={record.clientName} />
       <h3 className="w-full text-center text-sm sm:text-base font-bold text-foreground break-keep whitespace-normal leading-snug">
         {record.clientName}
       </h3>

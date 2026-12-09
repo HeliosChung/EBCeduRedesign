@@ -1,0 +1,112 @@
+{
+  "samsung-group": {
+    "file": "samsung-group.gif",
+    "w": 163,
+    "h": 54
+  },
+  "samsung-sds": {
+    "file": "samsung-sds.gif",
+    "w": 1156,
+    "h": 453
+  },
+  "woongjin": {
+    "file": "woongjin.jpg",
+    "w": 146,
+    "h": 73
+  },
+  "kt": {
+    "file": "kt.gif",
+    "w": 43,
+    "h": 42
+  },
+  "nongshim": {
+    "file": "nongshim.gif",
+    "w": 214,
+    "h": 94
+  },
+  "ssangyong-cne": {
+    "file": "ssangyong-cne.gif",
+    "w": 136,
+    "h": 42
+  },
+  "jy-yeongdong": {
+    "file": "jy-yeongdong.gif",
+    "w": 190,
+    "h": 73
+  },
+  "kyobo-life": {
+    "file": "kyobo-life.gif",
+    "w": 169,
+    "h": 141
+  },
+  "hanwha-life": {
+    "file": "hanwha-life.gif",
+    "w": 139,
+    "h": 54
+  },
+  "abl-life": {
+    "file": "abl-life.gif",
+    "w": 253,
+    "h": 67
+  },
+  "mirae-life": {
+    "file": "mirae-life.gif",
+    "w": 166,
+    "h": 66
+  },
+  "shinhan-bank": {
+    "file": "shinhan-bank.gif",
+    "w": 106,
+    "h": 36
+  },
+  "hana-bank": {
+    "file": "hana-bank.gif",
+    "w": 124,
+    "h": 43
+  },
+  "kotra": {
+    "file": "kotra.gif",
+    "w": 129,
+    "h": 54
+  },
+  "mic": {
+    "file": "mic.gif",
+    "w": 256,
+    "h": 52
+  },
+  "ktr": {
+    "file": "ktr.gif",
+    "w": 132,
+    "h": 73
+  },
+  "gj-foundation": {
+    "file": "gj-foundation.gif",
+    "w": 145,
+    "h": 67
+  },
+  "sbiz-edu": {
+    "file": "sbiz-edu.gif",
+    "w": 340,
+    "h": 49
+  },
+  "gangseo-care": {
+    "file": "gangseo-care.gif",
+    "w": 379,
+    "h": 55
+  },
+  "kyobo-book": {
+    "file": "kyobo-book.gif",
+    "w": 193,
+    "h": 67
+  },
+  "hanyang": {
+    "file": "hanyang.gif",
+    "w": 177,
+    "h": 55
+  },
+  "knut": {
+    "file": "knut.gif",
+    "w": 238,
+    "h": 49
+  }
+}

@@ -73,11 +73,19 @@
       "summary": "보험 영업현장 관리자 리더십 및 성과 코칭 프로그램을 운영했습니다."
     },
     {
-      "id": "allianz-pca",
+      "id": "abl-life",
       "sector": "금융권",
       "sectorBadge": "금융권",
-      "clientName": "알리안츠 · PCA생명",
       "projectTitle": "글로벌 기준 영업관리자 육성 프로그램",
+      "clientName": "ABL생명 (구 알리안츠생명)",
+      "summary": "외국계 생보사 영업관리자 리크루팅 및 코칭 체계를 구축·운영했습니다."
+    },
+    {
+      "id": "mirae-life",
+      "sector": "금융권",
+      "sectorBadge": "금융권",
+      "projectTitle": "글로벌 기준 영업관리자 육성 프로그램",
+      "clientName": "미래에셋생명 (구 PCA생명)",
       "summary": "외국계 생보사 영업관리자 리크루팅 및 코칭 체계를 구축·운영했습니다."
     },
     {
