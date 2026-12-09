@@ -298,10 +298,10 @@ export default function Programs() {
       {/* Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <Tabs value={selectedTrack} onValueChange={handleTabChange}>
-          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-1.5 p-1.5 mb-10">
+          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-2 p-2 mb-10">
             <TabsTrigger
               value="all"
-              className="py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
+              className="min-h-[44px] min-w-[44px] py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
               data-testid="tab-all"
             >
               전체 ({programs.length})
@@ -310,7 +310,7 @@ export default function Programs() {
               <TabsTrigger
                 key={track.id}
                 value={track.id}
-                className="py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
+                className="min-h-[44px] min-w-[44px] py-2.5 px-2 text-xs sm:text-sm whitespace-normal text-center leading-snug"
                 data-testid={`tab-${track.id}`}
               >
                 {track.shortLabel}

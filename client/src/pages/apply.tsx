@@ -413,7 +413,7 @@ export default function Apply() {
                                   key={cat.id}
                                   type="button"
                                   onClick={() => toggleCategory(cat.id)}
-                                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                                  className={`min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-full text-xs font-medium border transition-colors inline-flex items-center justify-center ${
                                     selected
                                       ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
                                       : "bg-white text-foreground border-border hover:border-[#0C4DA2]/50"
@@ -580,7 +580,7 @@ export default function Apply() {
                           <label className="text-sm font-medium leading-none block mb-2">
                             강사 프로필 / 이력서 첨부 (선택)
                           </label>
-                          <label className="flex items-center gap-2 px-3 h-10 rounded-md border border-input bg-background text-xs text-muted-foreground cursor-pointer hover:border-[#0C4DA2]/50">
+                          <label className="flex items-center gap-2 px-3.5 min-h-[44px] rounded-md border border-input bg-background text-xs text-muted-foreground cursor-pointer hover:border-[#0C4DA2]/50">
                             <Upload className="w-4 h-4 text-[#0C4DA2] flex-shrink-0" />
                             <span className="truncate">
                               {attachmentFileName || "PDF / DOCX / PPTX 파일 선택"}

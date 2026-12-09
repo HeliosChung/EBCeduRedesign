@@ -6,7 +6,7 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-foreground text-white pt-14 pb-24">
+    <footer className="bg-foreground text-white pt-14 pb-28 md:pb-24 mobile-safe-bottom">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid md:grid-cols-12 gap-8">
           {/* Company Info & Business Registration */}

@@ -214,14 +214,14 @@ function InstructorCatalogCard({
             variant="outline"
             size="sm"
             onClick={() => onOpenModal(instructor)}
-            className="text-xs h-auto min-h-[2.35rem] py-1.5 px-2 whitespace-normal text-center leading-snug"
+            className="text-xs h-auto min-h-[44px] min-w-[44px] py-2 px-2 whitespace-normal text-center leading-snug"
             data-testid={`button-modal-${instructor.id}`}
           >
             상세 프로필
           </Button>
           <Button
             size="sm"
-            className="text-xs h-auto min-h-[2.35rem] py-1.5 px-2 whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+            className="text-xs h-auto min-h-[44px] min-w-[44px] py-2 px-2 whitespace-normal text-center leading-snug bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
             asChild
             data-testid={`button-inquire-${instructor.id}`}
           >
@@ -545,7 +545,7 @@ export default function InstructorsCategory() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="강사명, 소속, 강의주제, 키워드 검색 (예: 리더십, AI, PB)"
-                  className="pl-11 pr-10 h-12 bg-white text-foreground border-0 shadow-lg rounded-xl text-sm"
+                  className="pl-11 pr-12 min-h-[48px] bg-white text-foreground border-0 shadow-lg rounded-xl text-sm"
                   data-testid="input-instructor-search"
                 />
                 {searchInput && (
@@ -553,7 +553,7 @@ export default function InstructorsCategory() {
                     type="button"
                     onClick={() => setSearchInput("")}
                     aria-label="검색어 지우기"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -630,7 +630,7 @@ export default function InstructorsCategory() {
                 setSubCategory("all");
                 setPage(1);
               }}
-              className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex-shrink-0 ${
+              className={`min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 rounded-full border transition-colors flex-shrink-0 inline-flex items-center justify-center ${
                 subCategory === "all"
                   ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
                   : "bg-white text-muted-foreground border-border hover:border-[#0C4DA2]/40"
@@ -649,7 +649,7 @@ export default function InstructorsCategory() {
                     setSubCategory(sub.slug);
                     setPage(1);
                   }}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors flex-shrink-0 ${
+                  className={`min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 rounded-full border transition-colors flex-shrink-0 inline-flex items-center justify-center ${
                     active
                       ? "bg-[#0C4DA2] text-white border-[#0C4DA2]"
                       : "bg-white text-muted-foreground border-border hover:border-[#0C4DA2]/40"
@@ -687,7 +687,7 @@ export default function InstructorsCategory() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-[#0C4DA2]"
+                className="min-h-[44px] min-w-[44px] px-3 text-xs text-[#0C4DA2]"
                 onClick={() => {
                   setSearchInput("");
                   setDebouncedSearch("");
@@ -701,8 +701,8 @@ export default function InstructorsCategory() {
             )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 min-h-[44px] px-2 text-xs text-muted-foreground cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={photoOnly}
@@ -710,7 +710,7 @@ export default function InstructorsCategory() {
                   setPhotoOnly(e.target.checked);
                   setPage(1);
                 }}
-                className="rounded border-border text-[#0C4DA2] focus:ring-[#0C4DA2]"
+                className="w-5 h-5 rounded border-border text-[#0C4DA2] focus:ring-[#0C4DA2]"
               />
               사진 등록 강사만
             </label>
@@ -722,7 +722,7 @@ export default function InstructorsCategory() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-[155px] h-9 text-xs bg-white" data-testid="select-sort">
+              <SelectTrigger className="w-[175px] min-h-[44px] text-xs bg-white" data-testid="select-sort">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -801,14 +801,14 @@ export default function InstructorsCategory() {
             {/* Pagination */}
             {result.totalPages > 1 && (
               <nav
-                className="mt-10 flex items-center justify-center gap-1.5 flex-wrap"
+                className="mt-10 flex items-center justify-center gap-2 flex-wrap"
                 aria-label="강사 목록 페이지네이션"
                 data-testid="pagination"
               >
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9"
+                  className="min-h-[44px] min-w-[44px]"
                   disabled={result.page <= 1}
                   onClick={() => handlePageChange(1)}
                   aria-label="첫 페이지"
@@ -818,7 +818,7 @@ export default function InstructorsCategory() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9"
+                  className="min-h-[44px] min-w-[44px]"
                   disabled={result.page <= 1}
                   onClick={() => handlePageChange(result.page - 1)}
                   aria-label="이전 페이지"
@@ -838,8 +838,8 @@ export default function InstructorsCategory() {
                       size="sm"
                       className={
                         result.page === p
-                          ? "h-9 min-w-[36px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
-                          : "h-9 min-w-[36px]"
+                          ? "min-h-[44px] min-w-[44px] bg-[#0C4DA2] hover:bg-[#093B7E] text-white"
+                          : "min-h-[44px] min-w-[44px]"
                       }
                       onClick={() => handlePageChange(p)}
                     >
@@ -851,7 +851,7 @@ export default function InstructorsCategory() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9"
+                  className="min-h-[44px] min-w-[44px]"
                   disabled={result.page >= result.totalPages}
                   onClick={() => handlePageChange(result.page + 1)}
                   aria-label="다음 페이지"
@@ -861,7 +861,7 @@ export default function InstructorsCategory() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9"
+                  className="min-h-[44px] min-w-[44px]"
                   disabled={result.page >= result.totalPages}
                   onClick={() => handlePageChange(result.totalPages)}
                   aria-label="마지막 페이지"

@@ -140,7 +140,14 @@ html[data-text-scale="115"] .hci-nav-item {
 
 html[data-text-scale="130"] button,
 html[data-text-scale="130"] a[role="button"] {
-  min-height: 2.25rem;
+  min-height: 44px;
+}
+
+/* Mobile HCD Safe-Area Bottom Clearance for Fixed Thumb-Zone Bar */
+@media (max-width: 767px) {
+  .mobile-safe-bottom {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 .gradient-hero {

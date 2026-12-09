@@ -42,7 +42,7 @@ function ScrollToTop() {
 
 function AppRoutes() {
   const [location] = useLocation();
-  const showStickyBar = !location.startsWith("/inquiry") && !location.startsWith("/admin");
+  const isAdmin = location.startsWith("/admin");
 
   return (
     <>
@@ -64,7 +64,7 @@ function AppRoutes() {
         <Route path="/faq" component={FAQ} />
         <Route component={NotFound} />
       </Switch>
-      {showStickyBar && <StickyQuickBar />}
+      {!isAdmin && <StickyQuickBar />}
     </>
   );
 }
