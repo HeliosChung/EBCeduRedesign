@@ -14,6 +14,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { navigationConfig, type MenuItem } from "./nav.config";
+import BrandLogo from "./brand-logo";
 import TextScaleToggle from "./text-scale-toggle";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { company } from "@/data";
@@ -136,32 +137,15 @@ export default function Header() {
 
       {/* Main Navigation Row */}
       <div className="max-w-7xl mx-auto px-[12px] sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center min-h-[60px] sm:min-h-[4rem] py-2 gap-[6px] sm:gap-3">
-          {/* Brand Logo (Official Golden Gate Bridge CI) */}
+        <div className="flex justify-between items-center min-h-[60px] sm:min-h-[68px] lg:min-h-[76px] py-2 gap-[6px] sm:gap-3">
+          {/* Brand Logo (Official New Horizontal CI) */}
           <Link
             to="/"
-            className="flex items-center gap-[6px] sm:gap-2.5 hover:opacity-90 transition-opacity flex-shrink-0"
+            aria-label="이비씨에듀 홈"
+            className="flex items-center hover:opacity-90 transition-opacity flex-shrink-0 py-0.5"
             data-testid="logo"
           >
-            <picture className="flex items-center flex-shrink-0">
-              <source srcSet={assetUrl("/images/brand/ebcedu-ci.webp")} type="image/webp" />
-              <img
-                src={assetUrl("/images/brand/ebcedu-ci.png")}
-                alt="이비씨에듀(EBC EDU) 공식 CI"
-                className="h-[30px] sm:h-11 w-auto object-contain select-none"
-                width={69}
-                height={44}
-              />
-            </picture>
-            <span className="h-7 w-px bg-border/80 hidden sm:block" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="text-[14px] sm:text-lg font-bold text-foreground leading-tight whitespace-nowrap tracking-tight">
-                {company.brandName}
-              </div>
-              <div className="text-xs font-medium text-[#0C4DA2] hidden sm:block leading-tight">
-                {company.brandNameEn} · Since {company.heritageYear}
-              </div>
-            </div>
+            <BrandLogo variant="light" showSlogan />
           </Link>
 
           {/* Desktop Navigation */}
@@ -246,9 +230,12 @@ export default function Header() {
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2.5 text-left">
                     <img
-                      src={assetUrl("/images/brand/ebcedu-ci.png")}
-                      alt="이비씨에듀 공식 CI"
-                      className="h-8 w-auto object-contain"
+                      src={assetUrl("/ci/mark-light.svg")}
+                      alt=""
+                      aria-hidden="true"
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 object-contain select-none"
                     />
                     <span>{company.brandName}</span>
                   </SheetTitle>
