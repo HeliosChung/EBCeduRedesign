@@ -8,33 +8,37 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-foreground text-white pt-14 pb-28 md:pb-24 mobile-safe-bottom">
+    <footer className="bg-[#0B132B] text-white pt-14 pb-28 md:pb-24 mobile-safe-bottom">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid md:grid-cols-12 gap-8">
           {/* Company Info & Business Registration */}
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3.5 mb-5">
-              <div className="bg-white rounded-xl px-3 py-1.5 shadow-sm ring-1 ring-white/15 inline-flex items-center justify-center flex-shrink-0">
-                <picture className="flex items-center">
-                  <source srcSet={assetUrl("/images/brand/ebcedu-ci.webp")} type="image/webp" />
-                  <img
-                    src={assetUrl("/images/brand/ebcedu-ci.png")}
-                    alt="이비씨에듀(EBC EDU) 공식 CI"
-                    className="h-9 w-auto object-contain select-none"
-                    loading="lazy"
-                  />
-                </picture>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold leading-tight break-keep">{company.brandName}</div>
-                <div className="text-xs text-gray-400 mt-0.5 break-keep leading-snug">{company.tagline}</div>
-              </div>
+            <div className="mb-5">
+              <Link
+                to="/"
+                aria-label="이비씨에듀 홈"
+                className="inline-block hover:opacity-90 transition-opacity"
+                data-testid="footer-logo"
+              >
+                <img
+                  src={assetUrl("/ci/logo-dark.svg")}
+                  alt="이비씨에듀 EBC Edu"
+                  width={201}
+                  height={64}
+                  loading="lazy"
+                  className="h-12 sm:h-14 w-auto object-contain select-none"
+                  draggable={false}
+                />
+              </Link>
+              <p className="mt-3 text-[13px] text-slate-400 leading-snug break-keep">
+                {company.tagline}
+              </p>
             </div>
             <p className="text-gray-300 text-sm leading-relaxed mb-5 max-w-md">
               {company.description}
             </p>
             <div
-              className="text-xs text-gray-400 space-y-1.5 border-t border-gray-800 pt-4"
+              className="text-xs text-gray-400 space-y-1.5 border-t border-white/10 pt-4"
               data-testid="footer-business-info"
             >
               <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -116,7 +120,7 @@ export default function Footer() {
                   레퍼런스 · 자료실
                 </Link>
               </li>
-              <li className="pt-1 border-t border-gray-800">
+              <li className="pt-1 border-t border-white/10">
                 <Link
                   to="/about"
                   className="hover:text-white transition-colors mr-4"
@@ -183,7 +187,7 @@ export default function Footer() {
           <ExecutiveContactPill variant="footer" />
         </div>
 
-        <hr className="border-gray-800 my-6" />
+        <hr className="border-white/10 my-6" />
 
         <div className="flex flex-col md:flex-row justify-between items-center text-gray-400 text-xs sm:text-sm gap-4">
           <p data-testid="copyright">
