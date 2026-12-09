@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Award, ShieldCheck, Building2, Sparkles, ArrowRight, Phone } from "lucide-react";
 import { Link } from "wouter";
 import { company } from "@/data";
+import { assetUrl } from "@/lib/utils";
 
 export default function Hero() {
   const scrollToMatch = () => {
@@ -71,9 +72,9 @@ export default function Hero() {
             <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 sm:p-7 border border-white/20">
               <div className="bg-white/95 rounded-xl px-4 py-2.5 mb-4 shadow-sm flex items-center justify-between gap-3">
                 <picture className="flex items-center flex-shrink-0">
-                  <source srcSet="/images/brand/ebcedu-ci.webp" type="image/webp" />
+                  <source srcSet={assetUrl("/images/brand/ebcedu-ci.webp")} type="image/webp" />
                   <img
-                    src="/images/brand/ebcedu-ci.png"
+                    src={assetUrl("/images/brand/ebcedu-ci.png")}
                     alt="이비씨에듀(EBC EDU) 공식 CI"
                     className="h-10 w-auto object-contain select-none"
                   />

@@ -16,7 +16,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { navigationConfig, type MenuItem } from "./nav.config";
 import TextScaleToggle from "./text-scale-toggle";
 import { company } from "@/data";
-import { cn } from "@/lib/utils";
+import { cn, assetUrl } from "@/lib/utils";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -102,21 +102,29 @@ export default function Header() {
       {/* Main Navigation Row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center min-h-[4rem] py-2 gap-3">
-          {/* Brand Logo */}
+          {/* Brand Logo (Official Golden Gate Bridge CI) */}
           <Link
             to="/"
-            className="flex items-center space-x-2.5 hover:opacity-90 transition-opacity flex-shrink-0"
+            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity flex-shrink-0"
             data-testid="logo"
           >
-            <div className="bg-[#0C4DA2] text-white w-10 h-10 rounded-lg flex items-center justify-center font-bold text-base shadow-sm flex-shrink-0">
-              EBC
-            </div>
+            <picture className="flex items-center flex-shrink-0">
+              <source srcSet={assetUrl("/images/brand/ebcedu-ci.webp")} type="image/webp" />
+              <img
+                src={assetUrl("/images/brand/ebcedu-ci.png")}
+                alt="이비씨에듀(EBC EDU) 공식 CI"
+                className="h-9 sm:h-11 w-auto object-contain select-none"
+                width={69}
+                height={44}
+              />
+            </picture>
+            <span className="h-7 w-px bg-border/80 hidden sm:block" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="text-base sm:text-lg font-bold text-foreground leading-tight whitespace-nowrap">
+              <div className="text-base sm:text-lg font-bold text-foreground leading-tight whitespace-nowrap tracking-tight">
                 {company.brandName}
               </div>
-              <div className="text-xs text-muted-foreground hidden sm:block leading-tight">
-                {company.brandNameEn}
+              <div className="text-xs font-medium text-[#0C4DA2] hidden sm:block leading-tight">
+                {company.brandNameEn} · Since {company.heritageYear}
               </div>
             </div>
           </Link>
@@ -200,7 +208,14 @@ export default function Header() {
                 className="w-[310px] sm:w-[390px] overflow-y-auto"
               >
                 <SheetHeader>
-                  <SheetTitle className="text-left">{company.brandName} 메뉴</SheetTitle>
+                  <SheetTitle className="flex items-center gap-2.5 text-left">
+                    <img
+                      src={assetUrl("/images/brand/ebcedu-ci.png")}
+                      alt="이비씨에듀 공식 CI"
+                      className="h-8 w-auto object-contain"
+                    />
+                    <span>{company.brandName}</span>
+                  </SheetTitle>
                 </SheetHeader>
 
                 {/* Mobile Menu Top: Full Typography Scale Panel */}

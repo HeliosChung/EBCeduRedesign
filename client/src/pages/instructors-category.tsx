@@ -57,9 +57,10 @@ import {
   type CleanedInstructor,
   type PaginatedInstructorsResult,
 } from "@/services/api";
+import { assetUrl } from "@/lib/utils";
 
 const PAGE_SIZE = 16;
-const PLACEHOLDER_PHOTO = "/images/instructors/placeholder.webp";
+const PLACEHOLDER_PHOTO = assetUrl("/images/instructors/placeholder.webp");
 
 function buildInquiryLink(inst: CleanedInstructor): string {
   const params = new URLSearchParams();

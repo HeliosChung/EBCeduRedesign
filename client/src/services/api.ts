@@ -1,6 +1,7 @@
 import { company } from "@/data";
 import { PRIMARY_CATEGORIES, type PrimaryCategorySlug } from "@/data/taxonomy";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { assetUrl } from "@/lib/utils";
 
 export { isSupabaseConfigured };
 
@@ -191,8 +192,11 @@ let cachedInstructorsPromise: Promise<CleanedInstructor[]> | null = null;
 
 export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> {
   if (!cachedInstructorsPromise) {
-    cachedInstructorsPromise = import("@/data/instructors_cleaned.json").then(
-      (mod) => (mod.default ?? mod) as CleanedInstructor[],
+    cachedInstructorsPromise = import("@/data/instructors_cleaned.json").then((mod) =>
+      ((mod.default ?? mod) as CleanedInstructor[]).map((item) => ({
+        ...item,
+        photoUrl: assetUrl(item.photoUrl || "/images/instructors/placeholder.webp"),
+      })),
     );
   }
   const base = await cachedInstructorsPromise;
@@ -202,7 +206,7 @@ export async function loadAllCleanedInstructors(): Promise<CleanedInstructor[]> 
 
   const byId = new Map<number, CleanedInstructor>(base.map((item) => [item.id, item]));
   for (const ov of overrides) {
-    byId.set(ov.id, ov);
+    byId.set(ov.id, { ...ov, photoUrl: assetUrl(ov.photoUrl || "/images/instructors/placeholder.webp") });
   }
   return Array.from(byId.values());
 }
@@ -238,7 +242,7 @@ function mapDbInstructorRow(row: any): CleanedInstructor {
     legacyIdx: Number(row.legacy_idx ?? row.id),
     name: row.name,
     affiliation: row.affiliation ?? null,
-    photoUrl: row.photo_url || "/images/instructors/placeholder.webp",
+    photoUrl: assetUrl(row.photo_url || "/images/instructors/placeholder.webp"),
     hasOriginalPhoto: Boolean(row.has_original_photo),
     legacyPhotoPath: null,
     primaryCategories,

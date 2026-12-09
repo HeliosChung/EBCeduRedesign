@@ -37,8 +37,9 @@ import {
 } from "@/data";
 import { getPrimaryCategory, getSubCategory } from "@/data/taxonomy";
 import { getCleanedInstructorById, type CleanedInstructor } from "@/services/api";
+import { assetUrl } from "@/lib/utils";
 
-const PLACEHOLDER_PHOTO = "/images/instructors/placeholder.webp";
+const PLACEHOLDER_PHOTO = assetUrl("/images/instructors/placeholder.webp");
 
 const trackStyles: Record<
   FocusTrackKey,
