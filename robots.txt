@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /skin_build30/
+
+Sitemap: https://www.gebc.co.kr/sitemap.xml
